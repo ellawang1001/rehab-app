@@ -1,0 +1,438 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                      String                      @id @default(cuid())
+  email                   String                      @unique
+  passwordHash            String
+  name                    String?
+  role                    Role                        @default(USER)
+  languagePreference      Language                    @default(ZH)
+  createdAt               DateTime                    @default(now())
+  updatedAt               DateTime                    @updatedAt
+  lastLoginAt             DateTime?
+  bodyMeasurements        BodyMeasurement[]
+  createdExercises        Exercise[]
+  createdFitnessTemplates FitnessTemplate[]
+  notifications           Notification[]
+  createdRehabTemplates   RehabTemplate[]
+  surgeries               Surgery[]
+  checkins                UserCheckin[]
+  dailyCheckins           DailyCheckin[]
+  fitnessPlans            UserFitnessPlan[]
+  notificationPreferences UserNotificationPreference?
+  rehabPlans              UserRehabPlan[]
+  recoveryLevels          UserRecoveryLevel[] @relation("UserRecoveryLevels")
+
+  @@index([email])
+}
+
+model Exercise {
+  id                       String                    @id @default(cuid())
+  nameZh                   String
+  nameEn                   String
+  type                     ExerciseType
+  descriptionZh            String
+  descriptionEn            String
+  mediaUrl                 String?
+  videoUrl                 String?
+  isActive                 Boolean                   @default(true)
+  createdAt                DateTime                  @default(now())
+  updatedAt                DateTime                  @updatedAt
+  createdBy                String?
+  creator                  User?                     @relation(fields: [createdBy], references: [id])
+  fitnessTemplateExercises FitnessTemplateExercise[]
+  templateExercises        RehabTemplateExercise[]
+  checkins                 UserCheckin[]
+  userPlanExercises        UserPlanExercise[]
+
+  @@index([type])
+  @@index([isActive])
+}
+
+model RehabPhase {
+  id            String  @id @default(cuid())
+  nameZh        String
+  nameEn        String
+  startWeek     Int
+  endWeek       Int
+  descriptionZh String?
+  descriptionEn String?
+  precautionsZh String?
+  precautionsEn String?
+
+  @@index([startWeek, endWeek])
+}
+
+model RehabTemplate {
+  id               String                     @id @default(cuid())
+  nameZh           String
+  nameEn           String
+  rehabType        String
+  descriptionZh    String?
+  descriptionEn    String?
+  isActive         Boolean                    @default(false)
+  createdAt        DateTime                   @default(now())
+  updatedAt        DateTime                   @updatedAt
+  createdBy        String?
+  totalWeeks       Int                        @default(12)
+  recoveryLevel    Float                      @default(0.0)
+  creator          User?                      @relation(fields: [createdBy], references: [id])
+  descriptions     RehabTemplateDescription[]
+  exercises        RehabTemplateExercise[]
+  userFitnessPlans UserFitnessPlan[]
+  userRehabPlans   UserRehabPlan[]
+
+  @@index([rehabType])
+  @@index([isActive])
+}
+
+model RehabTemplateDescription {
+  id         String        @id @default(cuid())
+  templateId String
+  titleZh    String        @default("")
+  titleEn    String        @default("")
+  contentZh  String?
+  contentEn  String?
+  imageUrl   String?
+  videoUrl   String?
+  sortOrder  Int           @default(0)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+  template   RehabTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@index([templateId])
+  @@index([sortOrder])
+}
+
+model RehabTemplateExercise {
+  id               String        @id @default(cuid())
+  templateId       String
+  exerciseId       String
+  startWeek        Int
+  endWeek          Int
+  dailyFrequencyZh String?
+  dailyFrequencyEn String?
+  setsRepsZh       String?
+  setsRepsEn       String?
+  durationSeconds  Int?
+  sortOrder        Int           @default(0)
+  exercise         Exercise      @relation(fields: [exerciseId], references: [id])
+  template         RehabTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@index([templateId])
+}
+
+model FitnessTemplate {
+  id              String                    @id @default(cuid())
+  nameZh          String
+  nameEn          String
+  difficulty      Difficulty
+  descriptionZh   String?
+  descriptionEn   String?
+  totalWeeks      Int
+  sessionsPerWeek Int
+  isActive        Boolean                   @default(false)
+  createdAt       DateTime                  @default(now())
+  updatedAt       DateTime                  @updatedAt
+  createdBy       String?
+  creator         User?                     @relation(fields: [createdBy], references: [id])
+  exercises       FitnessTemplateExercise[]
+
+  @@index([difficulty])
+  @@index([isActive])
+}
+
+model FitnessTemplateExercise {
+  id            String          @id @default(cuid())
+  templateId    String
+  exerciseId    String
+  weekNumber    Int
+  dayNumber     Int
+  sets          Int?
+  reps          String?
+  weightPercent Float?
+  restSeconds   Int?
+  sortOrder     Int             @default(0)
+  exercise      Exercise        @relation(fields: [exerciseId], references: [id])
+  template      FitnessTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@index([templateId])
+  @@index([weekNumber, dayNumber])
+}
+
+model Surgery {
+  id          String          @id @default(cuid())
+  userId      String
+  surgeryType String
+  surgeryDate DateTime
+  hospital    String?
+  surgeon     String?
+  notes       String?
+  createdAt   DateTime        @default(now())
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rehabPlans  UserRehabPlan[]
+
+  @@index([userId])
+  @@index([surgeryDate])
+}
+
+model UserRehabPlan {
+  id              String             @id @default(cuid())
+  userId          String
+  surgeryId       String?
+  surgeryDate     DateTime?          // 手术日期（不依赖 Surgery 记录）
+  templateId      String
+  status          PlanStatus         @default(ACTIVE)
+  isCustomized    Boolean            @default(false)
+  startDate       DateTime
+  currentWeek     Int                @default(1)
+  expectedEndDate DateTime
+  completedAt     DateTime?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  dailyCheckins   DailyCheckin[]
+  checkins        UserCheckin[]
+  planExercises   UserPlanExercise[]
+  recoveryLevels  UserRecoveryLevel[] @relation("PlanRecoveryLevels")
+  surgery         Surgery?           @relation(fields: [surgeryId], references: [id])
+  template        RehabTemplate      @relation(fields: [templateId], references: [id])
+  user            User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+  @@index([startDate])
+  @@index([surgeryDate])
+}
+
+model UserFitnessPlan {
+  id              String             @id @default(cuid())
+  userId          String
+  templateId      String
+  status          PlanStatus         @default(ACTIVE)
+  isCustomized    Boolean            @default(false)
+  startDate       DateTime
+  currentWeek     Int                @default(1)
+  expectedEndDate DateTime
+  completedAt     DateTime?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  dailyCheckins   DailyCheckin[]
+  checkins        UserCheckin[]
+  template        RehabTemplate      @relation(fields: [templateId], references: [id])
+  user            User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planExercises   UserPlanExercise[]
+
+  @@index([userId])
+  @@index([status])
+  @@index([startDate])
+}
+
+model UserPlanExercise {
+  id              String          @id @default(cuid())
+  userPlanId      String?
+  planType        PlanType
+  exerciseId      String
+  customNameZh    String?
+  customNameEn    String?
+  customVideoUrl  String?
+  sets            Int?
+  reps            String?
+  frequency       String?
+  notes           String?
+  sortOrder       Int             @default(0)
+  isActive        Boolean         @default(true)
+  startWeek       Int             @default(1)
+  endWeek         Int             @default(1)
+  weeklyFrequency Int?
+  scheduledDays   Json?           // 存储一周中需要执行的日期 [0,1,2,3,4,5,6] 表示周一到周日
+  createdAt       DateTime        @default(now())
+  exercise        Exercise        @relation(fields: [exerciseId], references: [id])
+  rehabPlanId     String?
+  fitnessPlanId   String?
+  rehabPlan       UserRehabPlan?  @relation(fields: [rehabPlanId], references: [id], onDelete: Cascade, map: "plan_exercise_rehab_plan_fkey")
+  fitnessPlan     UserFitnessPlan? @relation(fields: [fitnessPlanId], references: [id], onDelete: Cascade, map: "plan_exercise_fitness_plan_fkey")
+
+  @@index([userPlanId])
+  @@index([planType])
+}
+
+model UserCheckin {
+  id            String          @id @default(cuid())
+  userId        String
+  planType      PlanType
+  rehabPlanId   String?
+  fitnessPlanId String?
+  exerciseId    String
+  scheduledDate DateTime
+  checkinDate   DateTime?
+  status        CheckinStatus   @default(MISSED)
+  notes         String?
+  rating        Int?
+  painLevel     Int?
+  mediaUrls     Json?
+  createdAt     DateTime        @default(now())
+  exercise      Exercise        @relation(fields: [exerciseId], references: [id])
+  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rehabPlan     UserRehabPlan?  @relation(fields: [rehabPlanId], references: [id], onDelete: Cascade, map: "checkin_rehab_plan_fkey")
+  fitnessPlan   UserFitnessPlan? @relation(fields: [fitnessPlanId], references: [id], onDelete: Cascade, map: "checkin_fitness_plan_fkey")
+
+  @@index([userId])
+  @@index([rehabPlanId])
+  @@index([fitnessPlanId])
+  @@index([scheduledDate])
+  @@index([status])
+}
+
+// 按天打卡记录（每个计划每天只需要打卡一次）
+model DailyCheckin {
+  id            String          @id @default(cuid())
+  userId        String
+  planType      PlanType
+  rehabPlanId   String?
+  fitnessPlanId String?
+  scheduledDate DateTime
+  checkinDate   DateTime?
+  status        CheckinStatus   @default(COMPLETED)
+  notes         String?
+  rating        Int?            // 训练感受评分 1-5
+  painLevel     Int?            // 疼痛等级 0-10
+  createdAt     DateTime        @default(now())
+  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rehabPlan     UserRehabPlan?  @relation(fields: [rehabPlanId], references: [id], onDelete: Cascade)
+  fitnessPlan   UserFitnessPlan? @relation(fields: [fitnessPlanId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, rehabPlanId, scheduledDate])
+  @@unique([userId, fitnessPlanId, scheduledDate])
+  @@index([userId])
+  @@index([rehabPlanId])
+  @@index([fitnessPlanId])
+  @@index([scheduledDate])
+  @@index([status])
+}
+
+model Notification {
+  id            String             @id @default(cuid())
+  userId        String
+  type          NotificationType
+  planType      PlanType?
+  planId        String?
+  triggerReason String?
+  sentAt        DateTime?
+  status        NotificationStatus @default(PENDING)
+  createdAt     DateTime           @default(now())
+  user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model UserNotificationPreference {
+  id                  String   @id @default(cuid())
+  userId              String   @unique
+  emailEnabled        Boolean  @default(false)
+  checkinReminderTime String?
+  missedCheckinAlert  Boolean  @default(false)
+  weeklySummary       Boolean  @default(false)
+  planCompletion      Boolean  @default(false)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model BodyMeasurement {
+  id             String   @id @default(cuid())
+  userId         String
+  recordDate     DateTime
+  weight         Float?
+  height         Float?
+  bmi            Float?
+  bodyFatPercent Float?
+  muscleMass     Float?
+  romFlexion     Float?
+  romExtension   Float?
+  romAbduction   Float?
+  romAdduction   Float?
+  notes          String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([recordDate])
+}
+
+// 用户恢复程度记录（针对已完成康复计划的恢复评估）
+model UserRecoveryLevel {
+  id              String        @id @default(cuid())
+  userId          String
+  userRehabPlanId String        // 关联用户康复计划
+  recoveryLevel   Float         // 用户恢复程度
+  notes           String?       // 备注
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade, name: "UserRecoveryLevels")
+  userRehabPlan   UserRehabPlan @relation(fields: [userRehabPlanId], references: [id], onDelete: Cascade, name: "PlanRecoveryLevels")
+
+  @@index([userId])
+  @@index([userRehabPlanId])
+}
+
+enum Role {
+  ADMIN
+  USER
+}
+
+enum Language {
+  ZH
+  EN
+}
+
+enum ExerciseType {
+  REHAB
+  FITNESS
+}
+
+enum Difficulty {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum PlanStatus {
+  ACTIVE
+  COMPLETED
+}
+
+enum PlanType {
+  REHAB
+  FITNESS
+}
+
+enum CheckinStatus {
+  COMPLETED
+  SKIPPED
+  MISSED
+}
+
+enum NotificationType {
+  EMAIL_CHECKIN_REMINDER
+  EMAIL_PLAN_COMPLETE
+  EMAIL_WEEKLY_SUMMARY
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+}

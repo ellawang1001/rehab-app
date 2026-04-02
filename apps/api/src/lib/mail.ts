@@ -1,0 +1,187 @@
+import nodemailer from 'nodemailer'
+
+interface MailOptions {
+  to: string
+  subject: string
+  html: string
+  text?: string
+}
+
+// 创建邮件传输器
+const transporter = nodemailer.createTransport({
+  host: process.env.MAIL_HOST || 'smtp.163.com',
+  port: parseInt(process.env.MAIL_PORT || '465'),
+  secure: process.env.MAIL_SECURE === 'true',
+  auth: {
+    user: process.env.MAIL_USER,
+    pass: process.env.MAIL_PASS,
+  },
+})
+
+/**
+ * 发送邮件
+ */
+export async function sendEmail(options: MailOptions): Promise<void> {
+  if (!process.env.MAIL_USER || !process.env.MAIL_PASS) {
+    console.warn('邮件服务未配置，跳过发送')
+    return
+  }
+
+  try {
+    await transporter.sendMail({
+      from: `"康复助手" <${process.env.MAIL_USER}>`,
+      to: options.to,
+      subject: options.subject,
+      html: options.html,
+      text: options.text,
+    })
+    console.log(`邮件已发送：${options.to}`)
+  } catch (error) {
+    console.error('邮件发送失败:', {
+      to: options.to,
+      subject: options.subject,
+      error: error instanceof Error ? error.message : error,
+    })
+    throw error
+  }
+}
+
+/**
+ * 发送打卡提醒邮件
+ */
+export async function sendCheckinReminder(
+  email: string,
+  userName: string,
+  planNames: string[]
+): Promise<void> {
+  const planList = planNames.length === 1
+    ? planNames[0]
+    : planNames.join('、')
+
+  await sendEmail({
+    to: email,
+    subject: `康复训练提醒：${planList}`,
+    text: `${userName}，您好！\n\n该进行今天的康复训练了！\n计划：${planList}\n\n请打开康复助手完成今日打卡。`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2 style="color: #6b5ce7; margin-bottom: 20px;">🏋️ 康复训练提醒</h2>
+        <p style="font-size: 16px;">${userName}，您好！</p>
+        <p style="font-size: 16px; color: #555;">该进行今天的康复训练了！</p>
+        <div style="background: linear-gradient(135deg, #6b5ce7 0%, #a56eea 100%); padding: 20px; border-radius: 12px; margin: 25px 0; color: white;">
+          <p style="margin: 0 0 10px 0; font-size: 14px; opacity: 0.9;">今日训练计划：</p>
+          <p style="margin: 0; font-size: 18px; font-weight: bold;">${planList}</p>
+        </div>
+        <p style="font-size: 16px; color: #555;">请打开康复助手完成今日打卡。</p>
+        <p style="color: #999; font-size: 14px; margin-top: 30px; border-top: 1px solid #eee; padding-top: 20px;">此邮件由康复助手自动发送</p>
+      </div>
+    `,
+  })
+}
+
+/**
+ * 发送每周总结邮件
+ */
+export async function sendWeeklySummary(
+  email: string,
+  userName: string,
+  weekStart: Date,
+  completedCount: number,
+  totalCount: number,
+  planSummaries: { planName: string; completed: number; expected: number }[]
+): Promise<void> {
+  const percentage = Math.round((completedCount / totalCount) * 100) || 0
+  const weekEnd = new Date(weekStart)
+  weekEnd.setDate(weekStart.getDate() + 6)
+  const weekStr = `${weekStart.getMonth() + 1}/${weekStart.getDate()}-${weekEnd.getMonth() + 1}/${weekEnd.getDate()}`
+
+  await sendEmail({
+    to: email,
+    subject: `第 ${weekStr} 周训练总结`,
+    text: `${userName}，您好！\n\n第 ${weekStr} 周训练总结\n\n完成：${completedCount}/${totalCount} (${percentage}%)\n\n继续保持！`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2 style="color: #6b5ce7; margin-bottom: 20px;">📊 每周训练总结</h2>
+        <p style="font-size: 16px;">${userName}，您好！</p>
+        <p style="font-size: 14px; color: #888;">第 ${weekStr} 周 (${weekStart.getMonth() + 1}/${weekStart.getDate()} - ${weekEnd.getMonth() + 1}/${weekEnd.getDate()})</p>
+
+        <div style="text-align: center; margin: 30px 0; padding: 30px; background: linear-gradient(135deg, #6b5ce7 0%, #a56eea 100%); border-radius: 16px; color: white;">
+          <div style="font-size: 64px; font-weight: bold; line-height: 1;">
+            ${percentage}%
+          </div>
+          <p style="margin: 10px 0 0 0; font-size: 16px; opacity: 0.9;">
+            完成率：${completedCount}/${totalCount}
+          </p>
+          ${percentage >= 80 ? '<p style="margin: 15px 0 0 0; font-size: 14px;">👍 太棒了，继续保持！</p>' : ''}
+          ${percentage >= 50 && percentage < 80 ? '<p style="margin: 15px 0 0 0; font-size: 14px;">💪 不错的进展，加油！</p>' : ''}
+          ${percentage < 50 ? '<p style="margin: 15px 0 0 0; font-size: 14px;">🔥 下周继续努力！</p>' : ''}
+        </div>
+
+        ${planSummaries.length > 0 ? `
+          <div style="margin-top: 25px;">
+            <h3 style="color: #333; font-size: 16px; border-bottom: 2px solid #6b5ce7; padding-bottom: 10px;">各计划完成情况</h3>
+            ${planSummaries.map(plan => `
+              <div style="padding: 15px; margin: 10px 0; background: #f8f9fa; border-radius: 8px; border-left: 4px solid ${plan.completed >= plan.expected ? '#22c55e' : plan.completed > 0 ? '#f59e0b' : '#ef4444'};">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <span style="font-weight: bold; color: #333;">${plan.planName}</span>
+                  <span style="color: #666;">${plan.completed}/${plan.expected}</span>
+                </div>
+                <div style="margin-top: 8px; background: #e9ecef; border-radius: 4px; height: 8px; overflow: hidden;">
+                  <div style="width: ${plan.expected > 0 ? (plan.completed / plan.expected * 100) : 0}%; background: ${plan.completed >= plan.expected ? '#22c55e' : plan.completed > 0 ? '#f59e0b' : '#ef4444'}; height: 100%;"></div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+
+        <p style="color: #999; font-size: 14px; margin-top: 30px; border-top: 1px solid #eee; padding-top: 20px;">此邮件由康复助手自动发送</p>
+      </div>
+    `,
+  })
+}
+
+/**
+ * 发送计划完成通知邮件
+ */
+export async function sendPlanCompletionEmail(
+  email: string,
+  userName: string,
+  planName: string,
+  planType: 'REHAB' | 'FITNESS'
+): Promise<void> {
+  const icon = planType === 'REHAB' ? '🏥' : '💪'
+  const title = planType === 'REHAB' ? '康复计划' : '锻炼计划'
+
+  await sendEmail({
+    to: email,
+    subject: `恭喜完成${planName}！`,
+    text: `${userName}，恭喜！\n\n您已完成${title}：${planName}\n\n感谢您的坚持和努力！`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <div style="text-align: center; padding: 30px; background: linear-gradient(135deg, #22c55e 0%, #4ade80 100%); border-radius: 16px; margin-bottom: 25px;">
+          <div style="font-size: 48px; margin-bottom: 10px;">${icon}🎉</div>
+          <h1 style="color: white; margin: 0; font-size: 24px;">恭喜完成！</h1>
+        </div>
+
+        <p style="font-size: 16px;">${userName}，您好！</p>
+        <p style="font-size: 16px; color: #555;">
+          您已经完成了${title}：
+        </p>
+        <div style="background: linear-gradient(135deg, #6b5ce7 0%, #a56eea 100%); padding: 20px; border-radius: 12px; margin: 20px 0; color: white; text-align: center;">
+          <p style="margin: 0; font-size: 20px; font-weight: bold;">${planName}</p>
+        </div>
+        <p style="font-size: 16px; color: #555;">感谢您的坚持和努力，祝您越来越健康！</p>
+
+        <div style="margin-top: 25px; padding: 20px; background: #f8f9fa; border-radius: 8px;">
+          <p style="margin: 0 0 10px 0; font-size: 14px; color: #666;">💡 接下来您可以：</p>
+          <ul style="margin: 0; padding-left: 20px; color: #555;">
+            <li>开始新的训练计划</li>
+            <li>查看历史训练记录</li>
+            <li>调整您的训练目标</li>
+          </ul>
+        </div>
+
+        <p style="color: #999; font-size: 14px; margin-top: 30px; border-top: 1px solid #eee; padding-top: 20px;">此邮件由康复助手自动发送</p>
+      </div>
+    `,
+  })
+}

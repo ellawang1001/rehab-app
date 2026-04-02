@@ -1,0 +1,221 @@
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: oklch(0.98 0.01 240);
+    --foreground: oklch(0.2 0.02 240);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.2 0.02 240);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.2 0.02 240);
+    --primary: oklch(0.65 0.2 250);
+    --primary-foreground: oklch(0.98 0 0);
+    --secondary: oklch(0.95 0.02 240);
+    --secondary-foreground: oklch(0.3 0.02 240);
+    --muted: oklch(0.96 0.01 240);
+    --muted-foreground: oklch(0.5 0.02 240);
+    --accent: oklch(0.92 0.04 280);
+    --accent-foreground: oklch(0.3 0.05 280);
+    --destructive: oklch(0.6 0.25 25);
+    --destructive-foreground: oklch(0.98 0 0);
+    --border: oklch(0.9 0.02 240);
+    --input: oklch(0.92 0.02 240);
+    --ring: oklch(0.65 0.2 250);
+    --radius: 1rem;
+    --chart-1: oklch(0.7 0.2 250);
+    --chart-2: oklch(0.65 0.2 180);
+    --chart-3: oklch(0.7 0.2 30);
+    --chart-4: oklch(0.6 0.25 25);
+    --chart-5: oklch(0.55 0.2 150);
+    --sidebar: oklch(0.98 0.01 240);
+    --sidebar-foreground: oklch(0.2 0.02 240);
+    --sidebar-primary: oklch(0.65 0.2 250);
+    --sidebar-primary-foreground: oklch(0.98 0 0);
+    --sidebar-accent: oklch(0.95 0.04 280);
+    --sidebar-accent-foreground: oklch(0.3 0.05 280);
+    --sidebar-border: oklch(0.9 0.02 240);
+    --sidebar-ring: oklch(0.65 0.2 250);
+  }
+
+  .dark {
+    --background: oklch(0.15 0.02 240);
+    --foreground: oklch(0.95 0.01 240);
+    --card: oklch(0.2 0.02 240);
+    --card-foreground: oklch(0.95 0.01 240);
+    --popover: oklch(0.2 0.02 240);
+    --popover-foreground: oklch(0.95 0.01 240);
+    --primary: oklch(0.7 0.2 250);
+    --primary-foreground: oklch(0.2 0.02 240);
+    --secondary: oklch(0.25 0.02 240);
+    --secondary-foreground: oklch(0.95 0.01 240);
+    --muted: oklch(0.25 0.02 240);
+    --muted-foreground: oklch(0.65 0.02 240);
+    --accent: oklch(0.3 0.05 280);
+    --accent-foreground: oklch(0.9 0.05 280);
+    --destructive: oklch(0.65 0.25 25);
+    --destructive-foreground: oklch(0.98 0 0);
+    --border: oklch(0.3 0.02 240);
+    --input: oklch(0.25 0.02 240);
+    --ring: oklch(0.7 0.2 250);
+    --chart-1: oklch(0.7 0.2 250);
+    --chart-2: oklch(0.65 0.2 180);
+    --chart-3: oklch(0.7 0.2 30);
+    --chart-4: oklch(0.6 0.25 25);
+    --chart-5: oklch(0.55 0.2 150);
+    --sidebar: oklch(0.18 0.02 240);
+    --sidebar-foreground: oklch(0.95 0.01 240);
+    --sidebar-primary: oklch(0.7 0.2 250);
+    --sidebar-primary-foreground: oklch(0.2 0.02 240);
+    --sidebar-accent: oklch(0.25 0.05 280);
+    --sidebar-accent-foreground: oklch(0.9 0.05 280);
+    --sidebar-border: oklch(0.3 0.02 240);
+    --sidebar-ring: oklch(0.7 0.2 250);
+  }
+  .theme {
+    --font-heading: var(--font-sans);
+    --font-sans: var(--font-sans);
+  }
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* 移动端优化 */
+@layer utilities {
+  .safe-area-pb {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .safe-area-pt {
+    padding-top: env(safe-area-inset-top);
+  }
+
+  /* 渐变背景 */
+  .gradient-bg {
+    background: linear-gradient(135deg, oklch(0.95 0.03 250) 0%, oklch(0.95 0.03 280) 100%);
+  }
+
+  /* 玻璃拟态 */
+  .glass {
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+  }
+
+  /* 卡片悬停效果 */
+  .card-hover {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .card-hover:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+  }
+
+  /* 文字渐变 */
+  .text-gradient {
+    background: linear-gradient(135deg, oklch(0.65 0.2 250) 0%, oklch(0.7 0.2 280) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* 柔和阴影 */
+  .shadow-soft {
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  }
+
+  /* 发光效果 */
+  .glow {
+    box-shadow: 0 0 20px rgba(100, 100, 255, 0.3);
+  }
+
+  /* 动画 */
+  .fade-in {
+    animation: fadeIn 0.5s ease-out;
+  }
+
+  .slide-up {
+    animation: slideUp 0.5s ease-out;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes slideUp {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* 脉冲动画 */
+  @keyframes pulse {
+    0%, 100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.5;
+    }
+  }
+
+  /* 缩放动画 */
+  @keyframes scaleIn {
+    from {
+      opacity: 0;
+      transform: scale(0.9);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  /* 滑动动画 */
+  @keyframes slideInRight {
+    from {
+      opacity: 0;
+      transform: translateX(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  .animate-pulse {
+    animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+
+  .scale-in {
+    animation: scaleIn 0.3s ease-out;
+  }
+
+  .slide-in-right {
+    animation: slideInRight 0.3s ease-out;
+  }
+}

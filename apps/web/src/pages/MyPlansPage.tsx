@@ -1,0 +1,327 @@
+import { useState, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
+import { useAuth } from '@/hooks/useAuth'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
+import { Button } from '@/components/ui/Button'
+import { getUserRehabPlans, updateRehabPlanStatus, type RehabPlan } from '@/lib/rehab-plans.api'
+import { getUserFitnessPlans, updateFitnessPlanStatus, type FitnessPlan } from '@/lib/fitness-plans.api'
+import { LoadingPage } from '@/components/ui/Loading'
+import { getExerciseName } from '@/lib/localization'
+
+export default function MyPlansPage() {
+  const { t, i18n } = useTranslation()
+  const { isAuthenticated } = useAuth()
+  const [rehabPlans, setRehabPlans] = useState<RehabPlan[]>([])
+  const [fitnessPlans, setFitnessPlans] = useState<FitnessPlan[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [statusFilter, setStatusFilter] = useState<string>('ACTIVE')
+
+  const loadData = async () => {
+    if (!isAuthenticated) return
+    setLoading(true)
+    setError(null)
+    try {
+      const [rehabRes, fitnessRes] = await Promise.all([
+        getUserRehabPlans(),
+        getUserFitnessPlans(),
+      ])
+      setRehabPlans(rehabRes.plans)
+      setFitnessPlans(fitnessRes.plans)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '加载失败')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    loadData()
+  }, [isAuthenticated])
+
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <Card className="w-full max-w-md">
+          <CardHeader>
+            <CardTitle>{t('myPlans.loginRequired')}</CardTitle>
+            <CardDescription>{t('myPlans.loginRequiredDesc')}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Link to="/login" className="text-blue-600 hover:underline">
+              {t('common.login')}
+            </Link>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
+
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString)
+    if (i18n.language === 'zh') {
+      return date.toLocaleDateString('zh-CN', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      })
+    } else {
+      return date.toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      })
+    }
+  }
+
+  const getStatusLabel = (status: string) => {
+    const labels: Record<string, string> = {
+      ACTIVE: t('common.active'),
+      COMPLETED: t('common.completed'),
+    }
+    return labels[status] || status
+  }
+
+  const getStatusClass = (status: string) => {
+    const classes: Record<string, string> = {
+      ACTIVE: 'bg-green-100 text-green-800',
+      COMPLETED: 'bg-blue-100 text-blue-800',
+    }
+    return classes[status] || 'bg-gray-100 text-gray-800'
+  }
+
+  const handleCompleteRehab = async (plan: RehabPlan, e: React.MouseEvent) => {
+    e.stopPropagation()
+    if (!confirm(t('myPlans.confirmComplete'))) return
+    try {
+      await updateRehabPlanStatus(plan.id, { status: 'COMPLETED' })
+      setRehabPlans(rehabPlans.map(p => p.id === plan.id ? { ...p, status: 'COMPLETED' } : p))
+    } catch (err) {
+      alert(err instanceof Error ? err.message : t('common.operationFailed'))
+    }
+  }
+
+  const handleCompleteFitness = async (plan: FitnessPlan, e: React.MouseEvent) => {
+    e.stopPropagation()
+    if (!confirm(t('myPlans.confirmComplete'))) return
+    try {
+      await updateFitnessPlanStatus(plan.id, { status: 'COMPLETED' })
+      setFitnessPlans(fitnessPlans.map(p => p.id === plan.id ? { ...p, status: 'COMPLETED' } : p))
+    } catch (err) {
+      alert(err instanceof Error ? err.message : t('common.operationFailed'))
+    }
+  }
+
+  if (loading) {
+    return <LoadingPage text={t('myPlans.loading')} />
+  }
+
+  const filteredRehabPlans = rehabPlans.filter(p => p.status === statusFilter)
+  const filteredFitnessPlans = fitnessPlans.filter(p => p.status === statusFilter)
+
+  const statusTabs = [
+    { value: 'ACTIVE', label: t('common.active') },
+    { value: 'COMPLETED', label: t('common.completed') },
+  ]
+
+  return (
+    <div className="min-h-screen gradient-bg">
+      {/* Header */}
+      <header className="glass border-b">
+        <div className="container mx-auto px-4 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <svg
+                className="h-8 w-8"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="12" cy="12" r="10" className="text-green-500 opacity-30" />
+                <path d="M22 12h-4l-3 9L9 3l-3 9H2" className="text-blue-500" />
+              </svg>
+              <div>
+                <h1 className="text-2xl font-bold text-gradient">{t('app.name')}</h1>
+                <p className="text-sm text-gray-600">{t('nav.myPlans')}</p>
+              </div>
+            </div>
+            <nav className="flex items-center gap-4">
+              <Link to="/dashboard">
+                <Button variant="outline" className="bg-white/80 backdrop-blur">
+                  {t('common.backToHome')}
+                </Button>
+              </Link>
+            </nav>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="container mx-auto px-4 py-8">
+        {/* Error Message */}
+        {error && (
+          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-md text-red-800 animate-pulse">
+            {error}
+          </div>
+        )}
+
+        {/* 状态切换器 */}
+        <div className="mb-6 slide-up">
+          <div className="flex gap-2 flex-wrap">
+            {statusTabs.map((tab) => (
+              <button
+                key={tab.value}
+                onClick={() => setStatusFilter(tab.value)}
+                className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
+                  statusFilter === tab.value
+                    ? 'bg-gradient-to-r from-blue-500 to-purple-500 text-white shadow-md'
+                    : 'bg-white/80 backdrop-blur text-gray-600 hover:bg-white hover:shadow'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* 康复计划 */}
+        <section className="mb-12 slide-up">
+          <h3 className="text-lg font-medium mb-4 flex items-center gap-2">
+            <span className="w-1 h-6 bg-gradient-to-b from-blue-400 to-blue-600 rounded-full"></span>
+            <span className="text-gradient font-semibold">{t('myPlans.rehabPlans')}</span>
+          </h3>
+          {filteredRehabPlans.length === 0 ? (
+            <Card className="bg-white/80 backdrop-blur">
+              <CardContent className="py-8 text-center text-gray-500">
+                {statusFilter === 'ACTIVE' ? t('myPlans.noActivePlans') : t('myPlans.noPlans', { status: getStatusLabel(statusFilter) })}
+                {statusFilter !== 'ACTIVE' && (
+                  <div className="mt-2">
+                    <button
+                      onClick={() => setStatusFilter('ACTIVE')}
+                      className="text-blue-600 hover:underline"
+                    >
+                      {t('myPlans.viewActivePlans')}
+                    </button>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {filteredRehabPlans.map((plan) => (
+                <Card key={plan.id} className="bg-white/80 backdrop-blur card-hover">
+                  <CardHeader>
+                    <CardTitle className="text-lg">{getExerciseName(plan.template, i18n.language)}</CardTitle>
+                    <CardDescription>
+                      {plan.template.surgeryType || t('myPlans.rehabPlan')} - {formatDate(plan.startDate)}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="mb-4">
+                      <span
+                        className={`inline-block px-2 py-1 rounded text-xs ${getStatusClass(plan.status)}`}
+                      >
+                        {getStatusLabel(plan.status)}
+                      </span>
+                      <span className="text-sm text-gray-600 ml-2">
+                        {t('myPlans.week')} {plan.currentWeek}/{plan.totalWeeks}
+                      </span>
+                    </div>
+                    <div className="text-sm text-gray-500 mb-4">
+                      {t('myPlans.expectedEnd')}：{formatDate(plan.expectedEndDate)}
+                    </div>
+                    <div className="flex gap-2">
+                      <Link to={`/my-plans/${plan.id}`} className="flex-1">
+                        <Button className="w-full bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white">{t('myPlans.viewDetails')}</Button>
+                      </Link>
+                      {plan.status === 'ACTIVE' && (
+                        <Button
+                          variant="outline"
+                          onClick={(e) => handleCompleteRehab(plan, e)}
+                          className="border-green-300 text-green-700 hover:bg-green-50"
+                        >
+                          {t('myPlans.endEarly')}
+                        </Button>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* 锻炼计划 */}
+        <section className="slide-up">
+          <h3 className="text-lg font-medium mb-4 flex items-center gap-2">
+            <span className="w-1 h-6 bg-gradient-to-b from-purple-400 to-purple-600 rounded-full"></span>
+            <span className="text-gradient font-semibold">{t('myPlans.fitnessPlans')}</span>
+          </h3>
+          {filteredFitnessPlans.length === 0 ? (
+            <Card className="bg-white/80 backdrop-blur">
+              <CardContent className="py-8 text-center text-gray-500">
+                {statusFilter === 'ACTIVE' ? t('myPlans.noActivePlans') : t('myPlans.noPlans', { status: getStatusLabel(statusFilter) })}
+                {statusFilter !== 'ACTIVE' && (
+                  <div className="mt-2">
+                    <button
+                      onClick={() => setStatusFilter('ACTIVE')}
+                      className="text-blue-600 hover:underline"
+                    >
+                      {t('myPlans.viewActivePlans')}
+                    </button>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {filteredFitnessPlans.map((plan) => (
+                <Card key={plan.id} className="bg-white/80 backdrop-blur card-hover">
+                  <CardHeader>
+                    <CardTitle className="text-lg">{getExerciseName(plan.template, i18n.language)}</CardTitle>
+                    <CardDescription>
+                      {t('myPlans.fitness')}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="mb-4">
+                      <span
+                        className={`inline-block px-2 py-1 rounded text-xs ${getStatusClass(plan.status)}`}
+                      >
+                        {getStatusLabel(plan.status)}
+                      </span>
+                      <span className="text-sm text-gray-600 ml-2">
+                        {t('myPlans.week')} {plan.currentWeek}/{plan.totalWeeks}
+                      </span>
+                    </div>
+                    <div className="text-sm text-gray-500 mb-4">
+                      {t('myPlans.expectedEnd')}：{formatDate(plan.expectedEndDate)}
+                    </div>
+                    <div className="flex gap-2">
+                      <Link to={`/my-plans/${plan.id}`} className="flex-1">
+                        <Button className="w-full bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 text-white">{t('myPlans.viewDetails')}</Button>
+                      </Link>
+                      {plan.status === 'ACTIVE' && (
+                        <Button
+                          variant="outline"
+                          onClick={(e) => handleCompleteFitness(plan, e)}
+                          className="border-green-300 text-green-700 hover:bg-green-50"
+                        >
+                          {t('myPlans.endEarly')}
+                        </Button>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </section>
+      </main>
+    </div>
+  )
+}

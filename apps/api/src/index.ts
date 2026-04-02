@@ -1,0 +1,136 @@
+import express from 'express'
+import cors from 'cors'
+import helmet from 'helmet'
+import dotenv from 'dotenv'
+import path from 'path'
+import authRoutes from './routes/auth.routes.js'
+import exerciseRoutes from './routes/exercises.routes.js'
+import surgeryRoutes from './routes/surgeries.routes.js'
+import rehabPlanRoutes from './routes/rehab-plans.routes.js'
+import checkinRoutes from './routes/checkins.routes.js'
+import adminRoutes from './routes/admin.routes.js'
+import bodyMeasurementRoutes from './routes/body-measurements.routes.js'
+import notificationRoutes from './routes/notifications.routes.js'
+import fitnessPlanRoutes from './routes/fitness-plans.routes.js'
+import { recoveryLevelRouter } from './routes/recovery-level.routes.js'
+import uploadRoutes from './routes/upload.routes.js'
+import { initScheduledTasks } from './lib/scheduler.js'
+
+dotenv.config()
+
+const app = express()
+const PORT = process.env.PORT || 3001
+
+// 安全配置
+const isDev = process.env.NODE_ENV !== 'production'
+const CORS_ORIGIN = isDev
+  ? [/^http:\/\/localhost:\d+$/] // 开发环境允许所有 localhost 端口
+  : process.env.FRONTEND_URL
+    ? process.env.FRONTEND_URL.split(',').map((url) => url.trim())
+    : ['http://localhost:3001', 'http://localhost:3003']
+
+// Middleware
+app.use(helmet())
+app.use(
+  cors({
+    origin: CORS_ORIGIN,
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  })
+)
+app.use(express.json({ limit: '1mb' }))
+app.use(express.urlencoded({ extended: true, limit: '1mb' }))
+
+// 静态文件服务 - 图片上传
+app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')))
+
+// Health check
+app.get('/health', (_req, res) => {
+  res.json({ status: 'ok', timestamp: new Date().toISOString() })
+})
+
+// API 路由
+app.get('/', (_req, res) => {
+  res.json({
+    name: 'Rehab API',
+    version: '0.1.0',
+    endpoints: {
+      health: '/health',
+      api: '/api',
+      auth: '/api/auth',
+      exercises: '/api/admin/exercises',
+      surgeries: '/api/user/surgeries',
+      rehabPlans: '/api/rehab-plans',
+      checkins: '/api/user/checkins',
+    },
+  })
+})
+
+// 注册路由
+app.use('/api/auth', authRoutes)
+app.use('/api/admin/exercises', exerciseRoutes)
+app.use('/api/user/surgeries', surgeryRoutes)
+app.use('/api/rehab-plans', rehabPlanRoutes)
+app.use('/api/user/checkins', checkinRoutes)
+app.use('/api/admin', adminRoutes)
+app.use('/api/user/body-measurements', bodyMeasurementRoutes)
+app.use('/api/user/notifications', notificationRoutes)
+app.use('/api/fitness-plans', fitnessPlanRoutes)
+app.use('/api/user/recovery-levels', recoveryLevelRouter)
+app.use('/api/upload', uploadRoutes)
+
+// 404 处理器
+app.use((_req, res) => {
+  res.status(404).json({ error: '请求的资源不存在' })
+  return
+})
+
+// 全局错误处理器
+app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction): void => {
+  console.error('全局错误:', {
+    message: err.message,
+    stack: err.stack,
+  })
+
+  // Prisma 错误
+  if (err.code === 'P2002') {
+    res.status(409).json({ error: '资源已存在' })
+    return
+  }
+  if (err.code === 'P2025') {
+    res.status(404).json({ error: '资源不存在' })
+    return
+  }
+
+  // JWT 错误
+  if (err.name === 'JsonWebTokenError') {
+    res.status(401).json({ error: '无效的令牌' })
+    return
+  }
+  if (err.name === 'TokenExpiredError') {
+    res.status(401).json({ error: '令牌已过期' })
+    return
+  }
+
+  // 默认错误
+  res.status(err.status || 500).json({
+    error: err.message || '服务器内部错误',
+  })
+})
+
+app.listen(PORT, () => {
+  console.log(`🚀 API server running on http://localhost:${PORT}`)
+  console.log(`📊 Health check: http://localhost:${PORT}/health`)
+  console.log(`🔐 Auth endpoints: http://localhost:${PORT}/api/auth`)
+  console.log(`📋 Exercise management: http://localhost:${PORT}/api/admin/exercises`)
+  console.log(`🏥 Surgery records: http://localhost:${PORT}/api/user/surgeries`)
+  console.log(`📅 Rehab plans: http://localhost:${PORT}/api/rehab-plans`)
+  console.log(`✅ Check-ins: http://localhost:${PORT}/api/user/checkins`)
+  console.log(`🔒 CORS allowed from: ${CORS_ORIGIN}`)
+
+  // 初始化定时任务
+  initScheduledTasks()
+})
+
+export default app

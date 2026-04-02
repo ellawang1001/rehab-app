@@ -1,0 +1,461 @@
+{
+  "exportedAt": "2026-04-02T09:17:27.989Z",
+  "admins": [
+    {
+      "id": "cmnedk0rl00004ddkbshbrycw",
+      "email": "admin@localhost",
+      "name": "管理员",
+      "passwordHash": "$2a$10$13F9uN9m1jLyOggQnVbkW.DRcm2IPrqRGQ3Y2snsIN7/us3mrkhjm",
+      "languagePreference": "ZH"
+    }
+  ],
+  "exercises": [
+    {
+      "id": "cmngxsdjy0000cqwea23ny6ia",
+      "nameZh": "钟摆样运动 - 环绕钟摆",
+      "nameEn": "Pendulum Exercise – Circular",
+      "type": "REHAB",
+      "descriptionZh": "取站立弯腰位，健侧手扶住桌子或者墙壁，轻轻活动患侧肩关节，进行环绕钟摆样动作",
+      "descriptionEn": "Stand leaning forward, support yourself with the unaffected hand on a table or wall. Gently move the affected shoulder in circular pendulum motions",
+      "mediaUrl": "/uploads/shoulder-huanrao.gif",
+      "videoUrl": null,
+      "createdBy": null
+    },
+    {
+      "id": "cmngxyaqm0001cqweqd9zybaq",
+      "nameZh": "钟摆样运动-前后向钟摆",
+      "nameEn": "Pendulum Exercise – Forward and Backward",
+      "type": "REHAB",
+      "descriptionZh": "取站立弯腰位，健侧手扶住桌子或者墙壁，轻轻活动患侧肩关节，进行前后向钟摆样动作",
+      "descriptionEn": "Stand leaning forward, support yourself with the unaffected hand on a table or wall. ; swing the arm forward and backward.\n",
+      "mediaUrl": "/uploads/shoulder-qianhou.gif",
+      "videoUrl": null,
+      "createdBy": null
+    },
+    {
+      "id": "cmngxzhwk0002cqwed6ssskxz",
+      "nameZh": "钟摆样运动-侧向钟摆",
+      "nameEn": "Pendulum Exercise – Side-to-Side",
+      "type": "REHAB",
+      "descriptionZh": "取站立弯腰位，健侧手扶住桌子或者墙壁，轻轻活动患侧肩关节，进行侧向钟摆样动作",
+      "descriptionEn": "Stand leaning forward, support yourself with the unaffected hand on a table or wall. ; swing the arm side-to-side",
+      "mediaUrl": "/uploads/shoulder-cexiang.gif",
+      "videoUrl": null,
+      "createdBy": null
+    },
+    {
+      "id": "cmngy0qku0003cqweqbaclg58",
+      "nameZh": "肘关节运动",
+      "nameEn": "Elbow Exercise",
+      "type": "REHAB",
+      "descriptionZh": "握拳、绷紧上臂肌肉、屈伸肘关节",
+      "descriptionEn": "Make a fist, tighten upper arm muscles, and flex/extend the elbow.",
+      "mediaUrl": "/uploads/shoulder-zhou.gif",
+      "videoUrl": null,
+      "createdBy": null
+    },
+    {
+      "id": "cmngy22e60004cqwepvdf91et",
+      "nameZh": "绕肩",
+      "nameEn": "Shoulder Circles",
+      "type": "REHAB",
+      "descriptionZh": "放松状态下，前、后、上、下活动肩关节，部分过于僵硬或不敢动的患者，家属可以帮助其绕肩",
+      "descriptionEn": "Relax and move the shoulder forward, backward, up, and down. Assistance may be provided if movement is limited.\n",
+      "mediaUrl": "/uploads/shoulder-rao.gif",
+      "videoUrl": null,
+      "createdBy": null
+    },
+    {
+      "id": "cmngy37z20005cqwewuhmxkbn",
+      "nameZh": "挺胸夹背",
+      "nameEn": "Chest Expansion / Scapular Retraction",
+      "type": "REHAB",
+      "descriptionZh": "挺胸夹背，感觉两侧肩胛的挤压感和酸胀感",
+      "descriptionEn": "Expand the chest and squeeze the shoulder blades together, feeling mild tension",
+      "mediaUrl": "/uploads/shoulder-ting.gif",
+      "videoUrl": null,
+      "createdBy": null
+    },
+    {
+      "id": "cmngy4ns30006cqwesjnb9eda",
+      "nameZh": "耸肩",
+      "nameEn": "Shoulder Shrugs",
+      "type": "REHAB",
+      "descriptionZh": "患侧手臂适当远离身体，轻轻将患肩耸向耳边，直到感到轻微酸胀",
+      "descriptionEn": "Slightly move the arm away from the body and gently shrug the shoulder toward the ear.",
+      "mediaUrl": "/uploads/shoulder-song.gif",
+      "videoUrl": null,
+      "createdBy": null
+    },
+    {
+      "id": "cmngy6qr60007cqwejt80yqn0",
+      "nameZh": "前屈活动度",
+      "nameEn": "Forward Flexion Range of Motion",
+      "type": "REHAB",
+      "descriptionZh": "可以借助一根1.2-1.5米左右的硬质棍棒进行棍棒活动度练习。患侧肘关节伸直，用健侧手将患侧肩关节往前往上推，推至感到能忍受的疼痛为止\n0-4周，肘关节可以不超过肩关节高度（90°以内）\n",
+      "descriptionEn": "Use a stick (1.2–1.5 m). Keep the affected elbow straight and use the healthy arm to push it forward/up until tolerable pain.\nNote: Within first 4 weeks, do not exceed shoulder height (≤90°)\n",
+      "mediaUrl": "/uploads/shoulder-qianqu.gif",
+      "videoUrl": null,
+      "createdBy": null
+    },
+    {
+      "id": "cmngy8yvx0008cqwew6hepg95",
+      "nameZh": "外展活动度",
+      "nameEn": "Abduction Range of Motion",
+      "type": "REHAB",
+      "descriptionZh": "可以借助一根1.2-1.5米左右的硬质棍棒进行棍棒活动度练习。患侧肘关节伸直，用健侧手将患侧肩关节往外侧及上方推起，推至感到能忍受的疼痛为止 \n0-4周，肘关节可以不超过肩关节高度（90°以内）。6周后，肘关节可以超过肩关节高度",
+      "descriptionEn": "Keep the affected elbow straight and use the healthy arm to move arm outward and upward.\nWeeks 0–4: ≤90°\nAfter 6 weeks: may exceed shoulder height\n\n",
+      "mediaUrl": "/uploads/shoulder-waizhan.gif",
+      "videoUrl": null,
+      "createdBy": null
+    },
+    {
+      "id": "cmngya6f00009cqwe05led3q8",
+      "nameZh": "仰卧位木棍辅助外旋",
+      "nameEn": "Supine Assisted External Rotation",
+      "type": "REHAB",
+      "descriptionZh": "准备一根80-100cm左右的硬质棍状物。仰卧位，患侧肘关节紧贴躯干，屈曲90度，两手掌心相对握持棍棒。用健侧手将患侧手向外侧推开，使其外旋。动作全程保持上臂贴近躯干以及肘关节屈曲。推至感到能忍受的疼痛为止，稍作停留3-5秒后放松回位。",
+      "descriptionEn": "Lying down, elbow at 90° against body, use a stick to push the forearm outward. Hold 3–5 seconds",
+      "mediaUrl": "/uploads/shoulder-yangwo.gif",
+      "videoUrl": null,
+      "createdBy": null
+    },
+    {
+      "id": "cmngyb9af000acqwejq9nkame",
+      "nameZh": "内旋活动度",
+      "nameEn": "Internal Rotation",
+      "type": "REHAB",
+      "descriptionZh": "使用弹力带或毛巾绕至后背，类似于“搓澡”动作，患侧手在下，健侧手在上，利用健侧的上肢将患侧手向上拉起",
+      "descriptionEn": "Use a resistance band or towel behind the back (like a scrubbing motion), pulling upward with the healthy arm",
+      "mediaUrl": "/uploads/shoulder-neixuan.gif",
+      "videoUrl": null,
+      "createdBy": null
+    },
+    {
+      "id": "cmngycihe000bcqwex4mz0ow4",
+      "nameZh": "前屈爬墙-人正对墙壁",
+      "nameEn": "Wall Climbing – Forward",
+      "type": "REHAB",
+      "descriptionZh": "正对墙壁站立，将手掌放到墙面上，屈肘，利用手指缓慢向上爬行，直到感到轻微的疼痛为止。随着手爬升的高度增加，向墙面方向移动脚步，以更加贴近",
+      "descriptionEn": "Face the wall, walk fingers upward until mild pain. Move closer as height increases.\n",
+      "mediaUrl": "/uploads/shoulder-paoqiang1.gif",
+      "videoUrl": null,
+      "createdBy": null
+    },
+    {
+      "id": "cmngydzqt000ccqwedaitply9",
+      "nameZh": "外展爬墙-人侧对墙壁",
+      "nameEn": "Wall Climbing – Side",
+      "type": "REHAB",
+      "descriptionZh": "人侧对墙壁患站立，将手掌放到墙面上，屈肘，利用手指缓慢向上爬行，直到感到轻微的疼痛为止。随着手爬升的高度增加，向墙面方向移动脚步，以更加贴近。",
+      "descriptionEn": "Stand sideways to wall walk fingers upward until mild pain. Move closer as height increases.",
+      "mediaUrl": "/uploads/shoulder-paoqiang2.gif",
+      "videoUrl": null,
+      "createdBy": null
+    },
+    {
+      "id": "cmngyf6za000dcqweygn72usr",
+      "nameZh": "肩关节力量训练-前屈",
+      "nameEn": "Strength Training – Forward Flexion",
+      "type": "REHAB",
+      "descriptionZh": "借助哑铃或矿泉水，缓慢向前平举，维持3-5秒，再缓慢放下",
+      "descriptionEn": "Lift a dumbbell or water bottle forward, hold 3–5 seconds, then lower slowly.\n",
+      "mediaUrl": "/uploads/shoulder-lilangqian.gif",
+      "videoUrl": null,
+      "createdBy": null
+    },
+    {
+      "id": "cmngyg6sj000ecqwe7o2f089d",
+      "nameZh": "肩关节力量训练-外展",
+      "nameEn": "Strength Training – Abduction",
+      "type": "REHAB",
+      "descriptionZh": "借助哑铃或矿泉水，缓慢向前侧方平举，维持3-5秒，再缓慢放下",
+      "descriptionEn": "Lift arm to the side, hold 3–5 seconds, then lower",
+      "mediaUrl": "/uploads/shoulder-liliangwai.gif",
+      "videoUrl": null,
+      "createdBy": null
+    },
+    {
+      "id": "cmngyh8ov000fcqweafmzgkei",
+      "nameZh": "肩关节力量训练-内旋",
+      "nameEn": "Strength Training – Internal Rotation",
+      "type": "REHAB",
+      "descriptionZh": "借助弹力带，手肘夹紧躯干，缓慢向内旋转小臂，对抗弹力带的阻力",
+      "descriptionEn": "Use resistance band, elbow close to body, rotate inward",
+      "mediaUrl": "/uploads/shoulder-liliangnei.gif",
+      "videoUrl": null,
+      "createdBy": null
+    },
+    {
+      "id": "cmngyi9ef000gcqwe51g8n6ga",
+      "nameZh": "肩关节力量训练-外旋",
+      "nameEn": "Strength Training – External Rotation",
+      "type": "REHAB",
+      "descriptionZh": "借助弹力带，手肘夹紧躯干，缓慢向外旋转小臂，对抗弹力带的阻力",
+      "descriptionEn": "Use resistance band, elbow close to body, rotate outward.",
+      "mediaUrl": "/uploads/shoulder-liliangwaixuan.gif",
+      "videoUrl": null,
+      "createdBy": null
+    }
+  ],
+  "rehabTemplates": [
+    {
+      "id": "cmngykqdg000icqwekw052z2o",
+      "nameZh": "肩关节不稳术后康复",
+      "nameEn": "Postoperative Rehabilitation Program for Shoulder Instability",
+      "rehabType": "REHAB",
+      "descriptionZh": null,
+      "descriptionEn": "Postoperative Rehabilitation Program for Shoulder Instability",
+      "isActive": true,
+      "createdBy": "cmnedk0rl00004ddkbshbrycw",
+      "totalWeeks": 12,
+      "recoveryLevel": 60.1,
+      "exercises": [
+        {
+          "exerciseId": "cmngxsdjy0000cqwea23ny6ia",
+          "startWeek": 1,
+          "endWeek": 24,
+          "dailyFrequencyZh": "每周7次",
+          "dailyFrequencyEn": "7 times per week",
+          "setsRepsZh": "一天2-3组，每组10-15次",
+          "setsRepsEn": "2–3 sets/day, 10–15 reps per set",
+          "durationSeconds": null,
+          "sortOrder": 0
+        },
+        {
+          "exerciseId": "cmngxyaqm0001cqweqd9zybaq",
+          "startWeek": 1,
+          "endWeek": 24,
+          "dailyFrequencyZh": "每周7次",
+          "dailyFrequencyEn": "7 times per week",
+          "setsRepsZh": "一天2-3组，每组10-15次",
+          "setsRepsEn": "2–3 sets/day, 10–15 reps per set",
+          "durationSeconds": null,
+          "sortOrder": 0
+        },
+        {
+          "exerciseId": "cmngxzhwk0002cqwed6ssskxz",
+          "startWeek": 1,
+          "endWeek": 24,
+          "dailyFrequencyZh": "每周7次",
+          "dailyFrequencyEn": "7 times per week",
+          "setsRepsZh": "一天2-3组，每组10-15次",
+          "setsRepsEn": "2–3 sets/day, 10–15 reps per set",
+          "durationSeconds": null,
+          "sortOrder": 0
+        },
+        {
+          "exerciseId": "cmngy0qku0003cqweqbaclg58",
+          "startWeek": 1,
+          "endWeek": 24,
+          "dailyFrequencyZh": "每周7次",
+          "dailyFrequencyEn": "7 times per week",
+          "setsRepsZh": "一天2-3组，每组10-20次",
+          "setsRepsEn": "2–3 sets/day, 10–20 reps",
+          "durationSeconds": null,
+          "sortOrder": 0
+        },
+        {
+          "exerciseId": "cmngy22e60004cqwepvdf91et",
+          "startWeek": 1,
+          "endWeek": 24,
+          "dailyFrequencyZh": "每周7次",
+          "dailyFrequencyEn": "7 times per week",
+          "setsRepsZh": "一天2-3组，每组10-20次",
+          "setsRepsEn": "2–3 sets/day, 10–20 reps",
+          "durationSeconds": null,
+          "sortOrder": 0
+        },
+        {
+          "exerciseId": "cmngy37z20005cqwewuhmxkbn",
+          "startWeek": 1,
+          "endWeek": 24,
+          "dailyFrequencyZh": "每周7次",
+          "dailyFrequencyEn": "7 times per week",
+          "setsRepsZh": "每次坚持5秒，10次一组，每日3组",
+          "setsRepsEn": "Hold 5 seconds, 10 reps/set, 3 sets/day",
+          "durationSeconds": null,
+          "sortOrder": 0
+        },
+        {
+          "exerciseId": "cmngy6qr60007cqwejt80yqn0",
+          "startWeek": 1,
+          "endWeek": 24,
+          "dailyFrequencyZh": "每周7次",
+          "dailyFrequencyEn": "7 times per week",
+          "setsRepsZh": "一天2-3组，每组10-15次",
+          "setsRepsEn": "2–3 sets/day, 10–15 reps",
+          "durationSeconds": null,
+          "sortOrder": 0
+        },
+        {
+          "exerciseId": "cmngy8yvx0008cqwew6hepg95",
+          "startWeek": 1,
+          "endWeek": 24,
+          "dailyFrequencyZh": "每周7次",
+          "dailyFrequencyEn": "7 times per week",
+          "setsRepsZh": "一天2-3组，每组10-15次",
+          "setsRepsEn": "2–3 sets/day, 10–15 reps",
+          "durationSeconds": null,
+          "sortOrder": 0
+        },
+        {
+          "exerciseId": "cmngya6f00009cqwe05led3q8",
+          "startWeek": 7,
+          "endWeek": 24,
+          "dailyFrequencyZh": "每周7次",
+          "dailyFrequencyEn": "7 times per week",
+          "setsRepsZh": "一天2-3组，每组10-15次",
+          "setsRepsEn": "2–3 sets/day, 10–15 reps",
+          "durationSeconds": null,
+          "sortOrder": 0
+        },
+        {
+          "exerciseId": "cmngyb9af000acqwejq9nkame",
+          "startWeek": 6,
+          "endWeek": 24,
+          "dailyFrequencyZh": "每周7次",
+          "dailyFrequencyEn": "7 times per week",
+          "setsRepsZh": "一天2-3组，每组10-15次",
+          "setsRepsEn": "2–3 sets/day, 10–15 reps",
+          "durationSeconds": null,
+          "sortOrder": 0
+        },
+        {
+          "exerciseId": "cmngycihe000bcqwex4mz0ow4",
+          "startWeek": 6,
+          "endWeek": 24,
+          "dailyFrequencyZh": "每周7次",
+          "dailyFrequencyEn": "7 times per week",
+          "setsRepsZh": "每次坚持5秒，10次一组，每日3组",
+          "setsRepsEn": "Hold 5 seconds, 10 reps/set, 3 sets/day",
+          "durationSeconds": null,
+          "sortOrder": 0
+        },
+        {
+          "exerciseId": "cmngydzqt000ccqwedaitply9",
+          "startWeek": 6,
+          "endWeek": 24,
+          "dailyFrequencyZh": "每周7次",
+          "dailyFrequencyEn": "7 times per week",
+          "setsRepsZh": "每次坚持5秒，10次一组，每日3组",
+          "setsRepsEn": "Hold 5 seconds, 10 reps/set, 3 sets/day",
+          "durationSeconds": null,
+          "sortOrder": 0
+        },
+        {
+          "exerciseId": "cmngyf6za000dcqweygn72usr",
+          "startWeek": 12,
+          "endWeek": 24,
+          "dailyFrequencyZh": "每周7次",
+          "dailyFrequencyEn": "7 times per week",
+          "setsRepsZh": "根据自己的力量，术后13周循序渐进开始训练",
+          "setsRepsEn": "Gradually from Week 13",
+          "durationSeconds": null,
+          "sortOrder": 0
+        },
+        {
+          "exerciseId": "cmngyg6sj000ecqwe7o2f089d",
+          "startWeek": 12,
+          "endWeek": 24,
+          "dailyFrequencyZh": "每周7次",
+          "dailyFrequencyEn": "7 times per week",
+          "setsRepsZh": "根据自己的力量，术后13周循序渐进开始训练",
+          "setsRepsEn": "Gradually from Week 13",
+          "durationSeconds": null,
+          "sortOrder": 0
+        },
+        {
+          "exerciseId": "cmngyh8ov000fcqweafmzgkei",
+          "startWeek": 12,
+          "endWeek": 24,
+          "dailyFrequencyZh": "每周7次",
+          "dailyFrequencyEn": "7 times per week",
+          "setsRepsZh": "根据自己的力量，术后13周循序渐进开始训练",
+          "setsRepsEn": "Gradually from Week 13",
+          "durationSeconds": null,
+          "sortOrder": 0
+        },
+        {
+          "exerciseId": "cmngyi9ef000gcqwe51g8n6ga",
+          "startWeek": 12,
+          "endWeek": 24,
+          "dailyFrequencyZh": "每周7次",
+          "dailyFrequencyEn": "7 times per week",
+          "setsRepsZh": "根据自己的力量，术后13周循序渐进开始训练",
+          "setsRepsEn": "Gradually from Week 13",
+          "durationSeconds": null,
+          "sortOrder": 0
+        },
+        {
+          "exerciseId": "cmngy4ns30006cqwesjnb9eda",
+          "startWeek": 1,
+          "endWeek": 24,
+          "dailyFrequencyZh": "每周7次",
+          "dailyFrequencyEn": "7 times per week",
+          "setsRepsZh": "每次坚持5秒，10次一组，每日3组",
+          "setsRepsEn": "Hold 5 seconds, 10 reps/set, 3 sets/day",
+          "durationSeconds": null,
+          "sortOrder": 0
+        }
+      ],
+      "descriptions": [
+        {
+          "titleZh": "序言",
+          "titleEn": "Preface",
+          "contentZh": "本文作为肩关节不稳的术后康复指导建议，请结合患者实际情况并在专业医生指导下执行",
+          "contentEn": "This document provides general guidance for postoperative rehabilitation after shoulder instability surgery. Please tailor it to the patient’s specific condition and follow the advice of a qualified healthcare professional.\n",
+          "imageUrl": null,
+          "videoUrl": null,
+          "sortOrder": 0
+        },
+        {
+          "titleZh": "保持伤口干燥",
+          "titleEn": "Keep the Wound Dry",
+          "contentZh": "伤口干燥是预防感染的关键。术后短期内请勿让伤口接触水分，不宜直接洗澡。术后恢复一段时间后，如需洗澡可使用保鲜膜覆盖以保护伤口。",
+          "contentEn": "Keeping the wound dry is key to preventing infection. In the early postoperative period, avoid exposing the wound to water and do not shower directly. After some recovery time, if showering is necessary, you may cover the wound with plastic wrap for protection.\n",
+          "imageUrl": null,
+          "videoUrl": null,
+          "sortOrder": 0
+        },
+        {
+          "titleZh": "换药拆线",
+          "titleEn": "Dressing Change and Suture Removal",
+          "contentZh": "术后每2-3天更换一次敷料，保持伤口清洁，防止感染。术后约2周拆线，可至当地医院完成",
+          "contentEn": "Change the dressing every 2–3 days to keep the wound clean and prevent infection. Sutures are typically removed 2 -3 weeks after surgery and can be done at a local hospital.\n",
+          "imageUrl": null,
+          "videoUrl": null,
+          "sortOrder": 0
+        },
+        {
+          "titleZh": "局部冰敷",
+          "titleEn": "Local Ice Therapy",
+          "contentZh": "局部冰敷是术后减轻炎症和肿胀的有效方法。但需要注意：避免冻伤：使用前，确保冰袋或冷冻物品（如玉米粒或青豆）用干净的干毛巾包裹，避免冰袋直接接触皮肤，以防冻伤。\n冰敷时间和频率：每次冰敷时间不宜超过15分钟。为避免皮肤损伤，两次冰敷间隔至少2小时。\n冰敷持续时间：术后没有具体的冰敷时限，只要患处还有肿胀，就可以继续进行冰敷。\n锻炼后冰敷：康复锻炼后，如果感到关节肿胀或疼痛，可以进行冰敷，这有助于减轻症状并防止进一步的肿胀。",
+          "contentEn": "Local icing is an effective way to reduce inflammation and swelling after surgery. Please note:\n\nAvoid frostbite: Always wrap the ice pack or frozen items (e.g., corn or peas) in a clean, dry towel. Do not apply directly to the skin.\nDuration and frequency: Each session should not exceed 15 minutes. Allow at least 2 hours between sessions.\nHow long to continue: There is no strict time limit post-surgery—continue icing as long as swelling persists.\nAfter exercise: If swelling or pain occurs after rehabilitation exercises, icing can help relieve symptoms and prevent further swelling.",
+          "imageUrl": "/uploads/shoulder-ice.webp",
+          "videoUrl": null,
+          "sortOrder": 0
+        },
+        {
+          "titleZh": "保护用具的使用",
+          "titleEn": "Use of Protective Equipment",
+          "contentZh": "正确使用肩部支具对恢复至关重要：佩戴时间：术后4周内，日常及睡觉时均需佩戴支具，外出尽量佩戴。\n佩戴姿势：患侧前臂应位于身体侧方，而非前方。灵活调整：白天在家可适当放松，仅佩戴腰枕。若夜间无法入睡，可移除支具，用患臂抱枕头睡觉",
+          "contentEn": "Proper use of a shoulder brace is crucial:\n\nWearing time: Wear the brace at all times (including during sleep) for the first 4 weeks. Wear it when going out.\nPosition: The affected forearm should rest at the side of the body, not in front.\nFlexibility: At home during the day, you may loosen the brace and use only a waist pillow. If you cannot sleep at night, you may remove the brace and sleep while holding a pillow with the affected arm.\n",
+          "imageUrl": "/uploads/shoulder-protector.webp",
+          "videoUrl": null,
+          "sortOrder": 0
+        },
+        {
+          "titleZh": "康复进度表",
+          "titleEn": "Rehabilitation Schedule",
+          "contentZh": "参考下表",
+          "contentEn": "see the following table",
+          "imageUrl": "/uploads/shoulder-schedule.webp",
+          "videoUrl": null,
+          "sortOrder": 0
+        }
+      ]
+    }
+  ],
+  "fitnessTemplates": []
+}

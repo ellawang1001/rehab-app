@@ -1,0 +1,42 @@
+import { Router } from 'express'
+import { register, login, getMe, logout, updateProfile } from '../controllers/auth.controller.js'
+import { authMiddleware } from '../middleware/auth.middleware.js'
+
+const router = Router()
+
+/**
+ * @route   POST /api/auth/register
+ * @desc    用户注册
+ * @access  Public
+ */
+router.post('/register', register)
+
+/**
+ * @route   POST /api/auth/login
+ * @desc    用户登录
+ * @access  Public
+ */
+router.post('/login', login)
+
+/**
+ * @route   POST /api/auth/logout
+ * @desc    用户登出
+ * @access  Private
+ */
+router.post('/logout', authMiddleware, logout)
+
+/**
+ * @route   GET /api/auth/me
+ * @desc    获取当前用户信息
+ * @access  Private
+ */
+router.get('/me', authMiddleware, getMe)
+
+/**
+ * @route   PUT /api/auth/profile
+ * @desc    更新用户信息
+ * @access  Private
+ */
+router.put('/profile', authMiddleware, updateProfile)
+
+export default router
