@@ -629,7 +629,7 @@ export async function generateRehabPlan(req: Request, res: Response): Promise<vo
 
     // 计算总周数：取模板中最大的 endWeek 值
     const maxEndWeek = templateExercises.length > 0
-      ? Math.max(...templateExercises.map(te => te.endWeek))
+      ? Math.max(...templateExercises.map((te: any) => te.endWeek))
       : template.totalWeeks // 如果没有练习，使用模板默认的 totalWeeks
 
     // 验证手术日期：康复计划开始日期（今天）不能超过手术日期 + 总周数
