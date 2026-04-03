@@ -1,4 +1,4 @@
-# Railway 部署 Dockerfile (v17 - safe deploy)
+# Railway 部署 Dockerfile (v18 - with seed)
 FROM node:20-bookworm
 
 WORKDIR /app
