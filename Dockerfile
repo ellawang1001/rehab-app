@@ -31,5 +31,9 @@ WORKDIR /app
 
 EXPOSE 3000
 
-# 运行数据库迁移和种子脚本（幂等操作，不会删除数据）
-CMD ["sh", "-c", "npx prisma migrate deploy --schema=./apps/api/prisma/schema.prisma && npx tsx apps/api/prisma/seed.ts && node apps/api/dist/index.js"]
+# 运行数据库迁移和种子脚本（清空旧数据后重新导入）
+CMD ["sh", "-c", "npx prisma migrate deploy --schema=./apps/api/prisma/schema.prisma && npx prisma db execute --stdin --schema=./apps/api/prisma/schema.prisma <<EOF && npx tsx apps/api/prisma/seed.ts && node apps/api/dist/index.js
+DELETE FROM \"Exercise\";
+DELETE FROM \"User\" WHERE role = 'ADMIN';
+EOF
+"]

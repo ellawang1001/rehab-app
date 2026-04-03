@@ -62,7 +62,6 @@ async function main() {
             descriptionEn: exercise.descriptionEn,
             mediaUrl: exercise.mediaUrl,
             videoUrl: exercise.videoUrl,
-            category: exercise.category,
             isActive: exercise.isActive,
             createdBy: exercise.createdBy,
           },
