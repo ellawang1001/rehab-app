@@ -32,4 +32,4 @@ WORKDIR /app
 EXPOSE 3000
 
 # 运行数据库迁移和种子脚本（强制同步 schema 后导入数据）
-CMD ["sh", "-c", "npx prisma db push --schema=./apps/api/prisma/schema.prisma && npx tsx apps/api/prisma/seed.ts && node apps/api/dist/index.js"]
+CMD ["sh", "-c", "npx prisma db push --schema=./apps/api/prisma/schema.prisma --accept-data-loss && npx tsx apps/api/prisma/seed.ts && node apps/api/dist/index.js"]
