@@ -1,17 +1,21 @@
-# Railway 部署 Dockerfile (v8 - absolute path)
+# Railway 部署 Dockerfile (v9 - monorepo install)
 FROM node:20-alpine
 
 WORKDIR /app
 
-# 复制 package.json 并安装依赖
+# 复制所有 package.json
 COPY package.json package-lock.json* ./
-RUN npm install
+COPY apps/api/package.json ./apps/api/package.json
+COPY apps/web/package.json ./apps/web/package.json
+
+# 安装所有依赖（包括 workspaces）
+RUN npm install --workspaces
 
 # 复制所有源代码
 COPY . .
 
-# 生成 Prisma 客户端 (使用绝对路径)
-RUN /app/node_modules/.bin/prisma generate --schema=/app/apps/api/prisma/schema.prisma
+# 生成 Prisma 客户端
+RUN /app/apps/api/node_modules/.bin/prisma generate
 
 # 构建 API
 WORKDIR /app/apps/api
