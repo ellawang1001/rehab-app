@@ -1,4 +1,4 @@
-# Railway 部署 Dockerfile (v4 - correct prisma path)
+# Railway 部署 Dockerfile (v5 - generate at root)
 FROM node:20-alpine
 
 WORKDIR /app
@@ -12,11 +12,11 @@ RUN npm install
 # 复制所有源代码
 COPY . .
 
-# 在 apps/api 目录生成 Prisma 客户端（使用根目录的 prisma）
-WORKDIR /app/apps/api
-RUN ../../node_modules/.bin/prisma generate
+# 在根目录生成 Prisma 客户端（指定 schema 路径）
+RUN npx prisma generate --schema=./apps/api/prisma/schema.prisma
 
 # 构建 API
+WORKDIR /app/apps/api
 RUN npm run build
 
 # 返回根目录运行
