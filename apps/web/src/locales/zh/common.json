@@ -306,5 +306,26 @@
     "tutorialVideo": "教学视频",
     "clickToWatchVideo": "点击观看视频",
     "noExercises": "暂无训练动作"
+  },
+  "errors": {
+    "rehabPlanDuplicate": "您已有进行中的同一康复计划，无法重复创建",
+    "surgeryDateTooEarly": "手术日期过早。根据您的康复计划周期（{{weeks}}周），最晚手术日期应为 {{date}}。",
+    "generic": "发生错误，请重试。"
+  },
+  "checkinHistory": {
+    "title": "打卡历史",
+    "all": "全部",
+    "completed": "已完成",
+    "missed": "未打卡",
+    "noRecords": "暂无打卡记录",
+    "planCheckin": "计划打卡",
+    "rehabPlan": "康复计划",
+    "fitnessPlan": "锻炼计划",
+    "rating": "评分",
+    "painLevel": "疼痛等级",
+    "delete": "删除",
+    "deleting": "删除中...",
+    "confirmDelete": "确定要删除这条打卡记录吗？",
+    "deleteFailed": "删除失败"
   }
 }

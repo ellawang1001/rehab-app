@@ -59,10 +59,11 @@ export default function ExercisesPage() {
       alert(t('exercises.planAdded', { name: templateName }))
       navigate('/my-plans')
     } catch (err: any) {
-      if (err.message?.includes('已有进行中的')) {
-        alert(err.message)
+      const errorCode = err.error?.error || err.errorCode
+      if (errorCode === 'DUPLICATE_REHAB_PLAN') {
+        alert(t('errors.rehabPlanDuplicate'))
       } else {
-        alert(err.message || t('common.error'))
+        alert(err.message || t('errors.generic'))
       }
     } finally {
       setCreatingId(null)
@@ -100,11 +101,17 @@ export default function ExercisesPage() {
       navigate('/my-plans')
     } catch (err: any) {
       console.error('创建康复计划失败:', err)
-      // 检查是否是重复创建的错误
-      if (err.message?.includes('已有进行中的')) {
-        alert(err.message)
+      const errorCode = err.error?.error || err.errorCode
+      if (errorCode === 'DUPLICATE_REHAB_PLAN') {
+        alert(t('errors.rehabPlanDuplicate'))
+      } else if (errorCode === 'SURGERY_DATE_TOO_EARLY') {
+        const details = err.error?.details || {}
+        alert(t('errors.surgeryDateTooEarly', {
+          weeks: details.maxEndWeek,
+          date: details.maxStartDate
+        }))
       } else {
-        alert(err.message || t('common.error'))
+        alert(err.message || t('errors.generic'))
       }
     } finally {
       setSubmitting(false)

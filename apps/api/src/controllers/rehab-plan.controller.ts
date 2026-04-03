@@ -617,7 +617,10 @@ export async function generateRehabPlan(req: Request, res: Response): Promise<vo
     })
 
     if (existingPlan) {
-      res.status(400).json({ error: '您已有进行中的同一康复计划，无法重复创建' })
+      res.status(400).json({
+        error: 'DUPLICATE_REHAB_PLAN',
+        message: '您已有进行中的同一康复计划，无法重复创建'
+      })
       return
     }
 
@@ -641,7 +644,12 @@ export async function generateRehabPlan(req: Request, res: Response): Promise<vo
 
     if (today > maxStartDate) {
       res.status(400).json({
-        error: `手术日期过早。根据您的康复计划周期（${maxEndWeek}周），最晚手术日期应为 ${maxStartDate.toISOString().split('T')[0]}。`
+        error: 'SURGERY_DATE_TOO_EARLY',
+        message: '手术日期过早',
+        details: {
+          maxEndWeek,
+          maxStartDate: maxStartDate.toISOString().split('T')[0]
+        }
       })
       return
     }

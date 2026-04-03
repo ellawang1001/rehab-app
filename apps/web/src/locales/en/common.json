@@ -309,5 +309,26 @@
     "tutorialVideo": "Tutorial Video",
     "clickToWatchVideo": "Click to Watch Video",
     "noExercises": "No training exercises yet"
+  },
+  "errors": {
+    "rehabPlanDuplicate": "You already have an active rehab plan of this type. Duplicate plans are not allowed.",
+    "surgeryDateTooEarly": "The surgery date is too early. Based on your rehab plan cycle ({{weeks}} weeks), the latest surgery date should be {{date}}.",
+    "generic": "An error occurred. Please try again."
+  },
+  "checkinHistory": {
+    "title": "Check-in History",
+    "all": "All",
+    "completed": "Completed",
+    "missed": "Missed",
+    "noRecords": "No check-in records yet",
+    "planCheckin": "Plan Check-in",
+    "rehabPlan": "Rehab Plan",
+    "fitnessPlan": "Fitness Plan",
+    "rating": "Rating",
+    "painLevel": "Pain Level",
+    "delete": "Delete",
+    "deleting": "Deleting...",
+    "confirmDelete": "Are you sure you want to delete this check-in record?",
+    "deleteFailed": "Failed to delete"
   }
 }

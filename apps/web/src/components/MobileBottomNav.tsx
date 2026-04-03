@@ -1,17 +1,18 @@
+import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
-import { Home, Calendar, BookOpen, Activity, User } from 'lucide-react'
+import { Home, Calendar, BookOpen, User } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-const menuItems = [
-  { icon: Home, label: '首页', path: '/dashboard' },
-  { icon: Calendar, label: '打卡', path: '/checkins' },
-  { icon: BookOpen, label: '计划', path: '/my-plans' },
-  { icon: Activity, label: '数据', path: '/profile?tab=body-measurements' },
-  { icon: User, label: '我的', path: '/profile' },
-]
-
 export function MobileBottomNav() {
+  const { t } = useTranslation()
   const location = useLocation()
+
+  const menuItems = [
+    { icon: Home, label: t('nav.dashboard'), path: '/dashboard' },
+    { icon: Calendar, label: t('nav.checkins'), path: '/checkins' },
+    { icon: BookOpen, label: t('nav.myPlans'), path: '/my-plans' },
+    { icon: User, label: t('nav.profile'), path: '/profile' },
+  ]
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 glass border-t safe-area-pb md:hidden z-40">

@@ -108,6 +108,26 @@
     padding-top: env(safe-area-inset-top);
   }
 
+  /* 移动端容器 - 更小的内边距 */
+  .mobile-container {
+    @apply w-full max-w-full px-2 sm:px-4;
+  }
+
+  /* 全宽卡片容器 */
+  .mobile-card {
+    @apply w-full mx-auto max-w-[95vw] sm:max-w-none;
+  }
+
+  /* 触摸友好的最小点击区域 */
+  .touch-target {
+    @apply min-h-[44px] min-w-[44px];
+  }
+
+  /* 移动端弹窗 */
+  .mobile-modal {
+    @apply w-[90%] max-w-sm mx-auto p-4;
+  }
+
   /* 渐变背景 */
   .gradient-bg {
     background: linear-gradient(135deg, oklch(0.95 0.03 250) 0%, oklch(0.95 0.03 280) 100%);

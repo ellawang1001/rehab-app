@@ -181,12 +181,6 @@ export default function DashboardPage() {
                         {t('nav.checkinHistory')}
                       </Link>
                       <Link
-                        to="/profile?tab=body-measurements"
-                        className="px-4 py-2 text-sm hover:bg-accent rounded-md"
-                      >
-                        {t('nav.bodyMeasurements')}
-                      </Link>
-                      <Link
                         to="/profile"
                         className="px-4 py-2 text-sm hover:bg-accent rounded-md"
                       >

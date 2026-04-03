@@ -7,7 +7,7 @@ import { getUserCheckins, deleteCheckin, type DailyCheckin } from '@/lib/checkin
 import { LoadingPage } from '@/components/ui/Loading'
 
 export default function CheckinHistoryPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [checkins, setCheckins] = useState<DailyCheckin[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -32,21 +32,21 @@ export default function CheckinHistoryPage() {
   }, [])
 
   const handleDelete = async (id: string) => {
-    if (!confirm('确定要删除这条打卡记录吗？')) return
+    if (!confirm(t('checkinHistory.confirmDelete'))) return
 
     setDeletingId(id)
     try {
       await deleteCheckin(id)
       setCheckins(checkins.filter(c => c.id !== id))
     } catch (err) {
-      alert(err instanceof Error ? err.message : '删除失败')
+      alert(err instanceof Error ? err.message : t('checkinHistory.deleteFailed'))
     } finally {
       setDeletingId(null)
     }
   }
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('zh-CN', {
+    return new Date(dateString).toLocaleDateString(i18n.language === 'zh' ? 'zh-CN' : 'en-US', {
       month: 'long',
       day: 'numeric',
       weekday: 'short',
@@ -55,9 +55,9 @@ export default function CheckinHistoryPage() {
 
   const getStatusLabel = (status: string) => {
     const labels: Record<string, string> = {
-      COMPLETED: '已完成',
-      SKIPPED: '已跳过',
-      MISSED: '未打卡',
+      COMPLETED: t('checkins.stats.completed'),
+      SKIPPED: t('checkins.stats.skipped'),
+      MISSED: t('checkins.stats.missed'),
     }
     return labels[status] || status
   }
@@ -77,23 +77,23 @@ export default function CheckinHistoryPage() {
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-gradient">康复助手</h1>
-              <p className="text-sm text-gray-600">打卡历史</p>
+              <h1 className="text-2xl font-bold text-gradient">{t('app.name')}</h1>
+              <p className="text-sm text-gray-600">{t('checkinHistory.title')}</p>
             </div>
             <nav className="flex items-center gap-4">
               <Link to="/checkins">
                 <Button variant="outline" className="bg-white/80 backdrop-blur">
-                  今日打卡
+                  {t('checkins.title')}
                 </Button>
               </Link>
               <Link to="/checkins/stats">
                 <Button variant="outline" className="bg-white/80 backdrop-blur">
-                  统计报表
+                  {t('checkins.stats.title')}
                 </Button>
               </Link>
               <Link to="/">
                 <Button variant="outline" className="bg-white/80 backdrop-blur">
-                  返回主页
+                  {t('common.backToHome')}
                 </Button>
               </Link>
             </nav>
@@ -104,15 +104,15 @@ export default function CheckinHistoryPage() {
       {/* Main Content */}
       <main className="container mx-auto px-4 py-8">
         <div className="flex items-center justify-between mb-6 fade-in">
-          <h2 className="text-xl font-semibold text-gradient">打卡历史</h2>
-          <div className="flex gap-2">
+          <h2 className="text-xl font-semibold text-gradient">{t('checkinHistory.title')}</h2>
+          <div className="flex gap-2 flex-wrap">
             <Button
               variant={filter === 'all' ? 'default' : 'outline'}
               size="sm"
               onClick={() => setFilter('all')}
               className={filter === 'all' ? 'bg-gradient-to-r from-purple-500 to-indigo-500 text-white' : ''}
             >
-              全部
+              {t('checkinHistory.all')}
             </Button>
             <Button
               variant={filter === 'COMPLETED' ? 'default' : 'outline'}
@@ -120,7 +120,7 @@ export default function CheckinHistoryPage() {
               onClick={() => setFilter('COMPLETED')}
               className={filter === 'COMPLETED' ? 'bg-gradient-to-r from-green-500 to-green-600 text-white' : ''}
             >
-              已完成
+              {t('checkinHistory.completed')}
             </Button>
             <Button
               variant={filter === 'MISSED' ? 'default' : 'outline'}
@@ -128,7 +128,7 @@ export default function CheckinHistoryPage() {
               onClick={() => setFilter('MISSED')}
               className={filter === 'MISSED' ? 'bg-gradient-to-r from-red-500 to-red-600 text-white' : ''}
             >
-              未打卡
+              {t('checkinHistory.missed')}
             </Button>
           </div>
         </div>
@@ -144,7 +144,7 @@ export default function CheckinHistoryPage() {
         {filteredCheckins.length === 0 ? (
           <Card className="bg-white/80 backdrop-blur">
             <CardContent className="py-12 text-center text-gray-500">
-              暂无打卡记录
+              {t('checkinHistory.noRecords')}
             </CardContent>
           </Card>
         ) : (
@@ -155,7 +155,7 @@ export default function CheckinHistoryPage() {
                   <div className="flex items-center justify-between">
                     <div className="flex-1">
                       <div className="flex items-center gap-2">
-                        <h4 className="font-medium">计划打卡</h4>
+                        <h4 className="font-medium">{t('checkinHistory.planCheckin')}</h4>
                         <span
                           className={`inline-block px-2 py-1 rounded text-xs ${
                             checkin.status === 'COMPLETED' ? 'bg-green-100 text-green-800' :
@@ -167,15 +167,15 @@ export default function CheckinHistoryPage() {
                         </span>
                       </div>
                       <p className="text-sm text-gray-500">
-                        {checkin.planType === 'REHAB' ? '康复计划' : '锻炼计划'}
+                        {checkin.planType === 'REHAB' ? t('checkinHistory.rehabPlan') : t('checkinHistory.fitnessPlan')}
                       </p>
-                      <div className="flex gap-4 mt-2 text-sm text-gray-600">
+                      <div className="flex gap-4 mt-2 text-sm text-gray-600 flex-wrap">
                         <span>📅 {formatDate(checkin.scheduledDate)}</span>
                         {checkin.rating && (
-                          <span>⭐ 评分：{checkin.rating}/5</span>
+                          <span>⭐ {t('checkinHistory.rating')}：{checkin.rating}/5</span>
                         )}
                         {checkin.painLevel && (
-                          <span>😌 疼痛等级：{checkin.painLevel}/10</span>
+                          <span>😌 {t('checkinHistory.painLevel')}：{checkin.painLevel}/10</span>
                         )}
                       </div>
                       {checkin.notes && (
@@ -185,10 +185,14 @@ export default function CheckinHistoryPage() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => handleDelete(checkin.id)}
+                      onClick={() => {
+                        if (confirm(t('checkinHistory.confirmDelete'))) {
+                          handleDelete(checkin.id)
+                        }
+                      }}
                       disabled={deletingId === checkin.id}
                     >
-                      {deletingId === checkin.id ? '删除中...' : '删除'}
+                      {deletingId === checkin.id ? t('checkinHistory.deleting') : t('checkinHistory.delete')}
                     </Button>
                   </div>
                 </CardContent>
