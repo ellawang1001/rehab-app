@@ -8,7 +8,7 @@ import { LoadingPage } from '@/components/ui/Loading'
 import { getPlanCheckins, createCheckin, type CheckinFormData } from '@/lib/checkins.api'
 import { getExerciseName } from '@/lib/localization'
 
-const API_BASE_URL = import.meta.env.DEV ? '' : import.meta.env.VITE_API_URL || 'http://localhost:3000'
+const API_BASE_URL = import.meta.env.DEV ? '' : import.meta.env.VITE_API_URL || 'https://rehab-app-production.up.railway.app'
 
 /**
  * 根据日期字符串获取星期几

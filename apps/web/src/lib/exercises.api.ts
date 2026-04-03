@@ -2,7 +2,7 @@
 
 const API_BASE_URL = import.meta.env.DEV
   ? '' // 开发环境使用相对路径，通过 Vite 代理转发
-  : import.meta.env.VITE_API_URL || 'http://localhost:3000'
+  : import.meta.env.VITE_API_URL || 'https://rehab-app-production.up.railway.app'
 
 function getOptions(includeAuth = false): RequestInit {
   const options: RequestInit = {

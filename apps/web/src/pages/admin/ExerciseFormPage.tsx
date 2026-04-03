@@ -5,7 +5,7 @@ import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import { getExercise, createExercise, updateExercise, type ExerciseFormData } from '../../lib/exercises.api'
 
-const API_BASE_URL = import.meta.env.DEV ? '' : import.meta.env.VITE_API_URL || 'http://localhost:3000'
+const API_BASE_URL = import.meta.env.DEV ? '' : import.meta.env.VITE_API_URL || 'https://rehab-app-production.up.railway.app'
 
 export default function ExerciseFormPage() {
   const navigate = useNavigate()

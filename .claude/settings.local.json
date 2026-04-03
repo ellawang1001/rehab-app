@@ -176,7 +176,9 @@
       "Bash(CLOUDINARY_CLOUD_NAME=drdtmzabt CLOUDINARY_API_KEY=144297139963144 CLOUDINARY_API_SECRET=3vVIoo6CeRZp-_Ra9uCFM2PBdJc npx tsx:*)",
       "Bash(ls:*)",
       "Bash(CLOUDINARY_CLOUD_NAME=drdtmzabt CLOUDINARY_API_KEY=144297139963144 CLOUDINARY_API_SECRET=3vVIoo6CeRZp-_Ra9uCFM2PBdJc npx prisma db pull --schema=./apps/api/prisma/schema.prisma)",
-      "Bash(railway login:*)"
+      "Bash(railway login:*)",
+      "Bash(railway projects:*)",
+      "Bash(railway project:*)"
     ]
   }
 }

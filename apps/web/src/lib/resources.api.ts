@@ -1,8 +1,8 @@
 // 用户端 - 康复/锻炼资源 API 客户端
 
 const API_BASE_URL = import.meta.env.DEV
-  ? '' // 开发环境使用相对路径，通过 Vite 代理转发
-  : import.meta.env.VITE_API_URL || 'http://localhost:3000'
+  ? '' // 开发环境使用相对路径
+  : import.meta.env.VITE_API_URL || 'https://rehab-app-production.up.railway.app'
 
 function getOptions(includeAuth = false): RequestInit {
   const options: RequestInit = {

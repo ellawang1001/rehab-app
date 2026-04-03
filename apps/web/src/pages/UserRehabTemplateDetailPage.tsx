@@ -7,7 +7,7 @@ import { getTemplateDetail, type RehabTemplate } from '@/lib/resources.api'
 import { LoadingPage } from '@/components/ui/Loading'
 import { getTemplateName, getExerciseName, getDailyFrequency, getSetsReps } from '@/lib/localization'
 
-const API_BASE_URL = import.meta.env.DEV ? '' : import.meta.env.VITE_API_URL || 'http://localhost:3000'
+const API_BASE_URL = import.meta.env.DEV ? '' : import.meta.env.VITE_API_URL || 'https://rehab-app-production.up.railway.app'
 
 export default function UserRehabTemplateDetailPage() {
   const { t, i18n } = useTranslation()

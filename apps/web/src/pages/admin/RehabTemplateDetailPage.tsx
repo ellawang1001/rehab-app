@@ -17,7 +17,7 @@ import {
 } from '@/lib/admin.api'
 import { LoadingPage } from '@/components/ui/Loading'
 
-const API_BASE_URL = import.meta.env.DEV ? '' : import.meta.env.VITE_API_URL || 'http://localhost:3000'
+const API_BASE_URL = import.meta.env.DEV ? '' : import.meta.env.VITE_API_URL || 'https://rehab-app-production.up.railway.app'
 
 export default function RehabTemplateDetailPage() {
   const { id } = useParams<{ id: string }>()

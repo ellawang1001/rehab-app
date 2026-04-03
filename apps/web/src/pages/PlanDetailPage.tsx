@@ -16,7 +16,7 @@ import {
   SelectValue,
 } from '@/components/ui/Select'
 
-const API_BASE_URL = import.meta.env.DEV ? '' : import.meta.env.VITE_API_URL || 'http://localhost:3000'
+const API_BASE_URL = import.meta.env.DEV ? '' : import.meta.env.VITE_API_URL || 'https://rehab-app-production.up.railway.app'
 
 /**
  * 训练日数据结构

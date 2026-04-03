@@ -31,5 +31,5 @@ WORKDIR /app
 
 EXPOSE 3000
 
-# 运行数据库迁移、图片迁移和种子脚本
-CMD ["sh", "-c", "npx prisma db push --schema=./apps/api/prisma/schema.prisma --accept-data-loss && npx tsx apps/api/scripts/migrate-images.ts && npx tsx apps/api/prisma/seed.ts && node apps/api/dist/index.js"]
+# 启动 API server（数据库迁移在部署时手动执行）
+CMD ["node", "apps/api/dist/index.js"]
