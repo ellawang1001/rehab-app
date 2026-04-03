@@ -793,7 +793,7 @@ export async function getUserRehabPlans(req: Request, res: Response): Promise<vo
 
     // 动态计算每个计划的当前周数（基于 surgeryDate）
     const now = new Date()
-    const plansWithCalculatedWeek = plans.map(plan => {
+    const plansWithCalculatedWeek = plans.map((plan: any) => {
       const startDate = new Date(plan.surgeryDate || plan.startDate)
       const diffDays = Math.floor((now.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24))
       const calculatedCurrentWeek = Math.max(1, Math.floor(diffDays / 7) + 1)
