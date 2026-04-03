@@ -167,7 +167,8 @@
       "Bash(ps -p 5596 -o pid,ppid,cmd)",
       "Bash(git add:*)",
       "Bash(git commit:*)",
-      "Bash(git push:*)"
+      "Bash(git push:*)",
+      "Bash(git rm:*)"
     ]
   }
 }

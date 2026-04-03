@@ -1,4 +1,4 @@
-# Railway 部署 Dockerfile (v16 - auto migrate)
+# Railway 部署 Dockerfile (v17 - safe deploy)
 FROM node:20-bookworm
 
 WORKDIR /app
@@ -14,7 +14,7 @@ COPY apps/web/package.json ./apps/web/package.json
 # 安装所有依赖
 RUN npm install --workspaces
 
-# 全局安装 Prisma CLI（使用项目版本）
+# 全局安装 Prisma CLI
 RUN npm install -g prisma
 
 # 复制所有源代码
@@ -31,5 +31,6 @@ WORKDIR /app
 
 EXPOSE 3000
 
-# 运行数据库迁移
-CMD ["sh", "-c", "npx prisma migrate deploy --schema=./apps/api/prisma/schema.prisma && npx prisma db seed && node apps/api/dist/index.js"]
+# 运行数据库迁移（幂等操作，不会删除数据）
+# 种子脚本有去重逻辑，不会重复导入
+CMD ["sh", "-c", "npx prisma migrate deploy --schema=./apps/api/prisma/schema.prisma && node apps/api/dist/index.js"]
