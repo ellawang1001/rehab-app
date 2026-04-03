@@ -1,6 +1,6 @@
 {
-  "buildCommand": "npm install && npx vite build --config apps/web/vite.config.ts",
-  "outputDirectory": "apps/web/dist",
+  "buildCommand": "npm install && npx vite build",
+  "outputDirectory": "dist",
   "installCommand": "npm install",
   "framework": "vite"
 }
