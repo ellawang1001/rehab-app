@@ -1,13 +1,10 @@
-# Railway 部署 Dockerfile (v14 - buster repo for libssl1.1)
-FROM node:20-slim
+# Railway 部署 Dockerfile (v15 - libssl3 for bookworm)
+FROM node:20-bookworm
 
 WORKDIR /app
 
-# 添加 Debian Buster 源来获取 libssl1.1
-RUN echo "deb http://deb.debian.org/debian buster main contrib non-free" > /etc/apt/sources.list.d/buster.list && \
-    apt-get update && \
-    apt-get install -y openssl libssl1.1 && \
-    rm -rf /var/lib/apt/lists/*
+# 安装 OpenSSL 3.0 (Debian Bookworm 默认版本)
+RUN apt-get update && apt-get install -y openssl libssl3 && rm -rf /var/lib/apt/lists/*
 
 # 复制所有 package.json
 COPY package.json package-lock.json* ./
