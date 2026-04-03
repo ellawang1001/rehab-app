@@ -1,4 +1,4 @@
-# Railway 部署 Dockerfile (v2 - fix prisma)
+# Railway 部署 Dockerfile (v3 - lock prisma version)
 FROM node:20-alpine
 
 WORKDIR /app
@@ -14,7 +14,7 @@ COPY . .
 
 # 在 apps/api 目录生成 Prisma 客户端（使用项目本地版本）
 WORKDIR /app/apps/api
-RUN npm run db:generate
+RUN ./node_modules/.bin/prisma generate
 
 # 构建 API
 RUN npm run build
