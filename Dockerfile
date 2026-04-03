@@ -12,9 +12,9 @@ RUN npm install
 # 复制所有源代码
 COPY . .
 
-# 在 apps/api 目录生成 Prisma 客户端
+# 在 apps/api 目录生成 Prisma 客户端（使用项目本地版本）
 WORKDIR /app/apps/api
-RUN npx prisma generate
+RUN npm run db:generate
 
 # 构建 API
 RUN npm run build
