@@ -1,5 +1,8 @@
-# Railway 部署 Dockerfile (v10 - install prisma globally)
+# Railway 部署 Dockerfile (v11 - openssl compatibility)
 FROM node:20-alpine
+
+# 安装 OpenSSL 1.1 兼容库
+RUN apk add --no-cache openssl1.1-compat
 
 WORKDIR /app
 
