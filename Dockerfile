@@ -1,4 +1,4 @@
-# Railway 部署 Dockerfile (v7 - Prisma 7 compatible)
+# Railway 部署 Dockerfile (v8 - absolute path)
 FROM node:20-alpine
 
 WORKDIR /app
@@ -10,8 +10,8 @@ RUN npm install
 # 复制所有源代码
 COPY . .
 
-# 生成 Prisma 客户端 (Prisma 7)
-RUN cd apps/api && ../node_modules/.bin/prisma generate
+# 生成 Prisma 客户端 (使用绝对路径)
+RUN /app/node_modules/.bin/prisma generate --schema=/app/apps/api/prisma/schema.prisma
 
 # 构建 API
 WORKDIR /app/apps/api
