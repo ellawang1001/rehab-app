@@ -1,0 +1,6 @@
+{
+  "buildCommand": "cd ../.. && npm install && npm run build --workspace=rehab-web",
+  "outputDirectory": "apps/web/dist",
+  "devCommand": "npm run dev --workspace=rehab-web",
+  "installCommand": "cd ../.. && npm install"
+}
