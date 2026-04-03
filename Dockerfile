@@ -1,7 +1,10 @@
-# Railway 部署 Dockerfile (v12 - debian slim)
+# Railway 部署 Dockerfile (v13 - install openssl)
 FROM node:20-slim
 
 WORKDIR /app
+
+# 安装 OpenSSL 1.1
+RUN apt-get update && apt-get install -y openssl libssl1.1 && rm -rf /var/lib/apt/lists/*
 
 # 复制所有 package.json
 COPY package.json package-lock.json* ./
