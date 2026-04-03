@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { getUserRehabPlan, updateRehabPlanStatus, type RehabPlan } from '@/lib/rehab-plans.api'
-import { LoadingPage } from '@/components/ui/Loading'
+import { DetailPageSkeleton } from '@/components/skeletons'
 import { getPlanCheckins, createCheckin, type CheckinFormData } from '@/lib/checkins.api'
 import { getExerciseName } from '@/lib/localization'
 
@@ -284,7 +284,18 @@ export default function RehabPlanDetailPage() {
   }
 
   if (loading) {
-    return <LoadingPage text={t('planDetail.loadingRehabPlan')} />
+    return (
+      <div className="min-h-screen gradient-bg">
+        <header className="glass border-b sticky top-0 z-50">
+          <div className="container mx-auto px-4 py-4">
+            <div className="h-8 w-32 bg-muted animate-pulse rounded-md" />
+          </div>
+        </header>
+        <main className="container mx-auto px-4 py-6">
+          <DetailPageSkeleton />
+        </main>
+      </div>
+    )
   }
 
   if (error || !plan) {

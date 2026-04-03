@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
-import { LoadingPage } from '@/components/ui/Loading'
+import { PlanListSkeleton } from '@/components/skeletons'
 import {
   getRehabTemplates,
   deleteRehabTemplate,
@@ -53,7 +53,11 @@ export default function RehabTemplatesPage() {
 
   // 认证加载中显示全局 loading
   if (authLoading) {
-    return <LoadingPage text={t('common.loading') || 'Loading...'} />
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="text-lg text-muted-foreground">加载认证信息...</div>
+      </div>
+    )
   }
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -117,7 +121,22 @@ export default function RehabTemplatesPage() {
   }
 
   if (loading) {
-    return <LoadingPage text={t('common.loading') || 'Loading...'} />
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <header className="bg-white border-b">
+          <div className="container mx-auto px-4 py-4">
+            <div className="h-8 w-48 bg-gray-200 animate-pulse rounded-md" />
+          </div>
+        </header>
+        <main className="container mx-auto px-4 py-8">
+          <div className="flex items-center justify-between mb-6">
+            <div className="h-8 w-32 bg-gray-200 animate-pulse rounded-md" />
+            <div className="h-10 w-24 bg-gray-200 animate-pulse rounded-md" />
+          </div>
+          <PlanListSkeleton count={6} />
+        </main>
+      </div>
+    )
   }
 
   return (

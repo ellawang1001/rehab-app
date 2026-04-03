@@ -1,49 +1,16 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Card, CardContent } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
-import { getUserCheckins, deleteCheckin, type DailyCheckin } from '@/lib/checkins.api'
-import { LoadingPage } from '@/components/ui/Loading'
+import { useCheckinHistory, useDeleteCheckin } from '@/hooks/useCheckins'
+import { CheckinListSkeleton } from '@/components/skeletons'
 
 export default function CheckinHistoryPage() {
   const { t, i18n } = useTranslation()
-  const [checkins, setCheckins] = useState<DailyCheckin[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [deletingId, setDeletingId] = useState<string | null>(null)
+  const { data: checkins = [], isLoading } = useCheckinHistory()
+  const deleteCheckin = useDeleteCheckin()
   const [filter, setFilter] = useState<string>('all')
-
-  const loadCheckins = async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const { checkins } = await getUserCheckins()
-      setCheckins(checkins)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : '加载失败')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    loadCheckins()
-  }, [])
-
-  const handleDelete = async (id: string) => {
-    if (!confirm(t('checkinHistory.confirmDelete'))) return
-
-    setDeletingId(id)
-    try {
-      await deleteCheckin(id)
-      setCheckins(checkins.filter(c => c.id !== id))
-    } catch (err) {
-      alert(err instanceof Error ? err.message : t('checkinHistory.deleteFailed'))
-    } finally {
-      setDeletingId(null)
-    }
-  }
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString(i18n.language === 'zh' ? 'zh-CN' : 'en-US', {
@@ -62,12 +29,33 @@ export default function CheckinHistoryPage() {
     return labels[status] || status
   }
 
+  const handleDelete = async (id: string) => {
+    if (!confirm(t('checkinHistory.confirmDelete'))) return
+    await deleteCheckin.mutateAsync(id)
+  }
+
   const filteredCheckins = filter === 'all'
     ? checkins
     : checkins.filter(c => c.status === filter)
 
-  if (loading) {
-    return <LoadingPage text={t('checkins.loading') || 'Loading...'} />
+  if (isLoading) {
+    return (
+      <div className="min-h-screen gradient-bg">
+        <header className="glass border-b sticky top-0 z-50">
+          <div className="container mx-auto px-4 py-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="text-2xl font-bold text-primary">{t('app.name')}</h1>
+                <p className="text-sm text-muted-foreground">{t('checkinHistory.title')}</p>
+              </div>
+            </div>
+          </div>
+        </header>
+        <main className="container mx-auto px-4 py-8">
+          <CheckinListSkeleton count={5} />
+        </main>
+      </div>
+    )
   }
 
   return (
@@ -77,22 +65,22 @@ export default function CheckinHistoryPage() {
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-gradient">{t('app.name')}</h1>
-              <p className="text-sm text-gray-600">{t('checkinHistory.title')}</p>
+              <h1 className="text-2xl font-bold text-primary">{t('app.name')}</h1>
+              <p className="text-sm text-muted-foreground">{t('checkinHistory.title')}</p>
             </div>
             <nav className="flex items-center gap-4">
               <Link to="/checkins">
-                <Button variant="outline" className="bg-white/80 backdrop-blur">
+                <Button variant="outline">
                   {t('checkins.title')}
                 </Button>
               </Link>
               <Link to="/checkins/stats">
-                <Button variant="outline" className="bg-white/80 backdrop-blur">
+                <Button variant="outline">
                   {t('checkins.stats.title')}
                 </Button>
               </Link>
               <Link to="/">
-                <Button variant="outline" className="bg-white/80 backdrop-blur">
+                <Button variant="outline">
                   {t('common.backToHome')}
                 </Button>
               </Link>
@@ -104,7 +92,7 @@ export default function CheckinHistoryPage() {
       {/* Main Content */}
       <main className="container mx-auto px-4 py-8">
         <div className="flex items-center justify-between mb-6 fade-in">
-          <h2 className="text-xl font-semibold text-gradient">{t('checkinHistory.title')}</h2>
+          <h2 className="text-xl font-semibold text-primary">{t('checkinHistory.title')}</h2>
           <div className="flex gap-2 flex-wrap">
             <Button
               variant={filter === 'all' ? 'default' : 'outline'}
@@ -133,24 +121,17 @@ export default function CheckinHistoryPage() {
           </div>
         </div>
 
-        {/* Error Message */}
-        {error && (
-          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-md text-red-800 animate-pulse">
-            {error}
-          </div>
-        )}
-
         {/* Checkins List */}
         {filteredCheckins.length === 0 ? (
-          <Card className="bg-white/80 backdrop-blur">
-            <CardContent className="py-12 text-center text-gray-500">
+          <Card className="bg-white border-gray-200">
+            <CardContent className="py-12 text-center text-muted-foreground">
               {t('checkinHistory.noRecords')}
             </CardContent>
           </Card>
         ) : (
           <div className="space-y-4 slide-up">
             {filteredCheckins.map((checkin) => (
-              <Card key={checkin.id} className="bg-white/80 backdrop-blur card-hover">
+              <Card key={checkin.id} className="bg-white border-gray-200 card-hover">
                 <CardContent className="py-4">
                   <div className="flex items-center justify-between">
                     <div className="flex-1">
@@ -158,18 +139,20 @@ export default function CheckinHistoryPage() {
                         <h4 className="font-medium">{t('checkinHistory.planCheckin')}</h4>
                         <span
                           className={`inline-block px-2 py-1 rounded text-xs ${
-                            checkin.status === 'COMPLETED' ? 'bg-green-100 text-green-800' :
-                            checkin.status === 'MISSED' ? 'bg-red-100 text-red-800' :
-                            'bg-yellow-100 text-yellow-800'
+                            checkin.status === 'COMPLETED'
+                              ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
+                              : checkin.status === 'MISSED'
+                              ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
+                              : 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200'
                           }`}
                         >
                           {getStatusLabel(checkin.status)}
                         </span>
                       </div>
-                      <p className="text-sm text-gray-500">
+                      <p className="text-sm text-muted-foreground">
                         {checkin.planType === 'REHAB' ? t('checkinHistory.rehabPlan') : t('checkinHistory.fitnessPlan')}
                       </p>
-                      <div className="flex gap-4 mt-2 text-sm text-gray-600 flex-wrap">
+                      <div className="flex gap-4 mt-2 text-sm text-muted-foreground flex-wrap">
                         <span>📅 {formatDate(checkin.scheduledDate)}</span>
                         {checkin.rating && (
                           <span>⭐ {t('checkinHistory.rating')}：{checkin.rating}/5</span>
@@ -179,20 +162,16 @@ export default function CheckinHistoryPage() {
                         )}
                       </div>
                       {checkin.notes && (
-                        <p className="text-sm text-gray-500 mt-2">{checkin.notes}</p>
+                        <p className="text-sm text-muted-foreground mt-2">{checkin.notes}</p>
                       )}
                     </div>
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => {
-                        if (confirm(t('checkinHistory.confirmDelete'))) {
-                          handleDelete(checkin.id)
-                        }
-                      }}
-                      disabled={deletingId === checkin.id}
+                      onClick={() => handleDelete(checkin.id)}
+                      disabled={deleteCheckin.isPending}
                     >
-                      {deletingId === checkin.id ? t('checkinHistory.deleting') : t('checkinHistory.delete')}
+                      {deleteCheckin.isPending ? t('checkinHistory.deleting') : t('checkinHistory.delete')}
                     </Button>
                   </div>
                 </CardContent>

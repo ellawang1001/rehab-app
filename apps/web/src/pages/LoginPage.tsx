@@ -76,7 +76,7 @@ export default function LoginPage() {
               <circle cx="12" cy="12" r="10" className="text-green-500 opacity-30" />
               <path d="M22 12h-4l-3 9L9 3l-3 9H2" className="text-blue-500" />
             </svg>
-            <CardTitle className="text-3xl font-bold text-gradient">{t('app.name')}</CardTitle>
+            <CardTitle className="text-3xl font-bold text-primary">{t('app.name')}</CardTitle>
             <CardDescription className="text-base">
               {t('auth.loginSubtitle')}
             </CardDescription>

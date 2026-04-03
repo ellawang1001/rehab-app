@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/Button'
 import { getUserRehabPlan, updateRehabPlanStatus } from '@/lib/rehab-plans.api'
 import { getUserFitnessPlan, updateFitnessPlanStatus } from '@/lib/fitness-plans.api'
 import { getPlanCheckins, createCheckin } from '@/lib/checkins.api'
-import { LoadingPage } from '@/components/ui/Loading'
+import { DetailPageSkeleton } from '@/components/skeletons'
 import { ConfirmModal } from '@/components/ConfirmModal'
 import { getExerciseName, getSetsReps } from '@/lib/localization'
 import {
@@ -625,7 +625,18 @@ export default function PlanDetailPage() {
   }
 
   if (loading) {
-    return <LoadingPage text={t('planDetail.title')} />
+    return (
+      <div className="min-h-screen gradient-bg">
+        <header className="glass border-b sticky top-0 z-50">
+          <div className="container mx-auto px-4 py-4">
+            <div className="h-8 w-32 bg-muted animate-pulse rounded-md" />
+          </div>
+        </header>
+        <main className="container mx-auto px-4 py-6">
+          <DetailPageSkeleton />
+        </main>
+      </div>
+    )
   }
 
   if (error || (!rehabPlan && !fitnessPlan)) {
@@ -883,7 +894,7 @@ function TodayPlanView({
   return (
     <Card className="mb-6 bg-white/80 backdrop-blur slide-up">
       <CardHeader>
-        <CardTitle className="text-gradient">{t('planDetail.todayPlan')}</CardTitle>
+        <CardTitle className="text-primary">{t('planDetail.todayPlan')}</CardTitle>
         <CardDescription>
           {i18n.language === 'zh'
             ? plan.template.descriptionZh
@@ -1024,7 +1035,7 @@ function AllTrainingView({
   return (
     <Card className="mb-6 bg-white/80 backdrop-blur slide-up">
       <CardHeader>
-        <CardTitle className="text-gradient">{t('planDetail.allTraining')}</CardTitle>
+        <CardTitle className="text-primary">{t('planDetail.allTraining')}</CardTitle>
       </CardHeader>
       <CardContent>
         {/* 训练日选择器 */}

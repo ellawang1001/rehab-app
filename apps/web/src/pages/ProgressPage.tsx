@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
-import { LoadingPage } from '@/components/ui/Loading'
+import { StatsCardSkeleton, CardListSkeleton } from '@/components/skeletons'
 import { getExerciseName } from '@/lib/localization'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001'
@@ -84,7 +84,30 @@ export default function ProgressPage() {
   }
 
   if (loading) {
-    return <LoadingPage text={t('common.loading') || 'Loading...'} />
+    return (
+      <div className="min-h-screen gradient-bg">
+        <header className="glass border-b sticky top-0 z-50">
+          <div className="container mx-auto px-4 py-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="h-8 w-32 bg-muted animate-pulse rounded-md" />
+                <div className="h-4 w-20 bg-muted animate-pulse rounded-md mt-2" />
+              </div>
+            </div>
+          </div>
+        </header>
+        <main className="container mx-auto px-4 py-8">
+          <div className="mb-6">
+            <div className="h-24 rounded-2xl bg-muted animate-pulse" />
+          </div>
+          <StatsCardSkeleton count={4} />
+          <div className="grid gap-6 md:grid-cols-2 mt-6">
+            <Card className="bg-white/80 backdrop-blur"><CardContent className="py-6"><CardListSkeleton count={3} /></CardContent></Card>
+            <Card className="bg-white/80 backdrop-blur"><CardContent className="py-6"><CardListSkeleton count={3} /></CardContent></Card>
+          </div>
+        </main>
+      </div>
+    )
   }
 
   const activePlans = rehabPlans.filter((p) => p.status === 'ACTIVE')
@@ -97,7 +120,7 @@ export default function ProgressPage() {
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-gradient">康复助手</h1>
+              <h1 className="text-2xl font-bold text-primary">康复助手</h1>
               <p className="text-sm text-gray-600">进度可视化</p>
             </div>
             <nav className="flex items-center gap-2">
@@ -175,7 +198,7 @@ export default function ProgressPage() {
           {/* Active Plans */}
           <Card className="bg-white/80 backdrop-blur">
             <CardHeader>
-              <CardTitle className="text-gradient">{t('progress.activePlans', { defaultValue: '进行中的计划' })}</CardTitle>
+              <CardTitle className="text-primary">{t('progress.activePlans', { defaultValue: '进行中的计划' })}</CardTitle>
               <CardDescription>{t('progress.activePlansDesc', { defaultValue: '当前正在进行的康复计划' })}</CardDescription>
             </CardHeader>
             <CardContent>
@@ -213,7 +236,7 @@ export default function ProgressPage() {
           {/* Completed Plans */}
           <Card className="bg-white/80 backdrop-blur">
             <CardHeader>
-              <CardTitle className="text-gradient">{t('checkins.stats.completed')}</CardTitle>
+              <CardTitle className="text-primary">{t('checkins.stats.completed')}</CardTitle>
               <CardDescription>{t('progress.completedPlansDesc', { defaultValue: '已完成的康复计划' })}</CardDescription>
             </CardHeader>
             <CardContent>
@@ -246,7 +269,7 @@ export default function ProgressPage() {
         {checkinStats && checkinStats.weeklyCompletionRates.length > 0 && (
           <Card className="bg-white/80 backdrop-blur slide-up">
             <CardHeader>
-              <CardTitle className="text-gradient">每周打卡完成率</CardTitle>
+              <CardTitle className="text-primary">每周打卡完成率</CardTitle>
               <CardDescription>过去 8 周的打卡完成情况</CardDescription>
             </CardHeader>
             <CardContent>

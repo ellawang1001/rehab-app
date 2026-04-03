@@ -1,50 +1,31 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
-import { getRehabTemplates, getFitnessTemplates, type RehabTemplate } from '@/lib/resources.api'
-import { createFitnessPlan } from '@/lib/fitness-plans.api'
-import { generateRehabPlan } from '@/lib/rehab-plans.api'
-import { LoadingPage } from '@/components/ui/Loading'
+import { useRehabTemplates, useFitnessTemplates } from '@/hooks/useTemplateList'
+import { useGenerateRehabPlan } from '@/hooks/useRehabPlans'
+import { useCreateFitnessPlan } from '@/hooks/useFitnessPlans'
+import { PlanListSkeleton } from '@/components/skeletons'
 import { getTemplateName } from '@/lib/localization'
 
 export default function ExercisesPage() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
-  const [rehabTemplates, setRehabTemplates] = useState<RehabTemplate[]>([])
-  const [fitnessTemplates, setFitnessTemplates] = useState<RehabTemplate[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+
+  // React Query hooks
+  const { data: rehabTemplates = [], isLoading: rehabLoading } = useRehabTemplates()
+  const { data: fitnessTemplates = [], isLoading: fitnessLoading } = useFitnessTemplates()
+  const generateRehabPlan = useGenerateRehabPlan()
+  const createFitnessPlan = useCreateFitnessPlan()
+
   const [creatingId, setCreatingId] = useState<string | null>(null)
 
   // 手术日期模态框状态
   const [showSurgeryModal, setShowSurgeryModal] = useState(false)
-  const [selectedTemplate, setSelectedTemplate] = useState<RehabTemplate | null>(null)
+  const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null)
   const [surgeryDate, setSurgeryDate] = useState('')
-  const [submitting, setSubmitting] = useState(false)
-
-  const loadTemplates = async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const [rehabRes, fitnessRes] = await Promise.all([
-        getRehabTemplates(),
-        getFitnessTemplates(),
-      ])
-      setRehabTemplates(rehabRes.templates)
-      setFitnessTemplates(fitnessRes.templates)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : '加载失败')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    loadTemplates()
-  }, [])
 
   // 开始锻炼计划
   const handleStartFitnessPlan = async (template: RehabTemplate) => {
@@ -55,7 +36,7 @@ export default function ExercisesPage() {
 
     setCreatingId(template.id)
     try {
-      await createFitnessPlan({ templateId: template.id })
+      await createFitnessPlan.mutateAsync({ templateId: template.id })
       alert(t('exercises.planAdded', { name: templateName }))
       navigate('/my-plans')
     } catch (err: any) {
@@ -72,7 +53,7 @@ export default function ExercisesPage() {
 
   // 开始康复计划 - 打开手术日期模态框
   const handleStartRehabPlan = (template: RehabTemplate) => {
-    setSelectedTemplate(template)
+    setSelectedTemplate(template.id)
     setShowSurgeryModal(true)
   }
 
@@ -83,17 +64,16 @@ export default function ExercisesPage() {
       return
     }
 
-    if (!selectedTemplate || submitting) return
+    if (!selectedTemplate || generateRehabPlan.isPending) return
 
-    setSubmitting(true)
     try {
-      // 直接生成康复计划（不需要先创建 Surgery 记录）
-      await generateRehabPlan({
+      await generateRehabPlan.mutateAsync({
         surgeryDate,
-        templateId: selectedTemplate.id,
+        templateId: selectedTemplate,
       })
 
-      const templateName = i18n.language === 'zh' ? selectedTemplate.nameZh : (selectedTemplate.nameEn || selectedTemplate.nameZh || 'Unknown')
+      const template = rehabTemplates.find(t => t.id === selectedTemplate)
+      const templateName = template ? getTemplateName(template, i18n.language) : 'Unknown'
       alert(t('exercises.planAdded', { name: templateName }))
       setShowSurgeryModal(false)
       setSurgeryDate('')
@@ -113,17 +93,43 @@ export default function ExercisesPage() {
       } else {
         alert(err.message || t('errors.generic'))
       }
-    } finally {
-      setSubmitting(false)
     }
   }
 
-  // 过滤模板
-  const filteredRehabTemplates = rehabTemplates
-  const filteredFitnessTemplates = fitnessTemplates
+  const isLoading = rehabLoading || fitnessLoading
 
-  if (loading) {
-    return <LoadingPage text={t('exercises.loading')} />
+  if (isLoading) {
+    return (
+      <div className="min-h-screen gradient-bg">
+        <header className="glass border-b sticky top-0 z-50">
+          <div className="container mx-auto px-4 py-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <svg
+                  className="h-8 w-8"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <circle cx="12" cy="12" r="10" className="text-green-500 opacity-30" />
+                  <path d="M22 12h-4l-3 9L9 3l-3 9H2" className="text-blue-500" />
+                </svg>
+                <div>
+                  <h1 className="text-2xl font-bold text-primary">{t('app.name')}</h1>
+                  <p className="text-sm text-muted-foreground">{t('exercises.title')}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </header>
+        <main className="container mx-auto px-4 py-8">
+          <PlanListSkeleton count={6} />
+        </main>
+      </div>
+    )
   }
 
   return (
@@ -146,13 +152,13 @@ export default function ExercisesPage() {
                 <path d="M22 12h-4l-3 9L9 3l-3 9H2" className="text-blue-500" />
               </svg>
               <div>
-                <h1 className="text-2xl font-bold text-gradient">{t('app.name')}</h1>
-                <p className="text-sm text-gray-600">{t('exercises.title')}</p>
+                <h1 className="text-2xl font-bold text-primary">{t('app.name')}</h1>
+                <p className="text-sm text-muted-foreground">{t('exercises.title')}</p>
               </div>
             </div>
             <nav className="flex items-center gap-4">
               <Link to="/dashboard">
-                <Button variant="outline" className="bg-white/80 backdrop-blur">
+                <Button variant="outline">
                   {t('common.backToHome')}
                 </Button>
               </Link>
@@ -163,43 +169,36 @@ export default function ExercisesPage() {
 
       {/* Main Content */}
       <main className="container mx-auto px-4 py-8">
-        {/* Error Message */}
-        {error && (
-          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-md text-red-800 animate-pulse">
-            {error}
-          </div>
-        )}
-
-        {/* 上半部分：康复训练资源 */}
+        {/* 康复训练资源 */}
         <section className="mb-12 slide-up">
           <h3 className="text-lg font-medium mb-4 flex items-center gap-2">
             <span className="w-1 h-6 bg-gradient-to-b from-blue-400 to-blue-600 rounded-full"></span>
-            <span className="text-gradient font-semibold">{t('exercises.optionalRehabPlans')}</span>
+            <span className="text-foreground font-semibold">{t('exercises.optionalRehabPlans')}</span>
           </h3>
-          {filteredRehabTemplates.length === 0 ? (
-            <Card className="bg-white/80 backdrop-blur">
-              <CardContent className="py-12 text-center text-gray-500">
+          {rehabTemplates.length === 0 ? (
+            <Card className="bg-white border-gray-200">
+              <CardContent className="py-12 text-center text-muted-foreground">
                 {t('exercises.noRehabPlans')}
               </CardContent>
             </Card>
           ) : (
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {filteredRehabTemplates.map((template) => (
-                <Card key={template.id} className="bg-white/80 backdrop-blur card-hover">
+              {rehabTemplates.map((template) => (
+                <Card key={template.id} className="bg-white border-gray-200 card-hover">
                   <CardHeader>
                     <CardTitle className="text-lg">{getTemplateName(template, i18n.language)}</CardTitle>
-                    <CardDescription>
+                    <CardDescription className="text-muted-foreground">
                       {t('exercises.surgeryType')}
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
                     {template.descriptionZh && (
-                      <p className="text-sm text-gray-500 mb-4 line-clamp-2">
+                      <p className="text-sm text-muted-foreground mb-4 line-clamp-2">
                         {template.descriptionZh}
                       </p>
                     )}
                     {template.exercises && template.exercises.length > 0 && (
-                      <p className="text-sm text-gray-500 mb-4">
+                      <p className="text-sm text-muted-foreground mb-4">
                         {t('exercises.contains')} {template.exercises.length} {t('exercises.exercises')}
                       </p>
                     )}
@@ -213,7 +212,7 @@ export default function ExercisesPage() {
                         size="sm"
                         className="flex-1 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white shadow-md"
                         onClick={() => handleStartRehabPlan(template)}
-                        disabled={creatingId === template.id}
+                        disabled={creatingId === template.id || generateRehabPlan.isPending}
                       >
                         {creatingId === template.id ? t('exercises.processing') : t('exercises.startTraining')}
                       </Button>
@@ -228,33 +227,33 @@ export default function ExercisesPage() {
         {/* 锻炼资源 */}
         <section className="slide-up">
           <h3 className="text-lg font-medium mb-4 flex items-center gap-2">
-            <span className="w-1 h-6 bg-gradient-to-b from-purple-400 to-purple-600 rounded-full"></span>
-            <span className="text-gradient font-semibold">{t('exercises.optionalFitnessPlans')}</span>
+            <span className="w-1 h-6 bg-gradient-to-b from-purple-400 to-indigo-600 rounded-full"></span>
+            <span className="text-foreground font-semibold">{t('exercises.optionalFitnessPlans')}</span>
           </h3>
-          {filteredFitnessTemplates.length === 0 ? (
-            <Card className="bg-white/80 backdrop-blur">
-              <CardContent className="py-12 text-center text-gray-500">
+          {fitnessTemplates.length === 0 ? (
+            <Card className="bg-white border-gray-200">
+              <CardContent className="py-12 text-center text-muted-foreground">
                 {t('exercises.noFitnessPlans')}
               </CardContent>
             </Card>
           ) : (
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {filteredFitnessTemplates.map((template) => (
-                <Card key={template.id} className="bg-white/80 backdrop-blur card-hover">
+              {fitnessTemplates.map((template) => (
+                <Card key={template.id} className="bg-white border-gray-200 card-hover">
                   <CardHeader>
                     <CardTitle className="text-lg">{getTemplateName(template, i18n.language)}</CardTitle>
-                    <CardDescription>
+                    <CardDescription className="text-muted-foreground">
                       {t('myPlans.fitness')}
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
                     {template.descriptionZh && (
-                      <p className="text-sm text-gray-500 mb-4 line-clamp-2">
+                      <p className="text-sm text-muted-foreground mb-4 line-clamp-2">
                         {template.descriptionZh}
                       </p>
                     )}
                     {template.exercises && template.exercises.length > 0 && (
-                      <p className="text-sm text-gray-500 mb-4">
+                      <p className="text-sm text-muted-foreground mb-4">
                         {t('exercises.contains')} {template.exercises.length} {t('exercises.exercises')}
                       </p>
                     )}
@@ -268,7 +267,7 @@ export default function ExercisesPage() {
                         size="sm"
                         className="flex-1 bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 text-white shadow-md"
                         onClick={() => handleStartFitnessPlan(template)}
-                        disabled={creatingId === template.id}
+                        disabled={creatingId === template.id || createFitnessPlan.isPending}
                       >
                         {creatingId === template.id ? t('exercises.processing') : t('exercises.startTraining')}
                       </Button>
@@ -284,16 +283,16 @@ export default function ExercisesPage() {
       {/* 手术日期输入模态框 */}
       {showSurgeryModal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 fade-in">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl scale-in">
-            <h3 className="text-lg font-medium mb-4 text-gradient">{t('exercises.surgeryDate')}</h3>
-            <p className="text-sm text-gray-600 mb-4">
+          <div className="bg-white dark:bg-[#1E1E1E] rounded-2xl max-w-md w-full p-6 shadow-2xl scale-in">
+            <h3 className="text-lg font-medium mb-4 text-primary">{t('exercises.surgeryDate')}</h3>
+            <p className="text-sm text-muted-foreground mb-4">
               {t('exercises.surgeryDateDescription')}
             </p>
             <Input
               type="date"
               value={surgeryDate}
               onChange={(e) => setSurgeryDate(e.target.value)}
-              className="mb-4 bg-white/80"
+              className="mb-4 bg-white border-gray-200 text-foreground"
               lang={i18n.language === 'zh' ? 'zh-CN' : 'en-US'}
               max={new Date().toISOString().split('T')[0]}
             />
@@ -305,16 +304,16 @@ export default function ExercisesPage() {
                   setSurgeryDate('')
                   setSelectedTemplate(null)
                 }}
-                disabled={submitting}
+                disabled={generateRehabPlan.isPending}
               >
                 {t('common.cancel')}
               </Button>
               <Button
                 className="bg-gradient-to-r from-purple-500 to-indigo-500 text-white"
                 onClick={handleConfirmSurgery}
-                disabled={submitting}
+                disabled={generateRehabPlan.isPending}
               >
-                {submitting ? t('exercises.processing') : t('common.confirm')}
+                {generateRehabPlan.isPending ? t('exercises.processing') : t('common.confirm')}
               </Button>
             </div>
           </div>
@@ -322,4 +321,15 @@ export default function ExercisesPage() {
       )}
     </div>
   )
+}
+
+interface RehabTemplate {
+  id: string
+  nameZh: string
+  nameEn: string
+  rehabType: 'REHAB' | 'FITNESS'
+  descriptionZh: string | null
+  descriptionEn: string | null
+  isActive: boolean
+  exercises?: any[]
 }

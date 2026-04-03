@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/Button'
 import { Switch } from '@/components/ui/Switch'
 import { Input } from '@/components/ui/Input'
+import { FormPageSkeleton } from '@/components/skeletons'
 import {
   getNotificationPreferences,
   updateNotificationPreferences,
@@ -12,7 +13,6 @@ import {
   markNotificationAsRead,
   type Notification,
 } from '@/lib/notifications.api'
-import { LoadingPage } from '@/components/ui/Loading'
 
 export default function NotificationSettingsPage() {
   const { t } = useTranslation()
@@ -78,7 +78,27 @@ export default function NotificationSettingsPage() {
   }
 
   if (loading) {
-    return <LoadingPage text={t('common.loading') || 'Loading...'} />
+    return (
+      <div className="min-h-screen gradient-bg">
+        <header className="glass border-b sticky top-0 z-50">
+          <div className="container mx-auto px-4 py-4">
+            <div className="flex items-center justify-between">
+              <div className="space-y-2">
+                <div className="h-8 w-32 bg-muted animate-pulse rounded-md" />
+                <div className="h-4 w-20 bg-muted animate-pulse rounded-md" />
+              </div>
+              <div className="h-10 w-24 bg-muted animate-pulse rounded-md" />
+            </div>
+          </div>
+        </header>
+        <main className="container mx-auto px-4 py-8">
+          <div className="max-w-2xl mx-auto space-y-6">
+            <div className="h-24 rounded-2xl bg-muted animate-pulse" />
+            <FormPageSkeleton />
+          </div>
+        </main>
+      </div>
+    )
   }
 
   return (
@@ -88,7 +108,7 @@ export default function NotificationSettingsPage() {
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-gradient">康复助手</h1>
+              <h1 className="text-2xl font-bold text-primary">康复助手</h1>
               <p className="text-sm text-gray-600">通知设置</p>
             </div>
             <nav className="flex items-center gap-4">
@@ -115,7 +135,7 @@ export default function NotificationSettingsPage() {
 
           <Card className="mb-6 bg-white/80 backdrop-blur">
             <CardHeader>
-              <CardTitle className="text-gradient">邮件通知设置</CardTitle>
+              <CardTitle className="text-primary">邮件通知设置</CardTitle>
               <CardDescription>配置邮件提醒时间和通知类型</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
@@ -186,7 +206,7 @@ export default function NotificationSettingsPage() {
 
           <Card className="bg-white/80 backdrop-blur">
             <CardHeader>
-              <CardTitle className="text-gradient">通知历史</CardTitle>
+              <CardTitle className="text-primary">通知历史</CardTitle>
               <CardDescription>最近的通知记录</CardDescription>
             </CardHeader>
             <CardContent>

@@ -16,7 +16,7 @@ import {
   type Exercise,
   type TemplateDescription,
 } from '@/lib/admin.api'
-import { LoadingPage } from '@/components/ui/Loading'
+import { DetailPageSkeleton, FormPageSkeleton } from '@/components/skeletons'
 
 const API_BASE_URL = import.meta.env.DEV ? '' : import.meta.env.VITE_API_URL || 'https://rehab-app-production.up.railway.app'
 
@@ -281,7 +281,19 @@ export default function RehabTemplateDetailPage() {
   }
 
   if (loading) {
-    return <LoadingPage text={t('templateDetail.loading') || 'Loading...'} />
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <header className="bg-white border-b">
+          <div className="container mx-auto px-4 py-4">
+            <div className="h-8 w-48 bg-gray-200 animate-pulse rounded-md" />
+          </div>
+        </header>
+        <main className="container mx-auto px-4 py-8 space-y-6">
+          <DetailPageSkeleton />
+          <FormPageSkeleton />
+        </main>
+      </div>
+    )
   }
 
   if (error || !template) {

@@ -5,189 +5,67 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Switch } from '@/components/ui/Switch'
-import { LoadingPage } from '@/components/ui/Loading'
-import {
-  getNotificationPreferences,
-  updateNotificationPreferences,
-  getNotifications,
-  markNotificationAsRead,
-  type Notification,
-} from '@/lib/notifications.api'
-
-interface UserProfile {
-  id: string
-  email: string
-  name: string | null
-  role: string
-  languagePreference: string
-  createdAt: string
-  lastLoginAt: string | null
-}
-
-interface NotificationPreferences {
-  emailEnabled: boolean
-  checkinReminderTime: string
-  missedCheckinAlert: boolean
-  weeklySummary: boolean
-  planCompletion: boolean
-}
-
-
-const API_BASE_URL = import.meta.env.DEV
-  ? '' // 开发环境使用相对路径
-  : import.meta.env.VITE_API_URL || 'https://rehab-app-production.up.railway.app'
-
-function getOptions(includeAuth = false): RequestInit {
-  const options: RequestInit = {
-    headers: {
-      'Content-Type': 'application/json',
-    },
-  }
-
-  if (includeAuth) {
-    const token = localStorage.getItem('auth_token')
-    if (token) {
-      (options.headers as Record<string, string>)['Authorization'] = `Bearer ${token}`
-    }
-  }
-
-  return options
-}
+import { useUserProfile, useUpdateProfile } from '@/hooks/useUserProfile'
+import { useNotificationPreferences, useUpdateNotificationPreferences, useNotifications, useMarkNotificationAsRead } from '@/hooks/useNotifications'
+import { DetailPageSkeleton } from '@/components/skeletons'
+import { logout } from '@/lib/api'
 
 export default function ProfilePage() {
-  const { t, i18n: i18nInstance } = useTranslation()
-  const [user, setUser] = useState<UserProfile | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [updating, setUpdating] = useState(false)
+  const { t } = useTranslation()
 
+  // React Query hooks
+  const { data: user, isLoading: userLoading } = useUserProfile()
+  const updateProfile = useUpdateProfile()
+  const { data: preferences, isLoading: prefsLoading } = useNotificationPreferences()
+  const updateNotificationPreferences = useUpdateNotificationPreferences()
+  const { data: notifications = [], isLoading: notificationsLoading } = useNotifications({ limit: 10 })
+  const markNotificationAsRead = useMarkNotificationAsRead()
+
+  const [updating, setUpdating] = useState(false)
   const [formData, setFormData] = useState({
     name: '',
     languagePreference: 'ZH',
   })
 
-  // 通知设置相关状态
-  const [notifications, setNotifications] = useState<Notification[]>([])
-  const [prefs, setPrefs] = useState<NotificationPreferences>({
-    emailEnabled: true,
-    checkinReminderTime: '09:00',
-    missedCheckinAlert: true,
-    weeklySummary: true,
-    planCompletion: true,
-  })
-  const [savingPrefs, setSavingPrefs] = useState(false)
-
+  // 同步用户数据到 formData
   useEffect(() => {
-    loadProfile()
-    loadNotificationSettings()
-  }, [])
-
-  const loadProfile = async () => {
-    setLoading(true)
-    try {
-      const response = await fetch(`${API_BASE_URL}/api/auth/me`, getOptions(true))
-      const data = await response.json()
-      if (response.ok) {
-        setUser(data.user)
-        setFormData({
-          name: data.user.name || '',
-          languagePreference: data.user.languagePreference || 'ZH',
-        })
-      }
-    } catch (err) {
-      console.error('加载用户信息失败:', err)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const loadNotificationSettings = async () => {
-    try {
-      const [{ preferences }, { notifications }] = await Promise.all([
-        getNotificationPreferences(),
-        getNotifications(10),
-      ])
-      setPrefs({
-        emailEnabled: preferences.emailEnabled,
-        checkinReminderTime: preferences.checkinReminderTime || '09:00',
-        missedCheckinAlert: preferences.missedCheckinAlert,
-        weeklySummary: preferences.weeklySummary,
-        planCompletion: preferences.planCompletion,
+    if (user) {
+      setFormData({
+        name: user.name || '',
+        languagePreference: user.languagePreference || 'ZH',
       })
-      setNotifications(notifications)
-    } catch (err) {
-      console.error('加载通知设置失败:', err)
     }
-  }
+  }, [user])
 
-  const handleUpdate = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setUpdating(true)
-    try {
-      const response = await fetch(`${API_BASE_URL}/api/auth/profile`, {
-        method: 'PUT',
-        ...getOptions(true),
-        body: JSON.stringify(formData),
-      })
-      const data = await response.json()
-      if (response.ok) {
-        setUser(data.user)
-        // 同步更新前端语言
-        if (data.user.languagePreference === 'EN') {
-          i18n.changeLanguage('en')
-          i18nInstance.changeLanguage('en')
-        } else if (data.user.languagePreference === 'ZH') {
-          i18n.changeLanguage('zh')
-          i18nInstance.changeLanguage('zh')
-        }
-      } else {
-        alert(data.error || '更新失败')
-      }
-    } catch (err) {
-      alert(err instanceof Error ? err.message : '更新失败')
-    } finally {
-      setUpdating(false)
-    }
-  }
+  const isLoading = userLoading || prefsLoading || notificationsLoading
 
-  const handleSavePreferences = async () => {
-    setSavingPrefs(true)
-    try {
-      await updateNotificationPreferences(prefs)
-      alert(t('profile.saveSuccess'))
-    } catch (err) {
-      alert(err instanceof Error ? err.message : t('profile.saveFailed'))
-    } finally {
-      setSavingPrefs(false)
-    }
-  }
-
-  const handleMarkAsRead = async (id: string) => {
-    try {
-      await markNotificationAsRead(id)
-      setNotifications(notifications.map(n =>
-        n.id === id ? { ...n, status: 'SENT' as const } : n
-      ))
-    } catch (err) {
-      console.error('标记通知失败:', err)
-    }
-  }
-
-  const handleLogout = () => {
-    localStorage.removeItem('auth_token')
-    window.location.href = '/'
-  }
-
-  if (loading) {
-    return <LoadingPage text={t('common.loading')} />
+  if (isLoading) {
+    return (
+      <div className="min-h-screen gradient-bg">
+        <header className="glass border-b">
+          <div className="container mx-auto px-4 py-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="text-2xl font-bold text-primary">{t('app.name')}</h1>
+                <p className="text-sm text-muted-foreground">{t('profile.title')}</p>
+              </div>
+            </div>
+          </div>
+        </header>
+        <main className="container mx-auto px-4 py-8">
+          <DetailPageSkeleton />
+        </main>
+      </div>
+    )
   }
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <Card className="max-w-md">
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Card className="max-w-md bg-white border-gray-200">
           <CardHeader>
             <CardTitle>{t('auth.loginRequired')}</CardTitle>
-            <CardDescription>{t('myPlans.loginRequiredDesc')}</CardDescription>
+            <CardDescription className="text-muted-foreground">{t('myPlans.loginRequiredDesc')}</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="flex gap-2">
@@ -202,6 +80,72 @@ export default function ProfilePage() {
         </Card>
       </div>
     )
+  }
+
+  const handleUpdate = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setUpdating(true)
+    try {
+      const data = await updateProfile.mutateAsync({
+        name: formData.name || undefined,
+        languagePreference: formData.languagePreference as 'ZH' | 'EN',
+      })
+      // 同步更新前端语言
+      if (data.user.languagePreference === 'EN') {
+        i18n.changeLanguage('en')
+      } else if (data.user.languagePreference === 'ZH') {
+        i18n.changeLanguage('zh')
+      }
+    } catch (err) {
+      alert(err instanceof Error ? err.message : '更新失败')
+    } finally {
+      setUpdating(false)
+    }
+  }
+
+  const handleSavePreferences = async () => {
+    try {
+      await updateNotificationPreferences.mutateAsync({
+        emailEnabled: preferences?.emailEnabled ?? undefined,
+        checkinReminderTime: preferences?.checkinReminderTime ?? undefined,
+        missedCheckinAlert: preferences?.missedCheckinAlert ?? undefined,
+        weeklySummary: preferences?.weeklySummary ?? undefined,
+        planCompletion: preferences?.planCompletion ?? undefined,
+      })
+      alert(t('profile.saveSuccess'))
+    } catch (err) {
+      alert(err instanceof Error ? err.message : t('profile.saveFailed'))
+    }
+  }
+
+  const handleMarkAsRead = async (id: string) => {
+    try {
+      await markNotificationAsRead.mutateAsync(id)
+    } catch (err) {
+      console.error('标记通知失败:', err)
+    }
+  }
+
+  const handleLogout = () => {
+    logout()
+    window.location.href = '/'
+  }
+
+  const prefs = preferences || {
+    emailEnabled: true,
+    checkinReminderTime: '09:00',
+    missedCheckinAlert: true,
+    weeklySummary: true,
+    planCompletion: true,
+  }
+
+  // Handle null values in preferences
+  const prefsWithDefaults = {
+    emailEnabled: prefs.emailEnabled ?? true,
+    checkinReminderTime: prefs.checkinReminderTime ?? '09:00',
+    missedCheckinAlert: prefs.missedCheckinAlert ?? true,
+    weeklySummary: prefs.weeklySummary ?? true,
+    planCompletion: prefs.planCompletion ?? true,
   }
 
   return (
@@ -224,13 +168,13 @@ export default function ProfilePage() {
                 <path d="M22 12h-4l-3 9L9 3l-3 9H2" className="text-blue-500" />
               </svg>
               <div>
-                <h1 className="text-2xl font-bold text-gradient">{t('app.name')}</h1>
-                <p className="text-sm text-gray-600">{t('profile.title')}</p>
+                <h1 className="text-2xl font-bold text-primary">{t('app.name')}</h1>
+                <p className="text-sm text-muted-foreground">{t('profile.title')}</p>
               </div>
             </div>
             <nav className="flex items-center gap-4">
               <a href="/dashboard">
-                <Button variant="outline" className="bg-white/80 backdrop-blur">
+                <Button variant="outline">
                   {t('common.backToHome')}
                 </Button>
               </a>
@@ -250,11 +194,7 @@ export default function ProfilePage() {
                   <CardTitle className="text-2xl">{user.name || t('common.nickname')}</CardTitle>
                   <CardDescription className="text-purple-100">{user.email}</CardDescription>
                 </div>
-                <span className={`px-3 py-1 rounded-full text-sm font-medium ${
-                  user.role === 'ADMIN'
-                    ? 'bg-white/20 text-white'
-                    : 'bg-white/20 text-white'
-                }`}>
+                <span className="px-3 py-1 rounded-full text-sm font-medium bg-white/20 text-white">
                   {user.role === 'ADMIN' ? 'Admin' : 'User'}
                 </span>
               </div>
@@ -262,35 +202,35 @@ export default function ProfilePage() {
           </Card>
 
           {/* 账户设置 */}
-          <Card className="mb-6 bg-white/80 backdrop-blur slide-up">
+          <Card className="mb-6 bg-white border-gray-200 slide-up">
             <CardHeader>
-              <CardTitle className="text-gradient">{t('profile.accountSettings')}</CardTitle>
+              <CardTitle className="text-primary">{t('profile.accountSettings')}</CardTitle>
             </CardHeader>
             <form onSubmit={handleUpdate}>
               <CardContent className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium mb-1">{t('common.nickname')}</label>
+                  <label className="block text-sm font-medium mb-1 text-foreground">{t('common.nickname')}</label>
                   <Input
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     placeholder={t('common.nickname')}
-                    className="bg-white/80"
+                    className="bg-background border-gray-200 text-foreground"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">{t('common.language')}</label>
+                  <label className="block text-sm font-medium mb-1 text-foreground">{t('common.language')}</label>
                   <select
                     value={formData.languagePreference}
                     onChange={(e) => setFormData({ ...formData, languagePreference: e.target.value })}
-                    className="w-full rounded-md border border-input bg-white/80 px-3 py-2 text-sm"
+                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
                   >
                     <option value="ZH">{t('common.chinese')}</option>
                     <option value="EN">{t('common.english')}</option>
                   </select>
                 </div>
                 <div className="flex gap-2">
-                  <Button type="submit" disabled={updating} className="bg-gradient-to-r from-purple-500 to-indigo-500 text-white">
-                    {updating ? t('common.saving') : t('common.save')}
+                  <Button type="submit" disabled={updating || updateProfile.isPending} className="bg-gradient-to-r from-purple-500 to-indigo-500 text-white">
+                    {updating || updateProfile.isPending ? t('common.saving') : t('common.save')}
                   </Button>
                 </div>
               </CardContent>
@@ -298,123 +238,138 @@ export default function ProfilePage() {
           </Card>
 
           {/* 通知设置 */}
-          <Card className="mb-6 bg-white/80 backdrop-blur slide-up">
+          <Card className="mb-6 bg-white border-gray-200 slide-up">
             <CardHeader>
-              <CardTitle className="text-gradient">{t('profile.notificationSettings')}</CardTitle>
-              <CardDescription>{t('profile.emailNotifications')}</CardDescription>
+              <CardTitle className="text-primary">{t('profile.notificationSettings')}</CardTitle>
+              <CardDescription className="text-muted-foreground">{t('profile.emailNotifications')}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="font-medium">{t('profile.emailNotifications')}</p>
-                  <p className="text-sm text-gray-500">{t('profile.emailNotifications')}</p>
+                  <p className="font-medium text-foreground">{t('profile.emailNotifications')}</p>
+                  <p className="text-sm text-muted-foreground">{t('profile.emailNotifications')}</p>
                 </div>
                 <Switch
-                  checked={prefs.emailEnabled}
-                  onCheckedChange={(checked: boolean) => setPrefs({ ...prefs, emailEnabled: checked })}
+                  checked={prefsWithDefaults.emailEnabled}
+                  onCheckedChange={(checked: boolean) => {
+                    // Update local state; actual save happens on button click
+                    if (preferences) {
+                      updateNotificationPreferences.mutate({ emailEnabled: checked })
+                    }
+                  }}
                 />
               </div>
 
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="font-medium">{t('profile.checkinReminderTime')}</p>
-                  <p className="text-sm text-gray-500">{t('profile.checkinReminderTime')}</p>
+                  <p className="font-medium text-foreground">{t('profile.checkinReminderTime')}</p>
+                  <p className="text-sm text-muted-foreground">{t('profile.checkinReminderTime')}</p>
                 </div>
                 <Input
                   type="time"
-                  value={prefs.checkinReminderTime}
-                  onChange={(e) => setPrefs({ ...prefs, checkinReminderTime: e.target.value })}
-                  className="w-32 bg-white/80"
+                  value={prefsWithDefaults.checkinReminderTime}
+                  onChange={(e) => {
+                    if (preferences) {
+                      updateNotificationPreferences.mutate({ checkinReminderTime: e.target.value })
+                    }
+                  }}
+                  className="w-32 bg-background border-gray-200 text-foreground"
                 />
               </div>
 
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="font-medium">{t('profile.missedCheckinAlert')}</p>
-                  <p className="text-sm text-gray-500">{t('profile.missedCheckinAlert')}</p>
+                  <p className="font-medium text-foreground">{t('profile.missedCheckinAlert')}</p>
+                  <p className="text-sm text-muted-foreground">{t('profile.missedCheckinAlert')}</p>
                 </div>
                 <Switch
-                  checked={prefs.missedCheckinAlert}
-                  onCheckedChange={(checked: boolean) => setPrefs({ ...prefs, missedCheckinAlert: checked })}
+                  checked={prefsWithDefaults.missedCheckinAlert}
+                  onCheckedChange={(checked: boolean) => {
+                    if (preferences) {
+                      updateNotificationPreferences.mutate({ missedCheckinAlert: checked })
+                    }
+                  }}
                 />
               </div>
 
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="font-medium">{t('profile.weeklySummary')}</p>
-                  <p className="text-sm text-gray-500">{t('profile.weeklySummary')}</p>
+                  <p className="font-medium text-foreground">{t('profile.weeklySummary')}</p>
+                  <p className="text-sm text-muted-foreground">{t('profile.weeklySummary')}</p>
                 </div>
                 <Switch
-                  checked={prefs.weeklySummary}
-                  onCheckedChange={(checked: boolean) => setPrefs({ ...prefs, weeklySummary: checked })}
+                  checked={prefsWithDefaults.weeklySummary}
+                  onCheckedChange={(checked: boolean) => {
+                    if (preferences) {
+                      updateNotificationPreferences.mutate({ weeklySummary: checked })
+                    }
+                  }}
                 />
               </div>
 
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="font-medium">{t('profile.planCompletion')}</p>
-                  <p className="text-sm text-gray-500">{t('profile.planCompletion')}</p>
+                  <p className="font-medium text-foreground">{t('profile.planCompletion')}</p>
+                  <p className="text-sm text-muted-foreground">{t('profile.planCompletion')}</p>
                 </div>
                 <Switch
-                  checked={prefs.planCompletion}
-                  onCheckedChange={(checked: boolean) => setPrefs({ ...prefs, planCompletion: checked })}
+                  checked={prefsWithDefaults.planCompletion}
+                  onCheckedChange={(checked: boolean) => {
+                    if (preferences) {
+                      updateNotificationPreferences.mutate({ planCompletion: checked })
+                    }
+                  }}
                 />
-              </div>
-
-              <div className="pt-4">
-                <Button onClick={handleSavePreferences} disabled={savingPrefs} className="bg-gradient-to-r from-purple-500 to-indigo-500 text-white">
-                  {savingPrefs ? t('common.saving') : t('common.save')}
-                </Button>
               </div>
             </CardContent>
           </Card>
 
           {/* 通知历史 */}
-          <Card className="mb-6 bg-white/80 backdrop-blur slide-up">
+          <Card className="mb-6 bg-white border-gray-200 slide-up">
             <CardHeader>
-              <CardTitle className="text-gradient">{t('profile.notificationHistory')}</CardTitle>
-              <CardDescription>{t('profile.notificationHistory')}</CardDescription>
+              <CardTitle className="text-primary">{t('profile.notificationHistory')}</CardTitle>
+              <CardDescription className="text-muted-foreground">{t('profile.notificationHistory')}</CardDescription>
             </CardHeader>
             <CardContent>
               {notifications.length === 0 ? (
-                <p className="text-gray-500 text-center py-8">{t('profile.noNotifications')}</p>
+                <p className="text-muted-foreground text-center py-8">{t('profile.noNotifications')}</p>
               ) : (
                 <div className="space-y-3">
                   {notifications.map((notification) => (
                     <div
                       key={notification.id}
                       className={`flex items-center justify-between p-4 border rounded-md card-hover ${
-                        notification.status === 'PENDING' ? 'bg-yellow-50 border-yellow-200' : 'bg-white/50'
+                        notification.status === 'PENDING' ? 'bg-yellow-50 border-yellow-200 dark:bg-yellow-900/20 dark:border-yellow-700' : 'bg-background'
                       }`}
                     >
                       <div className="flex-1">
                         <div className="flex items-center gap-2">
-                          <span className="font-medium">
+                          <span className="font-medium text-foreground">
                             {notification.type === 'EMAIL_CHECKIN_REMINDER' && t('checkins.title')}
                             {notification.type === 'EMAIL_PLAN_COMPLETE' && t('myPlans.title')}
                             {notification.type === 'EMAIL_WEEKLY_SUMMARY' && t('profile.weeklySummary')}
                           </span>
                           {notification.status === 'PENDING' && (
-                            <span className="px-2 py-0.5 bg-yellow-200 text-yellow-800 text-xs rounded">
+                            <span className="px-2 py-0.5 bg-yellow-200 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200 text-xs rounded">
                               {t('profile.pending')}
                             </span>
                           )}
                           {notification.status === 'SENT' && (
-                            <span className="px-2 py-0.5 bg-green-200 text-green-800 text-xs rounded">
+                            <span className="px-2 py-0.5 bg-green-200 text-green-800 dark:bg-green-900 dark:text-green-200 text-xs rounded">
                               {t('profile.sent')}
                             </span>
                           )}
                           {notification.status === 'FAILED' && (
-                            <span className="px-2 py-0.5 bg-red-200 text-red-800 text-xs rounded">
+                            <span className="px-2 py-0.5 bg-red-200 text-red-800 dark:bg-red-900 dark:text-red-200 text-xs rounded">
                               {t('profile.failed')}
                             </span>
                           )}
                         </div>
-                        <p className="text-sm text-gray-500">
-                          {new Date(notification.createdAt).toLocaleString(i18nInstance.language === 'zh' ? 'zh-CN' : 'en-US')}
+                        <p className="text-sm text-muted-foreground">
+                          {new Date(notification.createdAt).toLocaleString(i18n.language === 'zh' ? 'zh-CN' : 'en-US')}
                         </p>
                         {notification.triggerReason && (
-                          <p className="text-sm text-gray-600 mt-1">{notification.triggerReason}</p>
+                          <p className="text-sm text-muted-foreground mt-1">{notification.triggerReason}</p>
                         )}
                       </div>
                       {notification.status === 'PENDING' && (
@@ -434,15 +389,15 @@ export default function ProfilePage() {
           </Card>
 
           {/* 退出登录 */}
-          <Card className="mt-6 border-red-200 bg-white/80 backdrop-blur">
+          <Card className="mt-6 border-red-200 bg-white border-gray-200 slide-up">
             <CardHeader>
-              <CardTitle className="text-red-600">{t('profile.dangerZone')}</CardTitle>
+              <CardTitle className="text-red-500">{t('profile.dangerZone')}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="font-medium">{t('common.logout')}</p>
-                  <p className="text-sm text-gray-500">{t('common.logout')}</p>
+                  <p className="font-medium text-foreground">{t('common.logout')}</p>
+                  <p className="text-sm text-muted-foreground">{t('common.logout')}</p>
                 </div>
                 <Button variant="destructive" onClick={handleLogout}>
                   {t('common.logout')}

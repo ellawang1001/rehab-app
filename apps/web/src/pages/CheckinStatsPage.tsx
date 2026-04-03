@@ -1,34 +1,32 @@
-import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
-import { getCheckinStats, type CheckinStats } from '@/lib/checkins.api'
-import { LoadingPage } from '@/components/ui/Loading'
+import { useCheckinStats } from '@/hooks/useCheckins'
+import { StatsCardSkeleton } from '@/components/skeletons'
 
 export default function CheckinStatsPage() {
   const { t } = useTranslation()
-  const [stats, setStats] = useState<CheckinStats | null>(null)
-  const [loading, setLoading] = useState(true)
+  const { data: stats, isLoading } = useCheckinStats()
 
-  useEffect(() => {
-    loadData()
-  }, [])
-
-  const loadData = async () => {
-    setLoading(true)
-    try {
-      const statsRes = await getCheckinStats()
-      setStats(statsRes.stats)
-    } catch (err) {
-      console.error('加载统计数据失败:', err)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  if (loading) {
-    return <LoadingPage text={t('checkins.loading') || 'Loading...'} />
+  if (isLoading) {
+    return (
+      <div className="min-h-screen gradient-bg">
+        <header className="glass border-b sticky top-0 z-50">
+          <div className="container mx-auto px-4 py-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="text-2xl font-bold text-primary">康复助手</h1>
+                <p className="text-sm text-muted-foreground">统计报表</p>
+              </div>
+            </div>
+          </div>
+        </header>
+        <main className="container mx-auto px-4 py-8">
+          <StatsCardSkeleton count={4} />
+        </main>
+      </div>
+    )
   }
 
   return (
@@ -38,22 +36,22 @@ export default function CheckinStatsPage() {
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-gradient">康复助手</h1>
-              <p className="text-sm text-gray-600">统计报表</p>
+              <h1 className="text-2xl font-bold text-primary">康复助手</h1>
+              <p className="text-sm text-muted-foreground">统计报表</p>
             </div>
             <nav className="flex items-center gap-4">
               <Link to="/checkins">
-                <Button variant="outline" className="bg-white/80 backdrop-blur">
+                <Button variant="outline">
                   今日打卡
                 </Button>
               </Link>
               <Link to="/checkins/history">
-                <Button variant="outline" className="bg-white/80 backdrop-blur">
+                <Button variant="outline">
                   打卡历史
                 </Button>
               </Link>
               <Link to="/">
-                <Button variant="outline" className="bg-white/80 backdrop-blur">
+                <Button variant="outline">
                   返回主页
                 </Button>
               </Link>
@@ -101,10 +99,10 @@ export default function CheckinStatsPage() {
               </Card>
             </div>
 
-            {/* 周统计图表 - 使用 API 返回的每周完成率数据 */}
-            <Card className="mb-8 bg-white/80 backdrop-blur slide-up">
+            {/* 周统计图表 */}
+            <Card className="mb-8 bg-white border-gray-200 slide-up">
               <CardHeader>
-                <CardTitle className="text-gradient">近 8 周完成率趋势</CardTitle>
+                <CardTitle className="text-primary">近 8 周完成率趋势</CardTitle>
               </CardHeader>
               <CardContent>
                 {stats.weeklyCompletionRates && stats.weeklyCompletionRates.length > 0 ? (
@@ -113,18 +111,18 @@ export default function CheckinStatsPage() {
                       const height = item.rate * 100
                       return (
                         <div key={index} className="flex-1 flex flex-col items-center gap-2">
-                          <div className="text-xs text-gray-500 font-medium">{Math.round(item.rate * 100)}%</div>
+                          <div className="text-xs text-muted-foreground font-medium">{Math.round(item.rate * 100)}%</div>
                           <div
                             className="w-full bg-gradient-to-t from-green-500 to-teal-500 rounded-t transition-all hover:from-green-600 hover:to-teal-600"
                             style={{ height: `${height}%`, minHeight: item.rate > 0 ? '8px' : '0' }}
                           />
-                          <div className="text-xs text-gray-500">{item.week}</div>
+                          <div className="text-xs text-muted-foreground">{item.week}</div>
                         </div>
                       )
                     })}
                   </div>
                 ) : (
-                  <div className="text-center text-gray-500 py-12">
+                  <div className="text-center text-muted-foreground py-12">
                     暂无统计数据
                   </div>
                 )}
@@ -132,9 +130,9 @@ export default function CheckinStatsPage() {
             </Card>
 
             {/* 完成率分析 */}
-            <Card className="bg-white/80 backdrop-blur slide-up">
+            <Card className="bg-white border-gray-200 slide-up">
               <CardHeader>
-                <CardTitle className="text-gradient">打卡完成率</CardTitle>
+                <CardTitle className="text-primary">打卡完成率</CardTitle>
               </CardHeader>
               <CardContent>
                 {(() => {
@@ -142,16 +140,16 @@ export default function CheckinStatsPage() {
                   return (
                     <div className="space-y-4">
                       <div className="flex items-center justify-between">
-                        <span className="text-gray-600">完成率</span>
-                        <span className="text-2xl font-bold text-gradient">{completionRate}%</span>
+                        <span className="text-muted-foreground">完成率</span>
+                        <span className="text-2xl font-bold text-primary">{completionRate}%</span>
                       </div>
-                      <div className="w-full h-4 bg-gray-200 rounded-full overflow-hidden shadow-inner">
+                      <div className="w-full h-4 bg-muted rounded-full overflow-hidden shadow-inner">
                         <div
                           className="h-full bg-gradient-to-r from-green-400 to-green-500 transition-all duration-500"
                           style={{ width: `${completionRate}%` }}
                         />
                       </div>
-                      <div className="flex justify-between text-sm text-gray-500">
+                      <div className="flex justify-between text-sm text-muted-foreground">
                         <span>已完成：{stats.completedCheckins || 0}</span>
                         <span>未打卡：{stats.missedCheckins || 0}</span>
                         <span>已跳过：{stats.skippedCheckins || 0}</span>

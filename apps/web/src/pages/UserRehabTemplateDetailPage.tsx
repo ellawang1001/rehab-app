@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { getTemplateDetail, type RehabTemplate } from '@/lib/resources.api'
-import { LoadingPage } from '@/components/ui/Loading'
+import { DetailPageSkeleton } from '@/components/skeletons'
 import { getTemplateName, getExerciseName, getDailyFrequency, getSetsReps } from '@/lib/localization'
 
 const API_BASE_URL = import.meta.env.DEV ? '' : import.meta.env.VITE_API_URL || 'https://rehab-app-production.up.railway.app'
@@ -35,7 +35,18 @@ export default function UserRehabTemplateDetailPage() {
   }, [id])
 
   if (loading) {
-    return <LoadingPage text={t('templateDetail.loading')} />
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <header className="bg-white border-b">
+          <div className="container mx-auto px-4 py-4">
+            <div className="h-8 w-48 bg-gray-200 animate-pulse rounded-md" />
+          </div>
+        </header>
+        <main className="container mx-auto px-4 py-8">
+          <DetailPageSkeleton />
+        </main>
+      </div>
+    )
   }
 
   if (error || !template) {

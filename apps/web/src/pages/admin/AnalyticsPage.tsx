@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/Card'
-import { LoadingPage } from '../../components/ui/Loading'
+import { StatsCardSkeleton } from '../../components/skeletons'
 
 interface AnalyticsData {
   totalUsers: number
@@ -107,7 +107,18 @@ export default function AnalyticsPage() {
   }
 
   if (loading) {
-    return <LoadingPage text={t('common.loading') || 'Loading...'} />
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <header className="bg-white border-b">
+          <div className="container mx-auto px-4 py-4">
+            <div className="h-8 w-48 bg-gray-200 animate-pulse rounded-md" />
+          </div>
+        </header>
+        <main className="container mx-auto px-4 py-8">
+          <StatsCardSkeleton count={7} />
+        </main>
+      </div>
+    )
   }
 
   return (
