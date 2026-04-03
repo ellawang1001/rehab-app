@@ -1,8 +1,5 @@
-# Railway 部署 Dockerfile (v11 - openssl compatibility)
-FROM node:20-alpine
-
-# 安装 OpenSSL 1.1 兼容库
-RUN apk add --no-cache openssl1.1-compat
+# Railway 部署 Dockerfile (v12 - debian slim)
+FROM node:20-slim
 
 WORKDIR /app
 
