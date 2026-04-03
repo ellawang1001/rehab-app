@@ -1,4 +1,4 @@
-# Railway 部署 Dockerfile
+# Railway 部署 Dockerfile (v2 - fix prisma)
 FROM node:20-alpine
 
 WORKDIR /app
