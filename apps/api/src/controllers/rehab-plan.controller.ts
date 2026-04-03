@@ -451,7 +451,7 @@ export async function getAvailableRehabPlans(req: Request, res: Response): Promi
     const matchedPlans = surgeries.map((surgery) => {
       // 使用模板名称匹配手术类型（名称中包含手术类型关键词）
       const template = templates.find(
-        (t) => t.nameZh.toLowerCase().includes(surgery.surgeryType.toLowerCase())
+        (t: any) => t.nameZh.toLowerCase().includes(surgery.surgeryType.toLowerCase())
       )
       if (template) {
         return {
