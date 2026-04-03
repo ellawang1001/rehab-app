@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Switch } from '@/components/ui/Switch'
 import { useUserProfile, useUpdateProfile } from '@/hooks/useUserProfile'
-import { useNotificationPreferences, useUpdateNotificationPreferences, useNotifications, useMarkNotificationAsRead } from '@/hooks/useNotifications'
+import { useNotificationPreferences, useUpdateNotificationPreferences } from '@/hooks/useNotifications'
 import { DetailPageSkeleton } from '@/components/skeletons'
 import { logout } from '@/lib/api'
 
@@ -18,8 +18,6 @@ export default function ProfilePage() {
   const updateProfile = useUpdateProfile()
   const { data: preferences, isLoading: prefsLoading } = useNotificationPreferences()
   const updateNotificationPreferences = useUpdateNotificationPreferences()
-  const { data: notifications = [], isLoading: notificationsLoading } = useNotifications({ limit: 10 })
-  const markNotificationAsRead = useMarkNotificationAsRead()
 
   const [updating, setUpdating] = useState(false)
   const [formData, setFormData] = useState({
@@ -37,7 +35,7 @@ export default function ProfilePage() {
     }
   }, [user])
 
-  const isLoading = userLoading || prefsLoading || notificationsLoading
+  const isLoading = userLoading || prefsLoading
 
   if (isLoading) {
     return (
@@ -115,14 +113,6 @@ export default function ProfilePage() {
       alert(t('profile.saveSuccess'))
     } catch (err) {
       alert(err instanceof Error ? err.message : t('profile.saveFailed'))
-    }
-  }
-
-  const handleMarkAsRead = async (id: string) => {
-    try {
-      await markNotificationAsRead.mutateAsync(id)
-    } catch (err) {
-      console.error('标记通知失败:', err)
     }
   }
 
@@ -321,70 +311,6 @@ export default function ProfilePage() {
                   }}
                 />
               </div>
-            </CardContent>
-          </Card>
-
-          {/* 通知历史 */}
-          <Card className="mb-6 bg-white border-gray-200 slide-up">
-            <CardHeader>
-              <CardTitle className="text-primary">{t('profile.notificationHistory')}</CardTitle>
-              <CardDescription className="text-muted-foreground">{t('profile.notificationHistory')}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {notifications.length === 0 ? (
-                <p className="text-muted-foreground text-center py-8">{t('profile.noNotifications')}</p>
-              ) : (
-                <div className="space-y-3">
-                  {notifications.map((notification) => (
-                    <div
-                      key={notification.id}
-                      className={`flex items-center justify-between p-4 border rounded-md card-hover ${
-                        notification.status === 'PENDING' ? 'bg-yellow-50 border-yellow-200 dark:bg-yellow-900/20 dark:border-yellow-700' : 'bg-background'
-                      }`}
-                    >
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium text-foreground">
-                            {notification.type === 'EMAIL_CHECKIN_REMINDER' && t('checkins.title')}
-                            {notification.type === 'EMAIL_PLAN_COMPLETE' && t('myPlans.title')}
-                            {notification.type === 'EMAIL_WEEKLY_SUMMARY' && t('profile.weeklySummary')}
-                          </span>
-                          {notification.status === 'PENDING' && (
-                            <span className="px-2 py-0.5 bg-yellow-200 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200 text-xs rounded">
-                              {t('profile.pending')}
-                            </span>
-                          )}
-                          {notification.status === 'SENT' && (
-                            <span className="px-2 py-0.5 bg-green-200 text-green-800 dark:bg-green-900 dark:text-green-200 text-xs rounded">
-                              {t('profile.sent')}
-                            </span>
-                          )}
-                          {notification.status === 'FAILED' && (
-                            <span className="px-2 py-0.5 bg-red-200 text-red-800 dark:bg-red-900 dark:text-red-200 text-xs rounded">
-                              {t('profile.failed')}
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-sm text-muted-foreground">
-                          {new Date(notification.createdAt).toLocaleString(i18n.language === 'zh' ? 'zh-CN' : 'en-US')}
-                        </p>
-                        {notification.triggerReason && (
-                          <p className="text-sm text-muted-foreground mt-1">{notification.triggerReason}</p>
-                        )}
-                      </div>
-                      {notification.status === 'PENDING' && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleMarkAsRead(notification.id)}
-                        >
-                          {t('profile.markAsRead')}
-                        </Button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
             </CardContent>
           </Card>
 

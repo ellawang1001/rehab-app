@@ -3,8 +3,6 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/hooks/useAuth'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/Sheet'
-import { Menu } from 'lucide-react'
 import { useTodayCheckins } from '@/hooks/useCheckins'
 import { useRecoveryOverview } from '@/hooks/useRecoveryLevels'
 
@@ -74,67 +72,9 @@ export default function DashboardPage() {
               <h1 className="text-xl font-bold text-primary">{t('app.name')}</h1>
             </div>
             <nav className="flex items-center gap-2">
-              <div className="hidden md:flex items-center gap-4">
-                <Link to="/profile" className="text-sm text-muted-foreground hover:text-gray-900">
-                  {t('nav.profile')}
-                </Link>
-              </div>
-              {/* 移动端菜单按钮 */}
-              <Sheet>
-                <SheetTrigger asChild>
-                  <Button variant="ghost" size="sm" className="md:hidden p-2">
-                    <Menu className="h-5 w-5" />
-                  </Button>
-                </SheetTrigger>
-                <SheetContent side="right" className="w-[280px] bg-white border-gray-200">
-                  <SheetHeader>
-                    <SheetTitle>{t('nav.dashboard')}</SheetTitle>
-                  </SheetHeader>
-                  <div className="py-4">
-                    <p className="text-sm text-muted-foreground mb-4 pb-4 border-gray-200 border-b">
-                      {user?.name || user?.email}
-                    </p>
-                    <nav className="flex flex-col gap-2">
-                      <Link
-                        to="/dashboard"
-                        className="px-4 py-2 text-sm hover:bg-gray-50 rounded-md text-gray-900"
-                      >
-                        {t('nav.dashboard')}
-                      </Link>
-                      <Link
-                        to="/my-plans"
-                        className="px-4 py-2 text-sm hover:bg-gray-50 rounded-md text-gray-900"
-                      >
-                        {t('nav.myPlans')}
-                      </Link>
-                      <Link
-                        to="/exercises"
-                        className="px-4 py-2 text-sm hover:bg-gray-50 rounded-md text-gray-900"
-                      >
-                        {t('nav.exercises')}
-                      </Link>
-                      <Link
-                        to="/checkins"
-                        className="px-4 py-2 text-sm hover:bg-gray-50 rounded-md text-gray-900"
-                      >
-                        {t('nav.checkins')}
-                      </Link>
-                      <Link
-                        to="/checkins/history"
-                        className="px-4 py-2 text-sm hover:bg-gray-50 rounded-md text-gray-900"
-                      >
-                        {t('nav.checkinHistory')}
-                      </Link>
-                      <Link
-                        to="/profile"
-                        className="px-4 py-2 text-sm hover:bg-gray-50 rounded-md text-gray-900"
-                      >
-                        {t('nav.profile')}
-                      </Link>
-                    </nav>
-                  </div>
-                </SheetContent>
-              </Sheet>
+              <Link to="/profile" className="text-sm font-medium text-primary hover:text-gray-900">
+                {t('nav.profile')}
+              </Link>
             </nav>
           </div>
         </div>

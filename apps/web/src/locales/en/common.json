@@ -231,7 +231,7 @@
     "registerTitle": "Create Account",
     "registerSubtitle": "Fill in your information to get started",
     "confirmPassword": "Confirm Password",
-    "passwordPlaceholder": "At least 8 characters",
+    "passwordPlaceholder": "At least 5 characters",
     "confirmPasswordPlaceholder": "Re-enter password",
     "noAccount": "No account?",
     "hasAccount": "Already have an account?",
@@ -241,7 +241,7 @@
     "logoutSuccess": "Logout successful",
     "registering": "Registering...",
     "emailAndPasswordRequired": "Email and password are required",
-    "passwordLength": "Password must be at least 8 characters",
+    "passwordLength": "Password must be at least 5 characters",
     "passwordsMismatch": "Passwords do not match"
   },
   "landing": {

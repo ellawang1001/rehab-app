@@ -29,7 +29,7 @@ export default function RegisterPage() {
       return
     }
 
-    if (password.length < 8) {
+    if (password.length < 5) {
       setError(t('auth.passwordLength'))
       return
     }

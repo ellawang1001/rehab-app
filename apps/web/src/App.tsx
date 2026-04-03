@@ -171,22 +171,6 @@ function LandingPage() {
             {t('landing.tagline')}
           </p>
 
-          {/* Feature Points */}
-          <div className="flex flex-wrap justify-center gap-6 md:gap-8 pt-4">
-            <div className="flex items-center gap-2 text-sm md:text-base">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary">📋</span>
-              <span className="font-medium">{t('exercises.title')}</span>
-            </div>
-            <div className="flex items-center gap-2 text-sm md:text-base">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary">📊</span>
-              <span className="font-medium">{t('recovery.title')}</span>
-            </div>
-            <div className="flex items-center gap-2 text-sm md:text-base">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary">🔔</span>
-              <span className="font-medium">{t('profile.notificationSettings')}</span>
-            </div>
-          </div>
-
           <div className="flex gap-4 pt-8">
             <a
               href="/login"
@@ -203,6 +187,24 @@ function LandingPage() {
           </div>
         </section>
       </main>
+
+      {/* 特性卡片 - 靠近 Footer */}
+      <div className="container mb-6">
+        <div className="grid grid-cols-3 gap-3 w-full max-w-3xl mx-auto">
+          <div className="flex flex-col items-center p-3 rounded-lg bg-white/50">
+            <span className="text-2xl md:text-3xl mb-1 md:mb-2">📋</span>
+            <span className="font-medium text-primary text-xs md:text-sm text-center">{t('exercises.title')}</span>
+          </div>
+          <div className="flex flex-col items-center p-3 rounded-lg bg-white/50">
+            <span className="text-2xl md:text-3xl mb-1 md:mb-2">📊</span>
+            <span className="font-medium text-primary text-xs md:text-sm text-center">{t('recovery.title')}</span>
+          </div>
+          <div className="flex flex-col items-center p-3 rounded-lg bg-white/50">
+            <span className="text-2xl md:text-3xl mb-1 md:mb-2">🔔</span>
+            <span className="font-medium text-primary text-xs md:text-sm text-center">{t('profile.notificationSettings')}</span>
+          </div>
+        </div>
+      </div>
 
       {/* Footer */}
       <footer className="border-t py-8">
@@ -300,8 +302,8 @@ function LandingPage() {
 function App() {
   return (
     <BrowserRouter>
-      <ScrollToTop />
       <Suspense fallback={<PageLoader />}>
+        <ScrollToTop />
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
