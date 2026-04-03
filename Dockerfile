@@ -1,4 +1,4 @@
-# Railway 部署 Dockerfile (v15 - libssl3 for bookworm)
+# Railway 部署 Dockerfile (v16 - auto migrate)
 FROM node:20-bookworm
 
 WORKDIR /app
@@ -15,7 +15,7 @@ COPY apps/web/package.json ./apps/web/package.json
 RUN npm install --workspaces
 
 # 全局安装 Prisma CLI（使用项目版本）
-RUN npm install -g prisma@5.7.1
+RUN npm install -g prisma
 
 # 复制所有源代码
 COPY . .
@@ -31,4 +31,5 @@ WORKDIR /app
 
 EXPOSE 3000
 
-CMD ["node", "apps/api/dist/index.js"]
+# 运行数据库迁移
+CMD ["sh", "-c", "npx prisma migrate deploy --schema=./apps/api/prisma/schema.prisma && npx prisma db seed && node apps/api/dist/index.js"]
