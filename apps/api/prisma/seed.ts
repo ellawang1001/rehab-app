@@ -93,7 +93,7 @@ async function main() {
             descriptionZh: template.descriptionZh,
             descriptionEn: template.descriptionEn,
             isActive: template.isActive,
-            createdBy: template.createdBy,
+            createdBy: null, // 设为 null 避免外键约束问题
             totalWeeks: template.totalWeeks,
             recoveryLevel: template.recoveryLevel,
           },
