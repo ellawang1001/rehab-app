@@ -4,7 +4,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../..
 import { Button } from '../../components/ui/Button'
 
 export default function AdminDashboard() {
-  const { user, isAuthenticated } = useAuth()
+  const { user, isAuthenticated, loading: authLoading } = useAuth()
+
+  // 认证加载中显示全局 loading
+  if (authLoading) {
+    return <div className="min-h-screen flex items-center justify-center bg-gray-50"><div className="text-lg">加载中...</div></div>
+  }
 
   // 检查管理员权限
   if (!isAuthenticated || user?.role !== 'ADMIN') {

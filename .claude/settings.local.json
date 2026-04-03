@@ -168,7 +168,15 @@
       "Bash(git add:*)",
       "Bash(git commit:*)",
       "Bash(git push:*)",
-      "Bash(git rm:*)"
+      "Bash(git rm:*)",
+      "Bash(railway variable:*)",
+      "Bash(export DATABASE_URL=\"postgresql://postgres:nHqHGIXecWBTiVccTsZFKQSMlCzmaade@interchange.proxy.rlwy.net:12618/railway\")",
+      "Bash(railway run:*)",
+      "Bash(CLOUDINARY_CLOUD_NAME=drdtmzabt CLOUDINARY_API_KEY=144297139963144 CLOUDINARY_API_SECRET=3vVIoo6CeRZp-_Ra9uCFM2PBdJc npm run upload:seed)",
+      "Bash(CLOUDINARY_CLOUD_NAME=drdtmzabt CLOUDINARY_API_KEY=144297139963144 CLOUDINARY_API_SECRET=3vVIoo6CeRZp-_Ra9uCFM2PBdJc npx tsx:*)",
+      "Bash(ls:*)",
+      "Bash(CLOUDINARY_CLOUD_NAME=drdtmzabt CLOUDINARY_API_KEY=144297139963144 CLOUDINARY_API_SECRET=3vVIoo6CeRZp-_Ra9uCFM2PBdJc npx prisma db pull --schema=./apps/api/prisma/schema.prisma)",
+      "Bash(railway login:*)"
     ]
   }
 }

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/hooks/useAuth'
@@ -52,16 +52,18 @@ export default function DashboardPage() {
   })
 
   useEffect(() => {
-    if (!authLoading && !isAuthenticated) {
+    // 等认证加载完成后再检查登录状态
+    if (authLoading) return
+
+    if (!isAuthenticated) {
       navigate('/login')
       return
     }
-    if (isAuthenticated) {
-      loadDashboardData()
-    }
-  }, [isAuthenticated, authLoading])
+    // 只加载一次数据，不随依赖变化重复加载
+    loadDashboardData()
+  }, [authLoading, isAuthenticated, navigate])
 
-  const loadDashboardData = async () => {
+  const loadDashboardData = useCallback(async () => {
     setLoading(true)
     try {
       const todayRes = await getTodayCheckins()
@@ -80,12 +82,27 @@ export default function DashboardPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
 
-  if (authLoading || loading) {
+  // 认证加载中显示全局 loading
+  if (authLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-lg">加载中...</div>
+        <div className="text-lg">验证用户...</div>
+      </div>
+    )
+  }
+
+  // 未登录跳转到登录页
+  if (!isAuthenticated) {
+    return null
+  }
+
+  // 数据加载中显示 loading
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="text-lg">加载数据...</div>
       </div>
     )
   }

@@ -777,15 +777,36 @@ export async function getUserRehabPlans(req: Request, res: Response): Promise<vo
     const userId = (req as any).user?.userId
 
     const plans = await prisma.userRehabPlan.findMany({
-      where: { userId },
+      where: {
+        userId,
+        status: 'ACTIVE', // 只返回进行中的计划
+      },
       include: {
-        template: true,
-        planExercises: {
-          include: {
-            exercise: true,
+        template: {
+          select: {
+            id: true,
+            nameZh: true,
+            nameEn: true,
+            rehabType: true,
+            totalWeeks: true,
           },
         },
+        planExercises: {
+          where: {
+            isActive: true,
+          },
+          select: {
+            id: true,
+            exerciseId: true,
+            startWeek: true,
+            endWeek: true,
+            scheduledDays: true,
+            weeklyFrequency: true,
+          },
+          take: 50, // 限制每个计划最多 50 个动作
+        },
       },
+      take: 10, // 最多 10 个计划
       orderBy: {
         createdAt: 'desc',
       },

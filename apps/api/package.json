@@ -15,7 +15,8 @@
     "db:migrate:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio",
-    "init-admin": "tsx scripts/init-admin.ts"
+    "init-admin": "tsx scripts/init-admin.ts",
+    "upload:seed": "tsx scripts/upload-seed-images.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.0.0",

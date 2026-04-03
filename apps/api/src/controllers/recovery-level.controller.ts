@@ -9,12 +9,29 @@ export async function getRecoveryLevelOverview(req: Request, res: Response): Pro
   try {
     const userId = (req as any).user?.userId
 
-    // 检查用户是否有康复计划
-    const totalPlans = await prisma.userRehabPlan.count({
+    // 一次查询所有计划，应用层过滤（减少数据库查询次数）
+    const allPlans = await prisma.userRehabPlan.findMany({
       where: { userId },
+      include: {
+        template: {
+          select: {
+            id: true,
+            nameZh: true,
+            nameEn: true,
+            totalWeeks: true,
+            recoveryLevel: true,
+          },
+        },
+        recoveryLevels: {
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+        },
+      },
+      orderBy: { completedAt: 'desc' },
     })
 
-    if (totalPlans === 0) {
+    // 检查用户是否有康复计划
+    if (allPlans.length === 0) {
       res.json({
         status: 'NO_PLANS',
         activePlans: [],
@@ -28,48 +45,10 @@ export async function getRecoveryLevelOverview(req: Request, res: Response): Pro
       return
     }
 
-    // 获取进行中的计划
-    const activePlans = await prisma.userRehabPlan.findMany({
-      where: {
-        userId,
-        status: 'ACTIVE',
-      },
-      include: {
-        template: true,
-      },
-      orderBy: { currentWeek: 'asc' },
-    })
-
-    // 获取已完成但未输入恢复程度的计划
-    const pendingPlans = await prisma.userRehabPlan.findMany({
-      where: {
-        userId,
-        status: 'COMPLETED',
-      },
-      include: {
-        template: true,
-        recoveryLevels: {
-          take: 1,
-        },
-      },
-      orderBy: { completedAt: 'desc' },
-    }).then(plans => plans.filter(plan => plan.recoveryLevels.length === 0))
-
-    // 获取已输入恢复程度的计划（用于对比列表）
-    const completedWithRecovery = await prisma.userRehabPlan.findMany({
-      where: {
-        userId,
-        status: 'COMPLETED',
-      },
-      include: {
-        template: true,
-        recoveryLevels: {
-          orderBy: { createdAt: 'desc' },
-          take: 1,
-        },
-      },
-      orderBy: { completedAt: 'desc' },
-    }).then(plans => plans.filter(plan => plan.recoveryLevels.length > 0))
+    // 应用层过滤不同状态的计划
+    const activePlans = allPlans.filter(p => p.status === 'ACTIVE')
+    const pendingPlans = allPlans.filter(p => p.status === 'COMPLETED' && p.recoveryLevels.length === 0)
+    const completedWithRecovery = allPlans.filter(p => p.status === 'COMPLETED' && p.recoveryLevels.length > 0)
 
     // 构建对比数据
     const recoveryData = completedWithRecovery.map((plan) => {
@@ -110,8 +89,10 @@ export async function getRecoveryLevelOverview(req: Request, res: Response): Pro
     // 动态计算当前周数（基于 surgeryDate）
     const now = new Date()
     res.json({
-      status: totalPlans === 0 ? 'NO_PLANS' : pendingPlans.length > 0 ? 'HAS_PENDING' : activePlans.length > 0 ? 'HAS_ACTIVE' : 'ALL_COMPLETED',
-      activePlans: activePlans.map(plan => {
+      status: allPlans.length === 0 ? 'NO_PLANS' : pendingPlans.length > 0 ? 'HAS_PENDING' : activePlans.length > 0 ? 'HAS_ACTIVE' : 'ALL_COMPLETED',
+      activePlans: activePlans
+        .sort((a, b) => a.currentWeek - b.currentWeek) // 按当前周数排序
+        .map(plan => {
         const startDate = new Date(plan.surgeryDate || plan.startDate)
         const diffDays = Math.floor((now.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24))
         const calculatedCurrentWeek = Math.max(1, Math.floor(diffDays / 7) + 1)

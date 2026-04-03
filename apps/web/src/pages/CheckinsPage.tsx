@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
@@ -18,14 +18,14 @@ import { getExerciseName } from '@/lib/localization'
 
 export default function CheckinsPage() {
   const { t, i18n } = useTranslation()
-  const { user, isAuthenticated } = useAuth()
+  const { user, isAuthenticated, loading: authLoading } = useAuth()
   const [pendingTasks, setPendingTasks] = useState<TodayTask[]>([])
   const [completedTasks, setCompletedTasks] = useState<TodayTask[]>([])
   const [stats, setStats] = useState<CheckinStats | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     if (!isAuthenticated) return
     setLoading(true)
     setError(null)
@@ -43,11 +43,18 @@ export default function CheckinsPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [isAuthenticated])
 
   useEffect(() => {
-    loadData()
-  }, [isAuthenticated])
+    if (!authLoading && isAuthenticated) {
+      loadData()
+    }
+  }, [authLoading, isAuthenticated, loadData])
+
+  // 认证加载中显示全局 loading
+  if (authLoading) {
+    return <LoadingPage text="加载中..." />
+  }
 
   if (!isAuthenticated) {
     return (

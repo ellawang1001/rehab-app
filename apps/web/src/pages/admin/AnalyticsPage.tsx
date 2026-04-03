@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/Card'
@@ -45,18 +45,12 @@ function getOptions(includeAuth = false): RequestInit {
 }
 
 export default function AnalyticsPage() {
-  const { user, isAuthenticated } = useAuth()
+  const { user, isAuthenticated, loading: authLoading } = useAuth()
   const [data, setData] = useState<AnalyticsData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    if (isAuthenticated && user?.role === 'ADMIN') {
-      loadData()
-    }
-  }, [isAuthenticated, user])
-
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
@@ -74,6 +68,17 @@ export default function AnalyticsPage() {
     } finally {
       setLoading(false)
     }
+  }, [])
+
+  useEffect(() => {
+    if (!authLoading && isAuthenticated && user?.role === 'ADMIN') {
+      loadData()
+    }
+  }, [authLoading, isAuthenticated, user, loadData])
+
+  // 认证加载中显示全局 loading
+  if (authLoading) {
+    return <div className="min-h-screen flex items-center justify-center bg-gray-50"><div className="text-lg">加载中...</div></div>
   }
 
   // 检查管理员权限

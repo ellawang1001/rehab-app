@@ -46,7 +46,6 @@ describe('Exercise Management API', () => {
         nameZh: '测试动作',
         nameEn: 'Test Exercise',
         type: 'REHAB' as const,
-        category: '测试分类',
         descriptionZh: '测试描述',
         descriptionEn: 'Test description',
         isActive: true,
@@ -66,7 +65,7 @@ describe('Exercise Management API', () => {
     it('应该验证必填字段', async () => {
       const invalidData = {
         nameZh: '测试',
-        // 缺少 nameEn, type, category, description 等必填字段
+        // 缺少 nameEn, type, description 等必填字段
       }
 
       // 这里应该在 API 层验证，但 Prisma 会抛出错误
@@ -127,7 +126,6 @@ describe('Exercise Management API', () => {
           nameZh: '临时测试动作',
           nameEn: 'Temporary Test',
           type: 'FITNESS' as const,
-          category: '测试',
           descriptionZh: '测试',
           descriptionEn: 'Test',
         }

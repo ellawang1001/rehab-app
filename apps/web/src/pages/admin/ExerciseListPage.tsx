@@ -1,13 +1,14 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/Card'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
+import { LoadingPage } from '../../components/ui/Loading'
 import { getExercises, deleteExercise, type Exercise } from '../../lib/exercises.api'
 
 export default function ExerciseListPage() {
-  const { user, isAuthenticated } = useAuth()
+  const { user, isAuthenticated, loading: authLoading } = useAuth()
   const [exercises, setExercises] = useState<Exercise[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -16,8 +17,8 @@ export default function ExerciseListPage() {
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
 
-  // 加载动作列表
-  const loadExercises = async () => {
+  // 加载动作列表（使用 useCallback 避免重复创建）
+  const loadExercises = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
@@ -36,13 +37,19 @@ export default function ExerciseListPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [filterType, searchTerm])
 
   useEffect(() => {
-    if (isAuthenticated && user?.role === 'ADMIN') {
+    // 只在认证加载完成且用户是管理员时加载数据
+    if (!authLoading && isAuthenticated && user?.role === 'ADMIN') {
       loadExercises()
     }
-  }, [filterType, isAuthenticated, user])
+  }, [authLoading, isAuthenticated, user, loadExercises])
+
+  // 认证加载中显示全局 loading
+  if (authLoading) {
+    return <LoadingPage text="加载中..." />
+  }
 
   // 检查管理员权限
   if (!isAuthenticated || user?.role !== 'ADMIN') {
@@ -63,6 +70,11 @@ export default function ExerciseListPage() {
         </Card>
       </div>
     )
+  }
+
+  // 数据加载中显示 loading
+  if (loading) {
+    return <LoadingPage text="加载中..." />
   }
 
   // 处理搜索

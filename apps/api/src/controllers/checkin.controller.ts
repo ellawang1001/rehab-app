@@ -336,8 +336,11 @@ export async function getCheckinStats(req: Request, res: Response): Promise<void
       },
     })
 
-    // 确定统计日期范围
-    const queryStartDate = startDate ? new Date(startDate as string) : new Date('2020-01-01')
+    // 确定统计日期范围（默认最近 6 个月，180 天）
+    const SIX_MONTHS_MS = 180 * 24 * 60 * 60 * 1000
+    const queryStartDate = startDate
+      ? new Date(startDate as string)
+      : new Date(Date.now() - SIX_MONTHS_MS)
     const queryEndDate = endDate ? new Date(endDate as string) : new Date()
 
     // 3. 计算应该打卡的日期集合
@@ -576,42 +579,64 @@ export async function getTodayCheckins(req: Request, res: Response): Promise<voi
     // 获取今天是周几 (0-6, 0=周日)
     const currentDayOfWeek = today.getDay()
 
-    // 获取用户进行中的康复计划
+    // 获取用户进行中的康复计划（限制最多 20 个）
     const activeRehabPlans = await prisma.userRehabPlan.findMany({
       where: {
         userId,
         status: 'ACTIVE',
       },
       include: {
-        template: true,
-        planExercises: {
-          include: {
-            exercise: true,
+        template: {
+          select: {
+            id: true,
+            nameZh: true,
+            nameEn: true,
+            rehabType: true,
           },
+        },
+        planExercises: {
           where: {
             isActive: true,
           },
+          select: {
+            exerciseId: true,
+            scheduledDays: true,
+            startWeek: true,
+            endWeek: true,
+          },
         },
       },
+      take: 20,
     })
 
-    // 获取用户进行中的健身计划
+    // 获取用户进行中的健身计划（限制最多 20 个）
     const activeFitnessPlans = await prisma.userFitnessPlan.findMany({
       where: {
         userId,
         status: 'ACTIVE',
       },
       include: {
-        template: true,
-        planExercises: {
-          include: {
-            exercise: true,
+        template: {
+          select: {
+            id: true,
+            nameZh: true,
+            nameEn: true,
+            rehabType: true,
           },
+        },
+        planExercises: {
           where: {
             isActive: true,
           },
+          select: {
+            exerciseId: true,
+            scheduledDays: true,
+            startWeek: true,
+            endWeek: true,
+          },
         },
       },
+      take: 20,
     })
 
     // 计算今天是计划的第几天（基于计划开始日期）

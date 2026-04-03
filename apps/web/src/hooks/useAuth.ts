@@ -30,22 +30,33 @@ interface UseAuthReturn {
   isAuthenticated: boolean
 }
 
+// 认证初始化完成标志
+let authInitialized = false
+let authUser: User | null = null
+
 /**
  * 认证 Hook - 管理用户认证状态
  */
 export function useAuth(): UseAuthReturn {
-  const [user, setUser] = useState<User | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [user, setUser] = useState<User | null>(() => authUser)
+  const [loading, setLoading] = useState(!authInitialized)
   const [error, setError] = useState<string | null>(null)
 
   // 初始化时检查登录状态
   useEffect(() => {
+    // 如果已经初始化过，直接返回
+    if (authInitialized) {
+      setLoading(false)
+      return
+    }
+
     const initAuth = async () => {
       const token = getAuthToken()
       if (token) {
         try {
           const { user } = await getMe()
           setUser(user)
+          authUser = user
           // 根据用户语言偏好设置界面语言
           if (user.languagePreference === 'EN') {
             i18n.changeLanguage('en')
@@ -58,12 +69,14 @@ export function useAuth(): UseAuthReturn {
           if (errorMessage.includes('过期') || errorMessage.includes('无效') ||
               errorMessage.includes('Token') || errorMessage.includes('Unauthorized')) {
             logoutApi()
+            authUser = null
           } else {
             // 网络错误等其他问题，仍然认为用户已登录
             console.warn('验证用户信息失败，但保留登录状态:', err)
           }
         }
       }
+      authInitialized = true
       setLoading(false)
     }
 
@@ -77,6 +90,8 @@ export function useAuth(): UseAuthReturn {
       const { user, token } = await loginApi(data)
       setAuthToken(token)
       setUser(user)
+      authUser = user
+      authInitialized = true
       // 根据用户语言偏好设置界面语言
       if (user.languagePreference === 'EN') {
         i18n.changeLanguage('en')
@@ -96,6 +111,8 @@ export function useAuth(): UseAuthReturn {
       const { user, token } = await registerApi(data)
       setAuthToken(token)
       setUser(user)
+      authUser = user
+      authInitialized = true
       // 根据用户语言偏好设置界面语言
       if (user.languagePreference === 'EN') {
         i18n.changeLanguage('en')
@@ -112,6 +129,8 @@ export function useAuth(): UseAuthReturn {
   const logout = useCallback(() => {
     logoutApi()
     setUser(null)
+    authUser = null
+    authInitialized = false
     setError(null)
   }, [])
 
@@ -120,9 +139,11 @@ export function useAuth(): UseAuthReturn {
     try {
       const { user } = await getMe()
       setUser(user)
+      authUser = user
     } catch (err) {
       logoutApi()
       setUser(null)
+      authUser = null
     }
   }, [])
 

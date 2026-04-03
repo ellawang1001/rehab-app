@@ -1,17 +1,19 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Link } from 'react-router-dom'
+import { useAuth } from '@/hooks/useAuth'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
+import { LoadingPage } from '@/components/ui/Loading'
 import {
   getRehabTemplates,
   deleteRehabTemplate,
   createRehabTemplate,
   type RehabTemplate,
 } from '@/lib/admin.api'
-import { LoadingPage } from '@/components/ui/Loading'
 
 export default function RehabTemplatesPage() {
+  const { user, isAuthenticated, loading: authLoading } = useAuth()
   const [templates, setTemplates] = useState<RehabTemplate[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -28,7 +30,7 @@ export default function RehabTemplatesPage() {
     recoveryLevel: 0,
   })
 
-  const loadTemplates = async () => {
+  const loadTemplates = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
@@ -39,11 +41,18 @@ export default function RehabTemplatesPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
 
   useEffect(() => {
-    loadTemplates()
-  }, [])
+    if (!authLoading) {
+      loadTemplates()
+    }
+  }, [authLoading, loadTemplates])
+
+  // 认证加载中显示全局 loading
+  if (authLoading) {
+    return <LoadingPage text="加载中..." />
+  }
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault()

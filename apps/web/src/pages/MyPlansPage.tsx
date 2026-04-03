@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
@@ -11,14 +11,14 @@ import { getExerciseName } from '@/lib/localization'
 
 export default function MyPlansPage() {
   const { t, i18n } = useTranslation()
-  const { isAuthenticated } = useAuth()
+  const { user, isAuthenticated, loading: authLoading } = useAuth()
   const [rehabPlans, setRehabPlans] = useState<RehabPlan[]>([])
   const [fitnessPlans, setFitnessPlans] = useState<FitnessPlan[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [statusFilter, setStatusFilter] = useState<string>('ACTIVE')
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     if (!isAuthenticated) return
     setLoading(true)
     setError(null)
@@ -34,11 +34,18 @@ export default function MyPlansPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [isAuthenticated])
 
   useEffect(() => {
-    loadData()
-  }, [isAuthenticated])
+    if (!authLoading && isAuthenticated) {
+      loadData()
+    }
+  }, [authLoading, isAuthenticated, loadData])
+
+  // 认证加载中显示全局 loading
+  if (authLoading) {
+    return <LoadingPage text={t('myPlans.loading')} />
+  }
 
   if (!isAuthenticated) {
     return (

@@ -211,6 +211,8 @@ model UserRehabPlan {
   @@index([status])
   @@index([startDate])
   @@index([surgeryDate])
+  @@index([userId, status, templateId]) // 复合索引：优化按状态过滤计划查询
+  @@index([userId, completedAt]) // 复合索引：优化已完成计划查询
 }
 
 model UserFitnessPlan {
@@ -234,6 +236,7 @@ model UserFitnessPlan {
   @@index([userId])
   @@index([status])
   @@index([startDate])
+  @@index([userId, status]) // 复合索引：优化按状态过滤健身计划查询
 }
 
 model UserPlanExercise {
@@ -317,6 +320,8 @@ model DailyCheckin {
   @@index([fitnessPlanId])
   @@index([scheduledDate])
   @@index([status])
+  @@index([userId, scheduledDate, status]) // 复合索引：优化 getCheckinStats 查询
+  @@index([userId, status, scheduledDate]) // 复合索引：优化连续打卡计算
 }
 
 model Notification {
