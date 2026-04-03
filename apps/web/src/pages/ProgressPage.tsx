@@ -84,7 +84,7 @@ export default function ProgressPage() {
   }
 
   if (loading) {
-    return <LoadingPage text="加载进度数据中..." />
+    return <LoadingPage text={t('common.loading') || 'Loading...'} />
   }
 
   const activePlans = rehabPlans.filter((p) => p.status === 'ACTIVE')

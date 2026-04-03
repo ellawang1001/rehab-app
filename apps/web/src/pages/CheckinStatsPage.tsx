@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
@@ -6,6 +7,7 @@ import { getCheckinStats, type CheckinStats } from '@/lib/checkins.api'
 import { LoadingPage } from '@/components/ui/Loading'
 
 export default function CheckinStatsPage() {
+  const { t } = useTranslation()
   const [stats, setStats] = useState<CheckinStats | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -26,7 +28,7 @@ export default function CheckinStatsPage() {
   }
 
   if (loading) {
-    return <LoadingPage text="加载统计数据中..." />
+    return <LoadingPage text={t('checkins.loading') || 'Loading...'} />
   }
 
   return (

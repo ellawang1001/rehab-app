@@ -125,11 +125,11 @@ export default function ExerciseResourcePage() {
 
         {/* Exercise List */}
         {loading ? (
-          <div className="text-center py-12 text-gray-500">加载中...</div>
+          <div className="text-center py-12 text-gray-500">{t('common.loading')}</div>
         ) : exercises.length === 0 ? (
           <Card>
             <CardContent className="py-12 text-center text-gray-500">
-              暂无动作数据
+              {t('exercises.noRehabPlans')}
             </CardContent>
           </Card>
         ) : (

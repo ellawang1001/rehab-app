@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -13,6 +14,7 @@ import {
 import { LoadingPage } from '@/components/ui/Loading'
 
 export default function BodyMeasurementsPage() {
+  const { t } = useTranslation()
   const [measurements, setMeasurements] = useState<BodyMeasurement[]>([])
   const [stats, setStats] = useState<BodyMeasurementStats | null>(null)
   const [loading, setLoading] = useState(true)
@@ -107,7 +109,7 @@ export default function BodyMeasurementsPage() {
   }
 
   if (loading) {
-    return <LoadingPage text="加载身体数据中..." />
+    return <LoadingPage text={t('bodyMeasurements.loading') || 'Loading...'} />
   }
 
   return (

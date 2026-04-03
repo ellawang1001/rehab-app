@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Switch } from '@/components/ui/Switch'
@@ -14,6 +15,7 @@ import {
 import { LoadingPage } from '@/components/ui/Loading'
 
 export default function NotificationSettingsPage() {
+  const { t } = useTranslation()
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -76,7 +78,7 @@ export default function NotificationSettingsPage() {
   }
 
   if (loading) {
-    return <LoadingPage text="加载通知设置中..." />
+    return <LoadingPage text={t('common.loading') || 'Loading...'} />
   }
 
   return (

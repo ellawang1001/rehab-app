@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { Card, CardContent } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { getUserCheckins, deleteCheckin, type DailyCheckin } from '@/lib/checkins.api'
 import { LoadingPage } from '@/components/ui/Loading'
 
 export default function CheckinHistoryPage() {
+  const { t } = useTranslation()
   const [checkins, setCheckins] = useState<DailyCheckin[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -65,7 +67,7 @@ export default function CheckinHistoryPage() {
     : checkins.filter(c => c.status === filter)
 
   if (loading) {
-    return <LoadingPage text="加载打卡历史中..." />
+    return <LoadingPage text={t('checkins.loading') || 'Loading...'} />
   }
 
   return (

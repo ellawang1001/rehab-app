@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
+import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/Card'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
@@ -8,6 +9,7 @@ import { LoadingPage } from '../../components/ui/Loading'
 import { getExercises, deleteExercise, type Exercise } from '../../lib/exercises.api'
 
 export default function ExerciseListPage() {
+  const { t } = useTranslation()
   const { user, isAuthenticated, loading: authLoading } = useAuth()
   const [exercises, setExercises] = useState<Exercise[]>([])
   const [loading, setLoading] = useState(true)
@@ -48,7 +50,7 @@ export default function ExerciseListPage() {
 
   // 认证加载中显示全局 loading
   if (authLoading) {
-    return <LoadingPage text="加载中..." />
+    return <LoadingPage text={t('common.loading') || 'Loading...'} />
   }
 
   // 检查管理员权限
@@ -74,7 +76,7 @@ export default function ExerciseListPage() {
 
   // 数据加载中显示 loading
   if (loading) {
-    return <LoadingPage text="加载中..." />
+    return <LoadingPage text={t('common.loading') || 'Loading...'} />
   }
 
   // 处理搜索

@@ -53,7 +53,7 @@ export default function CheckinsPage() {
 
   // 认证加载中显示全局 loading
   if (authLoading) {
-    return <LoadingPage text="加载中..." />
+    return <LoadingPage text={t('common.loading')} />
   }
 
   if (!isAuthenticated) {

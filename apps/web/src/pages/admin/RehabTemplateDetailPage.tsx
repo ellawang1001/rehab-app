@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -20,6 +21,7 @@ import { LoadingPage } from '@/components/ui/Loading'
 const API_BASE_URL = import.meta.env.DEV ? '' : import.meta.env.VITE_API_URL || 'https://rehab-app-production.up.railway.app'
 
 export default function RehabTemplateDetailPage() {
+  const { t } = useTranslation()
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
 
@@ -279,7 +281,7 @@ export default function RehabTemplateDetailPage() {
   }
 
   if (loading) {
-    return <LoadingPage text="加载模板详情中..." />
+    return <LoadingPage text={t('templateDetail.loading') || 'Loading...'} />
   }
 
   if (error || !template) {

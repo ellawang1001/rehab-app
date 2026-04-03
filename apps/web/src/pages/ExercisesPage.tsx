@@ -23,6 +23,7 @@ export default function ExercisesPage() {
   const [showSurgeryModal, setShowSurgeryModal] = useState(false)
   const [selectedTemplate, setSelectedTemplate] = useState<RehabTemplate | null>(null)
   const [surgeryDate, setSurgeryDate] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
   const loadTemplates = async () => {
     setLoading(true)
@@ -81,8 +82,9 @@ export default function ExercisesPage() {
       return
     }
 
-    if (!selectedTemplate) return
+    if (!selectedTemplate || submitting) return
 
+    setSubmitting(true)
     try {
       // 直接生成康复计划（不需要先创建 Surgery 记录）
       await generateRehabPlan({
@@ -104,6 +106,8 @@ export default function ExercisesPage() {
       } else {
         alert(err.message || t('common.error'))
       }
+    } finally {
+      setSubmitting(false)
     }
   }
 
@@ -283,6 +287,7 @@ export default function ExercisesPage() {
               value={surgeryDate}
               onChange={(e) => setSurgeryDate(e.target.value)}
               className="mb-4 bg-white/80"
+              lang={i18n.language === 'zh' ? 'zh-CN' : 'en-US'}
               max={new Date().toISOString().split('T')[0]}
             />
             <div className="flex gap-2 justify-end">
@@ -293,11 +298,16 @@ export default function ExercisesPage() {
                   setSurgeryDate('')
                   setSelectedTemplate(null)
                 }}
+                disabled={submitting}
               >
                 {t('common.cancel')}
               </Button>
-              <Button className="bg-gradient-to-r from-purple-500 to-indigo-500 text-white" onClick={handleConfirmSurgery}>
-                {t('common.confirm')}
+              <Button
+                className="bg-gradient-to-r from-purple-500 to-indigo-500 text-white"
+                onClick={handleConfirmSurgery}
+                disabled={submitting}
+              >
+                {submitting ? t('exercises.processing') : t('common.confirm')}
               </Button>
             </div>
           </div>

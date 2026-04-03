@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button'
 import { getUserRehabPlans, updateRehabPlanStatus, type RehabPlan } from '@/lib/rehab-plans.api'
 import { getUserFitnessPlans, updateFitnessPlanStatus, type FitnessPlan } from '@/lib/fitness-plans.api'
 import { LoadingPage } from '@/components/ui/Loading'
+import { ConfirmModal } from '@/components/ConfirmModal'
 import { getExerciseName } from '@/lib/localization'
 
 export default function MyPlansPage() {
@@ -17,6 +18,10 @@ export default function MyPlansPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [statusFilter, setStatusFilter] = useState<string>('ACTIVE')
+
+  // 确认对话框状态
+  const [showConfirmModal, setShowConfirmModal] = useState(false)
+  const [confirmAction, setConfirmAction] = useState<(() => void) | null>(null)
 
   const loadData = useCallback(async () => {
     if (!isAuthenticated) return
@@ -100,7 +105,12 @@ export default function MyPlansPage() {
 
   const handleCompleteRehab = async (plan: RehabPlan, e: React.MouseEvent) => {
     e.stopPropagation()
-    if (!confirm(t('myPlans.confirmComplete'))) return
+    // 显示自定义确认对话框
+    setConfirmAction(() => () => executeRehabComplete(plan))
+    setShowConfirmModal(true)
+  }
+
+  const executeRehabComplete = async (plan: RehabPlan) => {
     try {
       await updateRehabPlanStatus(plan.id, { status: 'COMPLETED' })
       setRehabPlans(rehabPlans.map(p => p.id === plan.id ? { ...p, status: 'COMPLETED' } : p))
@@ -111,7 +121,12 @@ export default function MyPlansPage() {
 
   const handleCompleteFitness = async (plan: FitnessPlan, e: React.MouseEvent) => {
     e.stopPropagation()
-    if (!confirm(t('myPlans.confirmComplete'))) return
+    // 显示自定义确认对话框
+    setConfirmAction(() => () => executeFitnessComplete(plan))
+    setShowConfirmModal(true)
+  }
+
+  const executeFitnessComplete = async (plan: FitnessPlan) => {
     try {
       await updateFitnessPlanStatus(plan.id, { status: 'COMPLETED' })
       setFitnessPlans(fitnessPlans.map(p => p.id === plan.id ? { ...p, status: 'COMPLETED' } : p))
@@ -329,6 +344,24 @@ export default function MyPlansPage() {
           )}
         </section>
       </main>
+
+      {/* 确认对话框 */}
+      <ConfirmModal
+        isOpen={showConfirmModal}
+        title={t('myPlans.confirmEndEarly')}
+        description={t('myPlans.confirmComplete')}
+        confirmText={t('myPlans.endEarly')}
+        cancelText={t('common.cancel')}
+        variant="destructive"
+        onConfirm={() => {
+          setShowConfirmModal(false)
+          confirmAction?.()
+        }}
+        onCancel={() => {
+          setShowConfirmModal(false)
+          setConfirmAction(null)
+        }}
+      />
     </div>
   )
 }

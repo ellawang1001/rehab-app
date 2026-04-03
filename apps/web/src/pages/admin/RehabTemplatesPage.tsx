@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
+import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -13,6 +14,7 @@ import {
 } from '@/lib/admin.api'
 
 export default function RehabTemplatesPage() {
+  const { t } = useTranslation()
   const { user, isAuthenticated, loading: authLoading } = useAuth()
   const [templates, setTemplates] = useState<RehabTemplate[]>([])
   const [loading, setLoading] = useState(true)
@@ -51,7 +53,7 @@ export default function RehabTemplatesPage() {
 
   // 认证加载中显示全局 loading
   if (authLoading) {
-    return <LoadingPage text="加载中..." />
+    return <LoadingPage text={t('common.loading') || 'Loading...'} />
   }
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -115,7 +117,7 @@ export default function RehabTemplatesPage() {
   }
 
   if (loading) {
-    return <LoadingPage text="加载模板列表中..." />
+    return <LoadingPage text={t('common.loading') || 'Loading...'} />
   }
 
   return (

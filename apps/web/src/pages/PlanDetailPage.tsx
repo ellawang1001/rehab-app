@@ -7,6 +7,7 @@ import { getUserRehabPlan, updateRehabPlanStatus } from '@/lib/rehab-plans.api'
 import { getUserFitnessPlan, updateFitnessPlanStatus } from '@/lib/fitness-plans.api'
 import { getPlanCheckins, createCheckin } from '@/lib/checkins.api'
 import { LoadingPage } from '@/components/ui/Loading'
+import { ConfirmModal } from '@/components/ConfirmModal'
 import { getExerciseName, getSetsReps } from '@/lib/localization'
 import {
   Select,
@@ -479,6 +480,10 @@ export default function PlanDetailPage() {
     mediaUrl?: string | null
   } | null>(null)
 
+  // 确认对话框状态
+  const [showConfirmModal, setShowConfirmModal] = useState(false)
+  const [confirmAction, setConfirmAction] = useState<(() => void) | null>(null)
+
   const loadPlan = async () => {
     if (!id) return
     setLoading(true)
@@ -566,9 +571,13 @@ export default function PlanDetailPage() {
 
   const handleComplete = async () => {
     if (!id || !planType) return
+    // 显示自定义确认对话框
+    setConfirmAction(() => executeComplete)
+    setShowConfirmModal(true)
+  }
 
-    if (!confirm(t('planDetail.confirmComplete'))) return
-
+  const executeComplete = async () => {
+    if (!id || !planType) return
     try {
       if (planType === 'REHAB') {
         await updateRehabPlanStatus(id, { status: 'COMPLETED' })
@@ -814,6 +823,22 @@ export default function PlanDetailPage() {
           i18n={i18n}
         />
       )}
+
+      {/* 确认对话框 */}
+      <ConfirmModal
+        isOpen={showConfirmModal}
+        title={t('planDetail.confirmComplete')}
+        confirmText={t('common.confirm')}
+        cancelText={t('common.cancel')}
+        onConfirm={() => {
+          setShowConfirmModal(false)
+          confirmAction?.()
+        }}
+        onCancel={() => {
+          setShowConfirmModal(false)
+          setConfirmAction(null)
+        }}
+      />
     </div>
   )
 }

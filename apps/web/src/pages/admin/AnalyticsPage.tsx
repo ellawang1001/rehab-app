@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
+import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/Card'
 import { LoadingPage } from '../../components/ui/Loading'
 
@@ -47,6 +48,7 @@ function getOptions(includeAuth = false): RequestInit {
 }
 
 export default function AnalyticsPage() {
+  const { t } = useTranslation()
   const { user, isAuthenticated, loading: authLoading } = useAuth()
   const [data, setData] = useState<AnalyticsData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -105,7 +107,7 @@ export default function AnalyticsPage() {
   }
 
   if (loading) {
-    return <LoadingPage text="加载数据分析中..." />
+    return <LoadingPage text={t('common.loading') || 'Loading...'} />
   }
 
   return (

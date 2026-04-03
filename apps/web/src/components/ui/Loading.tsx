@@ -28,15 +28,18 @@ interface LoadingPageProps {
   fullScreen?: boolean
 }
 
-export function LoadingPage({ fullScreen = true }: LoadingPageProps) {
-  const { t } = useTranslation()
+export function LoadingPage({ fullScreen = true, text }: LoadingPageProps) {
+  const { t, i18n } = useTranslation()
   const containerClasses = fullScreen
     ? 'min-h-screen flex items-center justify-center bg-gray-50'
     : 'flex items-center justify-center py-12'
 
+  // 使用传入的 text 或等待 i18n 就绪
+  const loadingText = text || (i18n.isInitialized ? t('common.loading') : 'Loading...')
+
   return (
     <div className={containerClasses}>
-      <LoadingSpinner size="lg" text={t('common.loading')} />
+      <LoadingSpinner size="lg" text={loadingText} />
     </div>
   )
 }

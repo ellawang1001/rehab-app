@@ -178,7 +178,11 @@
       "Bash(CLOUDINARY_CLOUD_NAME=drdtmzabt CLOUDINARY_API_KEY=144297139963144 CLOUDINARY_API_SECRET=3vVIoo6CeRZp-_Ra9uCFM2PBdJc npx prisma db pull --schema=./apps/api/prisma/schema.prisma)",
       "Bash(railway login:*)",
       "Bash(railway projects:*)",
-      "Bash(railway project:*)"
+      "Bash(railway project:*)",
+      "Bash(grep -rn \"加载中\\\\|Loading\\\\|processing\" /d/claude/rehab-project/apps/web/src/pages/*.tsx)",
+      "Bash(grep -rn \"加载中\\\\|processing\" /d/claude/rehab-project/apps/web/src/pages/*.tsx)",
+      "Bash(grep:*)",
+      "Bash(sed:*)"
     ]
   }
 }
