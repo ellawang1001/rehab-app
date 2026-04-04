@@ -118,7 +118,6 @@ export default function RegisterPage() {
                 disabled={loading}
                 required
                 onInvalid={(e) => {
-                  e.currentTarget.setCustomValidity('')
                   if (!e.currentTarget.value) {
                     e.currentTarget.setCustomValidity(t('auth.emailAndPasswordRequired'))
                   } else {
