@@ -236,3 +236,31 @@ export async function updateProfile(req: Request, res: Response): Promise<void> 
     res.status(500).json({ error: '服务器错误' })
   }
 }
+
+/**
+ * 刷新 Token
+ * POST /api/auth/refresh
+ */
+export async function refreshToken(req: Request, res: Response): Promise<void> {
+  try {
+    if (!req.user) {
+      res.status(401).json({ error: '未授权' })
+      return
+    }
+
+    // 生成新的 token
+    const token = generateToken({
+      userId: req.user.userId,
+      email: req.user.email,
+      role: req.user.role,
+    })
+
+    res.json({ token })
+  } catch (error) {
+    console.error('刷新 Token 失败:', {
+      message: error instanceof Error ? error.message : '未知错误',
+      stack: error instanceof Error ? error.stack : undefined,
+    })
+    res.status(500).json({ error: '服务器错误' })
+  }
+}

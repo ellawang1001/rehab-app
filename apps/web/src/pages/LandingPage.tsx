@@ -1,0 +1,195 @@
+import { useState, useEffect, Suspense } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router-dom'
+import { useAuth } from '@/hooks/useAuth'
+import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher'
+import { Logo } from '@/components/ui/Logo'
+import PrivacyModal from '@/components/modals/PrivacyModal'
+import TermsModal from '@/components/modals/TermsModal'
+import ContactModal from '@/components/modals/ContactModal'
+
+export default function LandingPage() {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const { isAuthenticated, loading, user } = useAuth()
+  const [showPrivacyModal, setShowPrivacyModal] = useState(false)
+  const [showTermsModal, setShowTermsModal] = useState(false)
+  const [showContactModal, setShowContactModal] = useState(false)
+
+  // 认证检查与重定向
+  useEffect(() => {
+    if (!loading && isAuthenticated) {
+      if (user?.role === 'ADMIN') {
+        navigate('/admin/dashboard', { replace: true })
+      } else {
+        navigate('/dashboard', { replace: true })
+      }
+      return
+    }
+  }, [isAuthenticated, loading, user, navigate])
+
+  // Loading 状态
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center gradient-bg">
+        <div className="text-lg text-muted-foreground">Loading...</div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen gradient-bg-page">
+      {/* Header */}
+      <header className="glass-header sticky top-0 z-50">
+        <div className="container mx-auto px-4 py-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Logo className="h-8 w-8" />
+              <h1 className="text-xl font-bold text-primary">{t('app.name')}</h1>
+            </div>
+            <LanguageSwitcher />
+          </div>
+        </div>
+      </header>
+
+      {/* Hero Section */}
+      <main className="hero-section">
+        <h2 className="hero-title">
+          {t('landing.welcome')}
+        </h2>
+        <p className="hero-tagline">
+          {t('landing.tagline')}
+        </p>
+
+        <div className="flex gap-4 pt-8">
+          <a
+            href="/login"
+            className="btn-primary"
+          >
+            {t('common.login')}
+          </a>
+          <a
+            href="/register"
+            className="btn-outline"
+          >
+            {t('common.register')}
+          </a>
+        </div>
+      </main>
+
+      {/* 特性卡片 */}
+      <div className="feature-cards-container">
+        <div className="feature-cards">
+          <div className="feature-card">
+            <span className="feature-icon">📋</span>
+            <span className="feature-label">{t('exercises.title')}</span>
+          </div>
+          <div className="feature-card">
+            <span className="feature-icon">📊</span>
+            <span className="feature-label">{t('recovery.title')}</span>
+          </div>
+          <div className="feature-card">
+            <span className="feature-icon">🔔</span>
+            <span className="feature-label">{t('profile.notificationSettings')}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Footer */}
+      <footer className="footer">
+        <div className="container mx-auto px-4">
+          <div className="flex flex-col md:flex-row justify-between items-center gap-4">
+            <p className="text-sm text-gray-500">
+              © 2026 {t('app.name')}. All rights reserved.
+            </p>
+            <div className="flex gap-6 text-sm text-gray-500">
+              <a href="#" onClick={(e) => { e.preventDefault(); setShowPrivacyModal(true) }} className="hover:text-gray-700 transition-colors">
+                {t('landing.privacy')}
+              </a>
+              <a href="#" onClick={(e) => { e.preventDefault(); setShowTermsModal(true) }} className="hover:text-gray-700 transition-colors">
+                {t('landing.terms')}
+              </a>
+              <a href="#" onClick={(e) => { e.preventDefault(); setShowContactModal(true) }} className="hover:text-gray-700 transition-colors">
+                {t('landing.contact')}
+              </a>
+            </div>
+          </div>
+        </div>
+      </footer>
+
+      {/* Privacy Policy Modal */}
+      {showPrivacyModal && (
+        <div className="modal-overlay" onClick={() => setShowPrivacyModal(false)}>
+          <div className="modal-content" onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3 className="text-xl font-bold">隐私政策</h3>
+              <button onClick={() => setShowPrivacyModal(false)} className="text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
+            </div>
+            <div className="modal-body">
+              <p><strong>1. 信息收集</strong></p>
+              <p>我们收集您在使用康复助手服务时提供的个人信息，包括姓名、电子邮件、手术信息、康复进度等，以为您提供个性化的康复计划。</p>
+
+              <p><strong>2. 信息使用</strong></p>
+              <p>我们使用收集的信息来生成专属康复计划、追踪您的训练进度、发送训练提醒，并持续优化服务质量。</p>
+
+              <p><strong>3. 信息保护</strong></p>
+              <p>我们采取严格的安全措施保护您的个人信息，未经授权不会向任何第三方披露。</p>
+
+              <p><strong>4. 用户权利</strong></p>
+              <p>您有权访问、更正、删除您的个人信息，也可以随时注销账户。</p>
+
+              <p><strong>5. 政策更新</strong></p>
+              <p>我们可能会不时更新本隐私政策，并在页面上发布更新版本。</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Terms of Service Modal */}
+      {showTermsModal && (
+        <div className="modal-overlay" onClick={() => setShowTermsModal(false)}>
+          <div className="modal-content" onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3 className="text-xl font-bold">服务条款</h3>
+              <button onClick={() => setShowTermsModal(false)} className="text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
+            </div>
+            <div className="modal-body">
+              <p><strong>1. 服务说明</strong></p>
+              <p>康复助手提供专业的康复训练指导服务，但不能替代专业医生的诊断和治疗建议。</p>
+
+              <p><strong>2. 用户责任</strong></p>
+              <p>用户应如实提供健康信息，并按照康复计划进行训练。如有不适，请立即停止训练并咨询医生。</p>
+
+              <p><strong>3. 免责声明</strong></p>
+              <p>因用户未按照指导进行训练或隐瞒健康状况而导致的任何损害，本平台不承担责任。</p>
+
+              <p><strong>4. 知识产权</strong></p>
+              <p>本平台所有内容、设计、代码均受版权保护，未经授权不得转载或使用。</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Contact Modal */}
+      {showContactModal && (
+        <div className="modal-overlay" onClick={() => setShowContactModal(false)}>
+          <div className="modal-content modal-content-sm" onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3 className="text-xl font-bold">联系我们</h3>
+              <button onClick={() => setShowContactModal(false)} className="text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
+            </div>
+            <div className="modal-body">
+              <div className="flex items-center gap-3">
+                <span className="text-xl">📧</span>
+                <div>
+                  <p className="font-medium">邮箱</p>
+                  <p className="text-sm">rehab_admin@163.com</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

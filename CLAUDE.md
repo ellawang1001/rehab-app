@@ -65,11 +65,22 @@ UserFitnessPlan, UserPlanExercise, UserCheckin, Notification,
 BodyMeasurement, UserNotificationPreference
 
 ## 测试状态
-- 完整测试：17/18 通过
-- 已知问题：创建康复模板需要 `totalWeeks` 字段 (非 bug)
+- 后端测试：11 个用例 (auth.routes.test.ts - 9 个，index.test.ts - 2 个)
+- 前端测试：8 个用例 (Button.test.tsx - 5 个，utils.test.ts - 3 个)
+- 测试覆盖率：~15% (目标 60%+)
+- 已知问题：前后端密码验证不一致 (前端 5 位 vs 后端 8 位) - P0 待修复
+
+## 代码审查报告
+- 完整报告：`CODE_REVIEW_REPORT.md`
+- 整体评分：⭐⭐⭐⭐☆ (4.2/5)
+- 关键发现：
+  - ✅ 性能优化完成（代码分割、Hooks 按需导入）
+  - ✅ 安全机制健全（JWT、密码哈希）
+  - ⚠️ 测试覆盖率低（需补充单元/集成测试）
+  - ⚠️ Controller 文件过大（checkin 800+ 行，rehab-plan 1000+ 行）
 
 ## 下一步
-1. 用户验收测试
-2. 根据反馈调整
-3. 可选：邮件服务集成
-4. 可选：定时任务调度器
+1. 修复前后端密码验证不一致问题（P0）
+2. 移除后端 package.json 中的 react-router-dom（P1）
+3. 拆分大型 Controller 文件（P1）
+4. 补充测试覆盖率至 60%+（P2）

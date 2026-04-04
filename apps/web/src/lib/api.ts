@@ -156,4 +156,67 @@ export function isAuthenticated(): boolean {
   return !!getAuthToken()
 }
 
+/**
+ * Token 刷新阈值（提前 1 天刷新）
+ */
+const REFRESH_THRESHOLD = 24 * 60 * 60 * 1000
+
+/**
+ * 检查 token 是否需要刷新
+ */
+export function shouldRefreshToken(token: string): boolean {
+  try {
+    // JWT payload 格式：header.payload.signature
+    const parts = token.split('.')
+    if (parts.length !== 3) return false
+
+    // 解码 payload
+    const payload = JSON.parse(atob(parts[1]))
+    const expiresAt = payload.exp * 1000 // 转为毫秒
+    const now = Date.now()
+
+    // 距离过期时间小于阈值，需要刷新
+    return expiresAt - now < REFRESH_THRESHOLD
+  } catch {
+    return false
+  }
+}
+
+/**
+ * 刷新 Token
+ */
+export async function refreshToken(): Promise<string | null> {
+  const token = getAuthToken()
+  if (!token) return null
+
+  // 检查是否需要刷新
+  if (!shouldRefreshToken(token)) {
+    return token
+  }
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/auth/refresh`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      }
+    })
+
+    if (!response.ok) {
+      return null
+    }
+
+    const data = await response.json()
+    if (data.token) {
+      setAuthToken(data.token)
+      return data.token
+    }
+
+    return null
+  } catch {
+    return null
+  }
+}
+
 export { API_BASE_URL }

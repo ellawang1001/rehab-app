@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { register, login, getMe, logout, updateProfile } from '../controllers/auth.controller.js'
+import { register, login, getMe, logout, updateProfile, refreshToken } from '../controllers/auth.controller.js'
 import { authMiddleware } from '../middleware/auth.middleware.js'
 
 const router = Router()
@@ -38,5 +38,12 @@ router.get('/me', authMiddleware, getMe)
  * @access  Private
  */
 router.put('/profile', authMiddleware, updateProfile)
+
+/**
+ * @route   POST /api/auth/refresh
+ * @desc    刷新 Token
+ * @access  Private
+ */
+router.post('/refresh', authMiddleware, refreshToken)
 
 export default router

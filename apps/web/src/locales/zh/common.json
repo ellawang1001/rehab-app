@@ -13,7 +13,7 @@
     "notifications": "通知设置",
     "profile": "个人中心",
     "admin": "管理后台",
-    "recoveryEffect": "康复效果对比",
+    "recoveryEffect": "效果分析",
     "menu": "菜单"
   },
   "common": {
@@ -62,7 +62,7 @@
     "analyze": "效果分析"
   },
   "exercises": {
-    "title": "锻炼计划",
+    "title": "锻炼规划",
     "optionalRehabPlans": "康复计划",
     "optionalFitnessPlans": "锻炼计划",
     "viewDetails": "查看详情",
@@ -231,7 +231,7 @@
     "registerTitle": "创建账户",
     "registerSubtitle": "填写您的信息以开始使用",
     "confirmPassword": "确认密码",
-    "passwordPlaceholder": "至少 5 位",
+    "passwordPlaceholder": "至少 8 位",
     "confirmPasswordPlaceholder": "再次输入密码",
     "noAccount": "还没有账户？",
     "hasAccount": "已有账户？",
@@ -261,7 +261,7 @@
     "contact": "联系我们"
   },
   "recovery": {
-    "title": "康复效果对比",
+    "title": "效果分析",
     "noPlans": "暂无康复计划",
     "noPlansDesc": "您还没有任何康复计划，去锻炼资源页面开始第一个计划吧！",
     "browseExercises": "去浏览锻炼资源",

@@ -34,6 +34,25 @@ interface UseAuthReturn {
 let authInitialized = false
 let authUser: User | null = null
 
+// 多 Tab 状态同步 - BroadcastChannel
+let authChannel: BroadcastChannel | null = null
+
+// 初始化 BroadcastChannel（仅客户端）
+if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
+  authChannel = new BroadcastChannel('auth-channel')
+
+  // 监听其他 Tab 的登出事件
+  authChannel.onmessage = (event) => {
+    if (event.data.type === 'logout') {
+      localStorage.removeItem('auth_token')
+      authInitialized = false
+      authUser = null
+      // 触发状态更新事件
+      window.dispatchEvent(new Event('auth-logout'))
+    }
+  }
+}
+
 /**
  * 认证 Hook - 管理用户认证状态
  */
@@ -81,6 +100,17 @@ export function useAuth(): UseAuthReturn {
     }
 
     initAuth()
+
+    // 监听其他 Tab 的登出事件
+    const handleLogout = () => {
+      setUser(null)
+      authUser = null
+      authInitialized = false
+      setLoading(false)
+    }
+
+    window.addEventListener('auth-logout', handleLogout)
+    return () => window.removeEventListener('auth-logout', handleLogout)
   }, [])
 
   // 登录
@@ -132,6 +162,8 @@ export function useAuth(): UseAuthReturn {
     authUser = null
     authInitialized = false
     setError(null)
+    // 广播登出事件到其他 Tab
+    authChannel?.postMessage({ type: 'logout' })
   }, [])
 
   // 刷新用户信息
