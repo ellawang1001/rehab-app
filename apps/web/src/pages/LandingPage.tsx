@@ -1,6 +1,6 @@
-import { useState, useEffect, Suspense } from 'react'
+import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
 import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher'
 import { Logo } from '@/components/ui/Logo'
@@ -62,18 +62,12 @@ export default function LandingPage() {
         </p>
 
         <div className="flex gap-4 pt-8">
-          <a
-            href="/login"
-            className="btn-primary"
-          >
+          <Link to="/login" className="btn-primary">
             {t('common.login')}
-          </a>
-          <a
-            href="/register"
-            className="btn-outline"
-          >
+          </Link>
+          <Link to="/register" className="btn-outline">
             {t('common.register')}
-          </a>
+          </Link>
         </div>
       </main>
 
