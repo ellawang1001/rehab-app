@@ -108,6 +108,17 @@ export default function RegisterPage() {
                 placeholder="your@email.com"
                 disabled={loading}
                 required
+                onInvalid={(e) => {
+                  e.currentTarget.setCustomValidity('')
+                  if (!e.currentTarget.value) {
+                    e.currentTarget.setCustomValidity(t('auth.emailAndPasswordRequired'))
+                  }
+                }}
+                onChange={(e) => {
+                  if (e.currentTarget.value) {
+                    e.currentTarget.setCustomValidity('')
+                  }
+                }}
                 className="bg-white/80"
               />
             </div>
@@ -122,6 +133,17 @@ export default function RegisterPage() {
                 placeholder={t('auth.passwordPlaceholder')}
                 disabled={loading}
                 required
+                onInvalid={(e) => {
+                  e.currentTarget.setCustomValidity('')
+                  if (!e.currentTarget.value) {
+                    e.currentTarget.setCustomValidity(t('auth.emailAndPasswordRequired'))
+                  }
+                }}
+                onChange={(e) => {
+                  if (e.currentTarget.value) {
+                    e.currentTarget.setCustomValidity('')
+                  }
+                }}
                 className="bg-white/80"
               />
             </div>
@@ -136,6 +158,17 @@ export default function RegisterPage() {
                 placeholder={t('auth.confirmPasswordPlaceholder')}
                 disabled={loading}
                 required
+                onInvalid={(e) => {
+                  e.currentTarget.setCustomValidity('')
+                  if (!e.currentTarget.value) {
+                    e.currentTarget.setCustomValidity(t('auth.emailAndPasswordRequired'))
+                  }
+                }}
+                onChange={(e) => {
+                  if (e.currentTarget.value) {
+                    e.currentTarget.setCustomValidity('')
+                  }
+                }}
                 className="bg-white/80"
               />
             </div>

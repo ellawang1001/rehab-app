@@ -28,6 +28,7 @@ async function handleResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
     // 翻译后端返回的中文错误消息
     const errorMessages: Record<string, string> = {
+      // 认证相关
       '邮箱和密码是必填项': 'Email and password are required',
       '邮箱格式不正确': 'Invalid email format',
       '密码长度至少为 8 位': 'Password must be at least 8 characters',
@@ -35,6 +36,22 @@ async function handleResponse<T>(response: Response): Promise<T> {
       '邮箱或密码错误': 'Invalid email or password',
       '未授权': 'Unauthorized',
       '用户不存在': 'User not found',
+      // 必填字段验证
+      '缺少必填字段': 'Missing required fields',
+      '模板 ID 是必填项': 'Template ID is required',
+      '手术类型和日期是必填项': 'Surgery type and date are required',
+      '记录日期是必填项': 'Record date is required',
+      '动作 ID、开始周数和结束周数是必填项': 'Exercise ID, start week and end week are required',
+      '中文标题是必填项': 'Chinese title is required',
+      '手术日期和模板 ID 是必填项': 'Surgery date and template ID are required',
+      '请指定要删除的动作 ID': 'Please specify the exercise ID to delete',
+      '这不是一个健身计划模板': 'This is not a fitness plan template',
+      // 数值验证
+      '开始周数不能大于结束周数': 'Start week cannot be greater than end week',
+      '周数必须在 0-52 之间': 'Weeks must be between 0-52',
+      // 业务逻辑
+      '只能为已完成的康复计划输入恢复程度': 'Recovery level can only be entered for completed rehab plans',
+      // 通用错误
       '服务器错误': 'Server error',
       '请求失败': 'Request failed',
     }
