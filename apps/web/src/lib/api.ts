@@ -1,7 +1,8 @@
 // API 客户端配置
-const API_BASE_URL = import.meta.env.DEV
-  ? '' // 开发环境使用相对路径，通过 Vite 代理转发
-  : import.meta.env.VITE_API_URL || 'https://rehab-app-production.up.railway.app'
+// 开发环境：如果配置了 VITE_API_URL 则使用，否则使用相对路径（通过 Vite 代理）
+// 生产环境：使用 VITE_API_URL 或默认 Railway 地址
+const API_BASE_URL = import.meta.env.VITE_API_URL ||
+  (import.meta.env.DEV ? '' : 'https://rehab-app-production.up.railway.app')
 
 // 请求超时时间（毫秒）
 const REQUEST_TIMEOUT = 10000 // 10 秒
