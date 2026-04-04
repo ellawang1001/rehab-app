@@ -32,7 +32,7 @@ export function useTodayCheckins() {
     queryKey: queryKeys.checkins.today(),
     queryFn: getTodayCheckins,
     select: (data) => ({ tasks: data.tasks, total: data.total, date: data.date }),
-    staleTime: 2 * 60 * 1000, // 2 分钟
+    staleTime: 5 * 60 * 1000, // 5 分钟
   })
 }
 
@@ -44,7 +44,7 @@ export function useTodayCompletedCheckins() {
     queryKey: queryKeys.checkins.todayCompleted(),
     queryFn: getTodayCompletedCheckins,
     select: (data) => ({ tasks: data.tasks, total: data.total, date: data.date }),
-    staleTime: 2 * 60 * 1000,
+    staleTime: 5 * 60 * 1000,
   })
 }
 

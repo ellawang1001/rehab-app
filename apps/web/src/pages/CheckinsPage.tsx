@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/hooks/useAuth'
+import { getAuthToken } from '@/lib/api'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/Sheet'
@@ -11,7 +12,10 @@ import { getExerciseName } from '@/lib/localization'
 
 export default function CheckinsPage() {
   const { t, i18n } = useTranslation()
-  const { user, isAuthenticated, loading: authLoading } = useAuth()
+  const { user, isAuthenticated: authIsAuthenticated, loading: authLoading } = useAuth()
+  // 使用同步 token 检查，避免 useAuth 异步初始化导致的误判
+  const token = getAuthToken()
+  const hasToken = token !== null
 
   // React Query hooks
   const { data: todayData, isLoading: todayLoading } = useTodayCheckins()
@@ -22,12 +26,13 @@ export default function CheckinsPage() {
   const completedTasks = completedData?.tasks ?? []
   const isLoading = todayLoading || completedLoading || statsLoading
 
-  // 认证加载中显示全局 loading
+  // 认证加载中显示全局 loading（使用同步 token 检查，避免异步状态不同步）
   if (authLoading) {
-    return <div className="min-h-screen flex items-center justify-center bg-background"><div className="text-lg text-muted-foreground">验证用户...</div></div>
+    return <div className="min-h-screen flex items-center justify-center bg-background"><div className="text-lg text-muted-foreground">{t('common.loading')}</div></div>
   }
 
-  if (!isAuthenticated) {
+  // 使用同步 token 检查优先，避免 useAuth 异步初始化导致的"请先登录"误判
+  if (!hasToken) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <Card className="w-full max-w-md bg-white border-gray-200">

@@ -1,10 +1,11 @@
-import { useEffect, useRef, useMemo, useState } from 'react'
+import { useEffect, useRef, useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/hooks/useAuth'
 import { getAuthToken } from '@/lib/api'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
+import { Skeleton } from '@/components/ui/Skeleton'
 import { useTodayCheckins } from '@/hooks/useCheckins'
 import { useRecoveryOverview } from '@/hooks/useRecoveryLevels'
 
@@ -44,42 +45,25 @@ export default function DashboardPage() {
   // 防止重复重定向
   const hasRedirected = useRef(false)
 
+  // 页面加载时重置滚动位置
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [])
+
   // 同步检查 token，避免 useAuth 异步初始化延迟
   const token = getAuthToken()
   const hasToken = token !== null
 
-  // 移动端兼容：token 可能延迟写入，显示 loading 而不是 null
-  const [isChecking, setIsChecking] = useState(!hasToken)
+  // 直接从 token 派生 loading 状态，避免 useState 导致的额外渲染和闪烁
+  const isChecking = !hasToken && !hasRedirected.current
 
-  // 轮询检查 token（最多 5 次，500ms）
-  useEffect(() => {
-    if (hasToken) {
-      setIsChecking(false)
-      return
-    }
+  // React Query hooks
+  const { data: todayData, isLoading: isTodayLoading } = useTodayCheckins()
+  const { data: recoveryData } = useRecoveryOverview()
 
-    let attempts = 0
-    const checkToken = () => {
-      const currentToken = getAuthToken()
-      if (currentToken) {
-        setIsChecking(false)
-        return
-      }
-
-      attempts++
-      if (attempts < 5) {
-        setTimeout(checkToken, 100)
-      } else {
-        // 5 次后仍无 token，重定向到登录页
-        if (!hasRedirected.current) {
-          hasRedirected.current = true
-          navigate('/login', { replace: true })
-        }
-      }
-    }
-
-    checkToken()
-  }, [navigate])
+  const pendingPlans = todayData?.total ?? 0
+  const totalRecorded = recoveryData?.stats?.totalRecorded ?? 0
+  const avgDifference = recoveryData?.stats?.avgDifference ?? 0
 
   // 从 token 或 useAuth 获取用户信息（优先使用 token 解码，避免等待 getMe 请求）
   const userEmail = useMemo(() => {
@@ -91,30 +75,68 @@ export default function DashboardPage() {
     return ''
   }, [user, token])
 
-  // React Query hooks
-  const { data: todayData } = useTodayCheckins()
-  const { data: recoveryData } = useRecoveryOverview()
-
-  const pendingPlans = todayData?.total ?? 0
-  const totalRecorded = recoveryData?.stats?.totalRecorded ?? 0
-  const avgDifference = recoveryData?.stats?.avgDifference ?? 0
-
-  // 认证检查与重定向 - 使用 useEffect
+  // 无 token 时重定向到登录页（仅执行一次）
   useEffect(() => {
-    if (!hasToken && !hasRedirected.current && !isChecking) {
+    if (!hasToken && !hasRedirected.current) {
       hasRedirected.current = true
       navigate('/login', { replace: true })
     }
-  }, [hasToken, navigate, isChecking])
+  }, [hasToken, navigate])
 
-  // token 检查中显示 loading
+  // token 检查中或数据加载中显示骨架屏（移除闪烁：有 token 时直接显示内容，不等待 React Query）
   if (isChecking) {
     return (
-      <div className="min-h-screen flex items-center justify-center gradient-bg">
-        <div className="text-center">
-          <div className="animate-spin text-4xl mb-4">⏳</div>
-          <p className="text-muted-foreground">加载数据中...</p>
-        </div>
+      <div className="min-h-screen gradient-bg">
+        {/* Header */}
+        <header className="glass border-b sticky top-0 z-50">
+          <div className="container mx-auto px-4 py-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <svg className="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <circle cx="12" cy="12" r="10" className="text-green-500 opacity-30" />
+                  <path d="M22 12h-4l-3 9L9 3l-3 9H2" className="text-blue-500" />
+                </svg>
+                <h1 className="text-xl font-bold text-primary">{t('app.name')}</h1>
+              </div>
+            </div>
+          </div>
+        </header>
+        {/* 欢迎卡片骨架屏 */}
+        <main className="container mx-auto px-4 py-6">
+          <div className="mb-6">
+            <div className="rounded-2xl p-6 shadow-lg bg-white border-gray-200">
+              <Skeleton variant="text" className="h-6 w-3/4" />
+            </div>
+          </div>
+          {/* 统计卡片骨架屏 */}
+          <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 mb-6">
+            <Card className="bg-white border-gray-200">
+              <CardHeader>
+                <div className="flex items-center gap-2">
+                  <Skeleton variant="circle" className="h-8 w-8" />
+                  <Skeleton variant="text" className="h-4 w-24" />
+                </div>
+                <Skeleton variant="title" className="h-8 w-1/2 mt-3" />
+              </CardHeader>
+            </Card>
+          </div>
+          {/* 功能卡片骨架屏 */}
+          <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+            {[1, 2, 3, 4].map((i) => (
+              <Card key={i} className="bg-white border-gray-200">
+                <CardHeader>
+                  <div className="flex items-center gap-3">
+                    <Skeleton variant="circle" className="h-12 w-12" />
+                    <Skeleton variant="title" className="h-5 w-24" />
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <Skeleton variant="button" className="w-full" />
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </main>
       </div>
     )
   }
@@ -157,14 +179,14 @@ export default function DashboardPage() {
       {/* Main Content */}
       <main className="container mx-auto px-4 py-6">
         {/* 欢迎卡片 */}
-        <div className="mb-6 fade-in">
+        <div className="mb-6">
           <div className="rounded-2xl p-6 shadow-lg bg-white border-gray-200">
             <p className="text-lg text-gray-900">{t('dashboard.welcome')}, {user?.name || userEmail?.split('@')[0] || '用户'}! {t('dashboard.today')} {formatDateWithWeekday(new Date(), i18n.language)}</p>
           </div>
         </div>
 
         {/* 统计卡片 */}
-        <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 mb-6 slide-up">
+        <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 mb-6">
           <Card className="bg-white border-gray-200 border-l-4 border-l-orange-500 shadow-md">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
@@ -186,7 +208,7 @@ export default function DashboardPage() {
         </div>
 
         {/* 主要功能入口 */}
-        <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 mb-6 slide-up">
+        <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 mb-6">
           {/* 我的锻炼计划 */}
           <Card className="bg-white border-gray-200">
             <CardHeader>
