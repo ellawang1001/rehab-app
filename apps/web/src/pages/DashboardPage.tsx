@@ -1,3 +1,4 @@
+import { useEffect, useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/hooks/useAuth'
@@ -35,6 +36,13 @@ export default function DashboardPage() {
   const totalRecorded = recoveryData?.stats?.totalRecorded ?? 0
   const avgDifference = recoveryData?.stats?.avgDifference ?? 0
 
+  // 认证检查与重定向 - 使用 useEffect
+  useEffect(() => {
+    if (!authLoading && !isAuthenticated) {
+      navigate('/login', { replace: true })
+    }
+  }, [authLoading, isAuthenticated, navigate])
+
   // 认证加载中显示全局 loading
   if (authLoading) {
     return (
@@ -44,9 +52,8 @@ export default function DashboardPage() {
     )
   }
 
-  // 未登录跳转到登录页
+  // 未登录时显示 loading（等待 useEffect 重定向）
   if (!isAuthenticated) {
-    navigate('/login')
     return null
   }
 
