@@ -104,12 +104,12 @@ export default function LoginPage() {
                   e.currentTarget.setCustomValidity('')
                   if (!e.currentTarget.value) {
                     e.currentTarget.setCustomValidity(t('auth.emailAndPasswordRequired'))
+                  } else if (e.currentTarget.validity.typeMismatch) {
+                    e.currentTarget.setCustomValidity(t('auth.invalidEmailFormat'))
                   }
                 }}
                 onChange={(e) => {
-                  if (e.currentTarget.value) {
-                    e.currentTarget.setCustomValidity('')
-                  }
+                  e.currentTarget.setCustomValidity('')
                 }}
                 className="bg-white/80"
               />

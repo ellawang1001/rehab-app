@@ -242,7 +242,8 @@
     "registering": "注册中...",
     "emailAndPasswordRequired": "邮箱和密码是必填项",
     "passwordLength": "密码长度至少为 5 位",
-    "passwordsMismatch": "两次输入的密码不一致"
+    "passwordsMismatch": "两次输入的密码不一致",
+    "invalidEmailFormat": "请输入有效的邮箱地址"
   },
   "landing": {
     "welcome": "欢迎使用康复助手",
