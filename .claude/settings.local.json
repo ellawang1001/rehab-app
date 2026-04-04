@@ -182,7 +182,14 @@
       "Bash(grep -rn \"加载中\\\\|Loading\\\\|processing\" /d/claude/rehab-project/apps/web/src/pages/*.tsx)",
       "Bash(grep -rn \"加载中\\\\|processing\" /d/claude/rehab-project/apps/web/src/pages/*.tsx)",
       "Bash(grep:*)",
-      "Bash(sed:*)"
+      "Bash(sed:*)",
+      "Bash(Stop-Process:*)",
+      "Bash(dir /b D:\\\\claude\\\\rehab-project\\\\*.png)",
+      "Bash(unset http_proxy)",
+      "Bash(unset https_proxy)",
+      "Bash(git reset:*)",
+      "Bash(sort -k5 -rn)",
+      "Bash(cat dist/assets/LoginPage-*.js)"
     ]
   }
 }

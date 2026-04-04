@@ -23,12 +23,12 @@ export default function RegisterPage() {
     const name = formData.get('name') as string
 
     // 验证
-    if (!email || !password) {
+    if (!email || !password || !name) {
       setError(t('auth.emailAndPasswordRequired'))
       return
     }
 
-    if (password.length < 8) {
+    if (password.length < 5) {
       setError(t('auth.passwordLength'))
       return
     }
@@ -85,7 +85,7 @@ export default function RegisterPage() {
             )}
             <div className="space-y-2">
               <label htmlFor="name" className="text-sm font-medium text-gray-700">
-                {t('common.nickname')} ({t('common.optional')})
+                {t('common.nickname')}
               </label>
               <Input
                 id="name"
@@ -93,6 +93,16 @@ export default function RegisterPage() {
                 type="text"
                 placeholder={t('common.nickname')}
                 disabled={loading}
+                required
+                onInvalid={(e) => {
+                  e.currentTarget.setCustomValidity('')
+                  if (!e.currentTarget.value) {
+                    e.currentTarget.setCustomValidity(t('auth.emailAndPasswordRequired'))
+                  }
+                }}
+                onChange={(e) => {
+                  e.currentTarget.setCustomValidity('')
+                }}
                 className="bg-white/80"
               />
             </div>
@@ -111,7 +121,7 @@ export default function RegisterPage() {
                   e.currentTarget.setCustomValidity('')
                   if (!e.currentTarget.value) {
                     e.currentTarget.setCustomValidity(t('auth.emailAndPasswordRequired'))
-                  } else if (e.currentTarget.validity.typeMismatch) {
+                  } else {
                     e.currentTarget.setCustomValidity(t('auth.invalidEmailFormat'))
                   }
                 }}

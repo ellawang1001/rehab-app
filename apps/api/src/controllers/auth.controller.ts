@@ -24,8 +24,8 @@ export async function register(req: Request, res: Response): Promise<void> {
     }
 
     // 验证密码强度
-    if (password.length < 8) {
-      res.status(400).json({ error: '密码长度至少为 8 位' })
+    if (password.length < 5) {
+      res.status(400).json({ error: '密码长度至少为 5 位' })
       return
     }
 

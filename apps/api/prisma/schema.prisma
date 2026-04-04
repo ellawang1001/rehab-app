@@ -1,5 +1,5 @@
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
   previewFeatures = ["driverAdapters"]
 }
 
@@ -20,17 +20,17 @@ model User {
   updatedAt               DateTime                    @updatedAt
   lastLoginAt             DateTime?
   bodyMeasurements        BodyMeasurement[]
+  dailyCheckins           DailyCheckin[]
   createdExercises        Exercise[]
   createdFitnessTemplates FitnessTemplate[]
   notifications           Notification[]
   createdRehabTemplates   RehabTemplate[]
   surgeries               Surgery[]
   checkins                UserCheckin[]
-  dailyCheckins           DailyCheckin[]
   fitnessPlans            UserFitnessPlan[]
   notificationPreferences UserNotificationPreference?
+  recoveryLevels          UserRecoveryLevel[]         @relation("UserRecoveryLevels")
   rehabPlans              UserRehabPlan[]
-  recoveryLevels          UserRecoveryLevel[] @relation("UserRecoveryLevels")
 
   @@index([email])
 }
@@ -98,15 +98,15 @@ model RehabTemplate {
 model RehabTemplateDescription {
   id         String        @id @default(cuid())
   templateId String
-  titleZh    String        @default("")
-  titleEn    String        @default("")
-  contentZh  String?
-  contentEn  String?
   imageUrl   String?
   videoUrl   String?
   sortOrder  Int           @default(0)
   createdAt  DateTime      @default(now())
   updatedAt  DateTime      @updatedAt
+  contentEn  String?
+  contentZh  String?
+  titleEn    String        @default("")
+  titleZh    String        @default("")
   template   RehabTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
 
   @@index([templateId])
@@ -186,33 +186,33 @@ model Surgery {
 }
 
 model UserRehabPlan {
-  id              String             @id @default(cuid())
+  id              String              @id @default(cuid())
   userId          String
   surgeryId       String?
-  surgeryDate     DateTime?          // 手术日期（不依赖 Surgery 记录）
   templateId      String
-  status          PlanStatus         @default(ACTIVE)
-  isCustomized    Boolean            @default(false)
+  status          PlanStatus          @default(ACTIVE)
+  isCustomized    Boolean             @default(false)
   startDate       DateTime
-  currentWeek     Int                @default(1)
+  currentWeek     Int                 @default(1)
   expectedEndDate DateTime
   completedAt     DateTime?
-  createdAt       DateTime           @default(now())
-  updatedAt       DateTime           @updatedAt
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  surgeryDate     DateTime?
   dailyCheckins   DailyCheckin[]
   checkins        UserCheckin[]
   planExercises   UserPlanExercise[]
   recoveryLevels  UserRecoveryLevel[] @relation("PlanRecoveryLevels")
-  surgery         Surgery?           @relation(fields: [surgeryId], references: [id])
-  template        RehabTemplate      @relation(fields: [templateId], references: [id])
-  user            User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  surgery         Surgery?            @relation(fields: [surgeryId], references: [id])
+  template        RehabTemplate       @relation(fields: [templateId], references: [id])
+  user            User                @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([status])
   @@index([startDate])
   @@index([surgeryDate])
-  @@index([userId, status, templateId]) // 复合索引：优化按状态过滤计划查询
-  @@index([userId, completedAt]) // 复合索引：优化已完成计划查询
+  @@index([userId, status, templateId])
+  @@index([userId, completedAt])
 }
 
 model UserFitnessPlan {
@@ -236,11 +236,11 @@ model UserFitnessPlan {
   @@index([userId])
   @@index([status])
   @@index([startDate])
-  @@index([userId, status]) // 复合索引：优化按状态过滤健身计划查询
+  @@index([userId, status])
 }
 
 model UserPlanExercise {
-  id              String          @id @default(cuid())
+  id              String           @id @default(cuid())
   userPlanId      String?
   planType        PlanType
   exerciseId      String
@@ -251,25 +251,25 @@ model UserPlanExercise {
   reps            String?
   frequency       String?
   notes           String?
-  sortOrder       Int             @default(0)
-  isActive        Boolean         @default(true)
-  startWeek       Int             @default(1)
-  endWeek         Int             @default(1)
+  sortOrder       Int              @default(0)
+  isActive        Boolean          @default(true)
+  startWeek       Int              @default(1)
+  endWeek         Int              @default(1)
   weeklyFrequency Int?
-  scheduledDays   Json?           // 存储一周中需要执行的日期 [0,1,2,3,4,5,6] 表示周一到周日
-  createdAt       DateTime        @default(now())
-  exercise        Exercise        @relation(fields: [exerciseId], references: [id])
+  scheduledDays   Json?
+  createdAt       DateTime         @default(now())
   rehabPlanId     String?
   fitnessPlanId   String?
-  rehabPlan       UserRehabPlan?  @relation(fields: [rehabPlanId], references: [id], onDelete: Cascade, map: "plan_exercise_rehab_plan_fkey")
+  exercise        Exercise         @relation(fields: [exerciseId], references: [id])
   fitnessPlan     UserFitnessPlan? @relation(fields: [fitnessPlanId], references: [id], onDelete: Cascade, map: "plan_exercise_fitness_plan_fkey")
+  rehabPlan       UserRehabPlan?   @relation(fields: [rehabPlanId], references: [id], onDelete: Cascade, map: "plan_exercise_rehab_plan_fkey")
 
   @@index([userPlanId])
   @@index([planType])
 }
 
 model UserCheckin {
-  id            String          @id @default(cuid())
+  id            String           @id @default(cuid())
   userId        String
   planType      PlanType
   rehabPlanId   String?
@@ -277,16 +277,16 @@ model UserCheckin {
   exerciseId    String
   scheduledDate DateTime
   checkinDate   DateTime?
-  status        CheckinStatus   @default(MISSED)
+  status        CheckinStatus    @default(MISSED)
   notes         String?
   rating        Int?
   painLevel     Int?
   mediaUrls     Json?
-  createdAt     DateTime        @default(now())
-  exercise      Exercise        @relation(fields: [exerciseId], references: [id])
-  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  rehabPlan     UserRehabPlan?  @relation(fields: [rehabPlanId], references: [id], onDelete: Cascade, map: "checkin_rehab_plan_fkey")
+  createdAt     DateTime         @default(now())
+  exercise      Exercise         @relation(fields: [exerciseId], references: [id])
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   fitnessPlan   UserFitnessPlan? @relation(fields: [fitnessPlanId], references: [id], onDelete: Cascade, map: "checkin_fitness_plan_fkey")
+  rehabPlan     UserRehabPlan?   @relation(fields: [rehabPlanId], references: [id], onDelete: Cascade, map: "checkin_rehab_plan_fkey")
 
   @@index([userId])
   @@index([rehabPlanId])
@@ -295,23 +295,22 @@ model UserCheckin {
   @@index([status])
 }
 
-// 按天打卡记录（每个计划每天只需要打卡一次）
 model DailyCheckin {
-  id            String          @id @default(cuid())
+  id            String           @id @default(cuid())
   userId        String
   planType      PlanType
   rehabPlanId   String?
   fitnessPlanId String?
   scheduledDate DateTime
   checkinDate   DateTime?
-  status        CheckinStatus   @default(COMPLETED)
+  status        CheckinStatus    @default(COMPLETED)
   notes         String?
-  rating        Int?            // 训练感受评分 1-5
-  painLevel     Int?            // 疼痛等级 0-10
-  createdAt     DateTime        @default(now())
-  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  rehabPlan     UserRehabPlan?  @relation(fields: [rehabPlanId], references: [id], onDelete: Cascade)
+  rating        Int?
+  painLevel     Int?
+  createdAt     DateTime         @default(now())
   fitnessPlan   UserFitnessPlan? @relation(fields: [fitnessPlanId], references: [id], onDelete: Cascade)
+  rehabPlan     UserRehabPlan?   @relation(fields: [rehabPlanId], references: [id], onDelete: Cascade)
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, rehabPlanId, scheduledDate])
   @@unique([userId, fitnessPlanId, scheduledDate])
@@ -320,8 +319,8 @@ model DailyCheckin {
   @@index([fitnessPlanId])
   @@index([scheduledDate])
   @@index([status])
-  @@index([userId, scheduledDate, status]) // 复合索引：优化 getCheckinStats 查询
-  @@index([userId, status, scheduledDate]) // 复合索引：优化连续打卡计算
+  @@index([userId, scheduledDate, status])
+  @@index([userId, status, scheduledDate])
 }
 
 model Notification {
@@ -378,18 +377,16 @@ model BodyMeasurement {
   @@index([recordDate])
 }
 
-// 用户恢复程度记录（针对已完成康复计划的恢复评估）
 model UserRecoveryLevel {
   id              String        @id @default(cuid())
   userId          String
-  userRehabPlanId String        // 关联用户康复计划
-  recoveryLevel   Float         // 用户恢复程度
-  notes           String?       // 备注
+  userRehabPlanId String
+  recoveryLevel   Float
+  notes           String?
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
-
-  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade, name: "UserRecoveryLevels")
-  userRehabPlan   UserRehabPlan @relation(fields: [userRehabPlanId], references: [id], onDelete: Cascade, name: "PlanRecoveryLevels")
+  user            User          @relation("UserRecoveryLevels", fields: [userId], references: [id], onDelete: Cascade)
+  userRehabPlan   UserRehabPlan @relation("PlanRecoveryLevels", fields: [userRehabPlanId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([userRehabPlanId])

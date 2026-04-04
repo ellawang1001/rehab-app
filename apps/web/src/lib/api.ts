@@ -32,6 +32,7 @@ async function handleResponse<T>(response: Response): Promise<T> {
       '邮箱和密码是必填项': 'Email and password are required',
       '邮箱格式不正确': 'Invalid email format',
       '密码长度至少为 8 位': 'Password must be at least 8 characters',
+      '密码长度至少为 5 位': 'Password must be at least 5 characters',
       '该邮箱已被注册': 'This email is already registered',
       '邮箱或密码错误': 'Invalid email or password',
       '未授权': 'Unauthorized',
