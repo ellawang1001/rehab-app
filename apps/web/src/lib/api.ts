@@ -3,6 +3,9 @@ const API_BASE_URL = import.meta.env.DEV
   ? '' // 开发环境使用相对路径，通过 Vite 代理转发
   : import.meta.env.VITE_API_URL || 'https://rehab-app-production.up.railway.app'
 
+// 请求超时时间（毫秒）
+const REQUEST_TIMEOUT = 10000 // 10 秒
+
 // 通用请求选项
 function getOptions(includeAuth = false): RequestInit {
   const options: RequestInit = {
@@ -19,6 +22,65 @@ function getOptions(includeAuth = false): RequestInit {
   }
 
   return options
+}
+
+// 带超时的 fetch 封装
+async function fetchWithTimeout(
+  url: string,
+  options: RequestInit = {},
+  timeoutMs: number = REQUEST_TIMEOUT
+): Promise<Response> {
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs)
+
+  try {
+    const response = await fetch(url, {
+      ...options,
+      signal: controller.signal,
+    })
+    return response
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new Error('请求超时，请检查网络连接')
+    }
+    throw error
+  } finally {
+    clearTimeout(timeoutId)
+  }
+}
+
+// 带重试的 fetch 封装（弱网环境）
+async function fetchWithRetry(
+  url: string,
+  options: RequestInit = {},
+  timeoutMs: number = REQUEST_TIMEOUT,
+  maxRetries: number = 2
+): Promise<Response> {
+  let lastError: Error | null = null
+
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      // 首次尝试不延迟，重试时指数退避
+      if (attempt > 0) {
+        const delay = Math.pow(2, attempt - 1) * 500 // 500ms, 1000ms
+        await new Promise(resolve => setTimeout(resolve, delay))
+      }
+
+      const response = await fetchWithTimeout(url, options, timeoutMs)
+      return response
+    } catch (error) {
+      lastError = error instanceof Error ? error : new Error('请求失败')
+
+      // 如果是 AbortError（超时），继续重试
+      // 如果是网络错误，继续重试
+      // 如果是 4xx/5xx 错误，不重试
+      if (lastError.name === 'AbortError' || lastError.message.includes('网络') || attempt === maxRetries) {
+        continue
+      }
+    }
+  }
+
+  throw lastError
 }
 
 // 通用错误处理
@@ -97,7 +159,7 @@ export interface AuthResponse {
  * 用户注册
  */
 export async function register(data: RegisterData): Promise<AuthResponse> {
-  const response = await fetch(`${API_BASE_URL}/api/auth/register`, {
+  const response = await fetchWithRetry(`${API_BASE_URL}/api/auth/register`, {
     method: 'POST',
     ...getOptions(),
     body: JSON.stringify(data),
@@ -109,7 +171,7 @@ export async function register(data: RegisterData): Promise<AuthResponse> {
  * 用户登录
  */
 export async function login(data: LoginData): Promise<AuthResponse> {
-  const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
+  const response = await fetchWithRetry(`${API_BASE_URL}/api/auth/login`, {
     method: 'POST',
     ...getOptions(),
     body: JSON.stringify(data),

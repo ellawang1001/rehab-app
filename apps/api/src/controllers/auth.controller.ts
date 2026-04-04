@@ -1,6 +1,6 @@
 import { Request, Response } from 'express'
 import { prisma } from '../lib/prisma.js'
-import { hashPassword, verifyPassword, generateToken } from '../utils/token.js'
+import { hashPassword, verifyPassword, generateToken, needsHashUpgrade, rehashPassword } from '../utils/token.js'
 
 /**
  * 用户注册
@@ -111,6 +111,21 @@ export async function login(req: Request, res: Response): Promise<void> {
     if (!isValidPassword) {
       res.status(401).json({ error: '邮箱或密码错误' })
       return
+    }
+
+    // 密码哈希升级检查（从 12 轮降至 8 轮）
+    // 异步升级，不阻塞登录响应
+    if (needsHashUpgrade(user.passwordHash)) {
+      rehashPassword(password).then(newHash => {
+        prisma.user.update({
+          where: { id: user.id },
+          data: { passwordHash: newHash }
+        }).catch(err => {
+          console.error('密码哈希升级失败:', err)
+        })
+      }).catch(err => {
+        console.error('密码重新哈希失败:', err)
+      })
     }
 
     // 更新最后登录时间

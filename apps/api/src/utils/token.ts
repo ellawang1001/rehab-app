@@ -48,9 +48,10 @@ export function verifyToken(token: string): TokenPayload | null {
 
 /**
  * 哈希密码
+ * rounds = 8 (平衡安全性和性能，12 轮在移动端太慢)
  */
 export async function hashPassword(password: string): Promise<string> {
-  return bcrypt.hash(password, 12)
+  return bcrypt.hash(password, 8)
 }
 
 /**
@@ -58,6 +59,24 @@ export async function hashPassword(password: string): Promise<string> {
  */
 export async function verifyPassword(password: string, hashedPassword: string): Promise<boolean> {
   return bcrypt.compare(password, hashedPassword)
+}
+
+/**
+ * 检查密码哈希是否需要升级（从 12 轮降至 8 轮）
+ * bcrypt hash 格式：$2a$[cost]$[salt][hash]
+ */
+export function needsHashUpgrade(hashedPassword: string): boolean {
+  const match = hashedPassword.match(/^\$2[aby]\$(\d+)\$/)
+  if (!match) return false
+  const rounds = parseInt(match[1], 10)
+  return rounds > 8 // 大于 8 轮都需要升级
+}
+
+/**
+ * 重新哈希密码（用于登录后升级）
+ */
+export async function rehashPassword(password: string): Promise<string> {
+  return hashPassword(password)
 }
 
 /**
