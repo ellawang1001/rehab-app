@@ -1,4 +1,4 @@
-import { useState, FormEvent } from 'react'
+import { useState, FormEvent, useMemo, useCallback } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { register as registerApi } from '../lib/api'
@@ -6,21 +6,58 @@ import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '../components/ui/Card'
 
+// 常量定义 - 移到组件外部，避免每次渲染重新创建
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+const VALIDATION_MESSAGES = {
+  emailRequired: { en: 'Email is required', zh: '邮箱是必填项' },
+  invalidEmail: { en: 'Please enter a valid email address', zh: '请输入有效的邮箱地址' },
+  passwordRequired: { en: 'Password is required', zh: '密码是必填项' },
+  nameRequired: { en: 'Name is required', zh: '姓名是必填项' },
+  confirmPasswordRequired: { en: 'Please confirm your password', zh: '请确认密码' }
+} as const
+
 export default function RegisterPage() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  // 受控组件表单状态
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    password: '',
+    confirmPassword: ''
+  })
+
+  // 使用 useMemo 缓存验证消息函数
+  const getValidationMessage = useMemo(() => {
+    return (key: keyof typeof VALIDATION_MESSAGES) => {
+      const lang = i18n.language.startsWith('en') ? 'en' : 'zh'
+      return VALIDATION_MESSAGES[key]?.[lang] || VALIDATION_MESSAGES[key]?.zh || ''
+    }
+  }, [i18n.language])
+
+  // 使用 useCallback 缓存邮箱验证函数
+  const validateEmail = useCallback((email: string): boolean => {
+    return EMAIL_REGEX.test(email)
+  }, [])
+
+  // 处理输入变化
+  const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target
+    setFormData(prev => ({ ...prev, [name]: value }))
+    // 清除错误状态
+    if (error) setError(null)
+  }, [error])
+
+  // 处理表单提交
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setError(null)
 
-    const formData = new FormData(e.currentTarget)
-    const email = formData.get('email') as string
-    const password = formData.get('password') as string
-    const confirmPassword = formData.get('confirmPassword') as string
-    const name = formData.get('name') as string
+    const { name, email, password, confirmPassword } = formData
 
     // 验证必填字段
     if (!name) {
@@ -74,42 +111,6 @@ export default function RegisterPage() {
 
   const displayError = error
 
-  // 邮箱格式验证正则
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-  // 获取验证消息 - 根据当前语言返回
-  const getValidationMessage = (key: string) => {
-    const lang = i18n.language.startsWith('en') ? 'en' : 'zh'
-    const messages: Record<string, Record<string, string>> = {
-      emailRequired: {
-        en: 'Email is required',
-        zh: '邮箱是必填项'
-      },
-      invalidEmail: {
-        en: 'Please enter a valid email address',
-        zh: '请输入有效的邮箱地址'
-      },
-      passwordRequired: {
-        en: 'Password is required',
-        zh: '密码是必填项'
-      },
-      nameRequired: {
-        en: 'Name is required',
-        zh: '姓名是必填项'
-      },
-      confirmPasswordRequired: {
-        en: 'Please confirm your password',
-        zh: '请确认密码'
-      }
-    }
-    return messages[key]?.[lang] || messages[key]?.zh || ''
-  }
-
-  // 验证邮箱格式
-  const validateEmail = (email: string): boolean => {
-    return emailRegex.test(email)
-  }
-
   return (
     <div className="min-h-screen flex items-center justify-center gradient-bg px-4 py-12">
       <Card className="w-full max-w-md bg-white/90 backdrop-blur shadow-xl slide-up">
@@ -149,6 +150,8 @@ export default function RegisterPage() {
                 name="name"
                 type="text"
                 placeholder={t('common.nickname')}
+                value={formData.name}
+                onChange={handleChange}
                 disabled={loading}
                 className="bg-white/80"
               />
@@ -162,6 +165,8 @@ export default function RegisterPage() {
                 name="email"
                 type="text"
                 placeholder="your@email.com"
+                value={formData.email}
+                onChange={handleChange}
                 disabled={loading}
                 className="bg-white/80"
               />
@@ -175,6 +180,8 @@ export default function RegisterPage() {
                 name="password"
                 type="password"
                 placeholder={t('auth.passwordPlaceholder')}
+                value={formData.password}
+                onChange={handleChange}
                 disabled={loading}
                 className="bg-white/80"
               />
@@ -188,6 +195,8 @@ export default function RegisterPage() {
                 name="confirmPassword"
                 type="password"
                 placeholder={t('auth.confirmPasswordPlaceholder')}
+                value={formData.confirmPassword}
+                onChange={handleChange}
                 disabled={loading}
                 className="bg-white/80"
               />
