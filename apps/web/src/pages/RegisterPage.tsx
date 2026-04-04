@@ -137,7 +137,7 @@ export default function RegisterPage() {
         <form onSubmit={handleSubmit}>
           <CardContent className="space-y-4">
             {displayError && (
-              <div className="p-3 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg animate-pulse">
+              <div className="p-3 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg animate-in fade-in slide-in-from-top-2 duration-200">
                 {displayError}
               </div>
             )}
@@ -205,7 +205,7 @@ export default function RegisterPage() {
           <CardFooter className="flex flex-col space-y-4 pt-4">
             <Button
               type="submit"
-              className="w-full bg-gradient-to-r from-purple-500 to-indigo-500 hover:from-purple-600 hover:to-indigo-700 text-white shadow-lg hover:shadow-xl transition-all"
+              className="w-full bg-gradient-to-r from-purple-500 to-indigo-500 hover:from-purple-600 hover:to-indigo-700 text-white shadow-lg transition-all duration-150"
               disabled={loading}
             >
               {loading ? (
