@@ -53,6 +53,26 @@ export default function RegisterPage() {
 
   const displayError = error
 
+  // 获取验证消息 - 根据当前语言返回
+  const getValidationMessage = (key: string) => {
+    const lang = i18n.language
+    const messages: Record<string, Record<string, string>> = {
+      emailAndPasswordRequired: {
+        en: 'Email and name are required',
+        zh: '邮箱和姓名是必填项'
+      },
+      invalidEmailFormat: {
+        en: 'Please enter a valid email address',
+        zh: '请输入有效的邮箱地址'
+      },
+      nameRequired: {
+        en: 'Name is required',
+        zh: '姓名是必填项'
+      }
+    }
+    return messages[key]?.[lang] || messages[key]?.zh || ''
+  }
+
   return (
     <div className="min-h-screen flex items-center justify-center gradient-bg px-4 py-12">
       <Card className="w-full max-w-md bg-white/90 backdrop-blur shadow-xl slide-up">
@@ -95,10 +115,7 @@ export default function RegisterPage() {
                 disabled={loading}
                 required
                 onInvalid={(e) => {
-                  e.currentTarget.setCustomValidity('')
-                  if (!e.currentTarget.value) {
-                    e.currentTarget.setCustomValidity(t('auth.emailAndPasswordRequired'))
-                  }
+                  e.currentTarget.setCustomValidity(getValidationMessage('nameRequired'))
                 }}
                 onChange={(e) => {
                   e.currentTarget.setCustomValidity('')
@@ -119,9 +136,9 @@ export default function RegisterPage() {
                 required
                 onInvalid={(e) => {
                   if (!e.currentTarget.value) {
-                    e.currentTarget.setCustomValidity(t('auth.emailAndPasswordRequired'))
+                    e.currentTarget.setCustomValidity(getValidationMessage('emailAndPasswordRequired'))
                   } else {
-                    e.currentTarget.setCustomValidity(t('auth.invalidEmailFormat'))
+                    e.currentTarget.setCustomValidity(getValidationMessage('invalidEmailFormat'))
                   }
                 }}
                 onChange={(e) => {
@@ -142,15 +159,10 @@ export default function RegisterPage() {
                 disabled={loading}
                 required
                 onInvalid={(e) => {
-                  e.currentTarget.setCustomValidity('')
-                  if (!e.currentTarget.value) {
-                    e.currentTarget.setCustomValidity(t('auth.emailAndPasswordRequired'))
-                  }
+                  e.currentTarget.setCustomValidity(getValidationMessage('emailAndPasswordRequired'))
                 }}
                 onChange={(e) => {
-                  if (e.currentTarget.value) {
-                    e.currentTarget.setCustomValidity('')
-                  }
+                  e.currentTarget.setCustomValidity('')
                 }}
                 className="bg-white/80"
               />
@@ -167,15 +179,10 @@ export default function RegisterPage() {
                 disabled={loading}
                 required
                 onInvalid={(e) => {
-                  e.currentTarget.setCustomValidity('')
-                  if (!e.currentTarget.value) {
-                    e.currentTarget.setCustomValidity(t('auth.emailAndPasswordRequired'))
-                  }
+                  e.currentTarget.setCustomValidity(getValidationMessage('emailAndPasswordRequired'))
                 }}
                 onChange={(e) => {
-                  if (e.currentTarget.value) {
-                    e.currentTarget.setCustomValidity('')
-                  }
+                  e.currentTarget.setCustomValidity('')
                 }}
                 className="bg-white/80"
               />
