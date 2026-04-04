@@ -1,7 +1,7 @@
 import { useState, FormEvent } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { useAuth } from '../hooks/useAuth'
+import { register as registerApi } from '../lib/api'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '../components/ui/Card'
@@ -9,7 +9,6 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 export default function RegisterPage() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
-  const { register, error: authError } = useAuth()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -43,16 +42,16 @@ export default function RegisterPage() {
     try {
       // 根据当前 i18n 语言设置用户偏好
       const languagePreference = i18n.language === 'en' ? 'EN' : 'ZH'
-      await register({ email, password, name: name || undefined, language: languagePreference })
+      await registerApi({ email, password, name: name || undefined, language: languagePreference })
       navigate('/')
     } catch (err) {
-      // Error is handled by auth hook
+      setError(err instanceof Error ? err.message : '注册失败')
     } finally {
       setLoading(false)
     }
   }
 
-  const displayError = error || authError
+  const displayError = error
 
   return (
     <div className="min-h-screen flex items-center justify-center gradient-bg px-4 py-12">

@@ -1,8 +1,7 @@
 import { useState, FormEvent, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { useAuth } from '../hooks/useAuth'
-import { getMe } from '../lib/api'
+import { login as loginApi, getAuthToken } from '../lib/api'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '../components/ui/Card'
@@ -10,17 +9,22 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 export default function LoginPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { login, error: authError, isAuthenticated } = useAuth()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  // 如果已登录，直接跳转到仪表板
+  // 同步检查 token，避免 useAuth 异步初始化延迟
+  const token = getAuthToken()
   useEffect(() => {
-    if (isAuthenticated) {
-      navigate('/dashboard')
+    if (token) {
+      navigate('/dashboard', { replace: true })
       return
     }
-  }, [isAuthenticated, navigate])
+  }, [token, navigate])
+
+  // 如果已有 token，不渲染内容
+  if (token) {
+    return null
+  }
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -37,27 +41,26 @@ export default function LoginPage() {
 
     setLoading(true)
     try {
-      await login({ email, password })
-      // 检查是否是管理员，如果是则跳转到管理后台首页
-      try {
-        const { user } = await getMe()
-        if (user.role === 'ADMIN') {
-          navigate('/admin/dashboard')
-          return
-        }
-      } catch (err) {
-        // 忽略错误，默认跳转到用户仪表板
+      // loginApi 直接返回 user 和 token，包含 role 信息
+      const { user, token } = await loginApi({ email, password })
+
+      // 设置 token
+      localStorage.setItem('auth_token', token)
+
+      // 根据用户角色重定向
+      if (user.role === 'ADMIN') {
+        navigate('/admin/dashboard', { replace: true })
+      } else {
+        navigate('/dashboard', { replace: true })
       }
-      // 普通用户跳转到仪表板
-      navigate('/dashboard')
     } catch (err) {
-      // Error is handled by auth hook
+      setError(err instanceof Error ? err.message : '登录失败')
     } finally {
       setLoading(false)
     }
   }
 
-  const displayError = error || authError
+  const displayError = error
 
   return (
     <div className="min-h-screen flex items-center justify-center gradient-bg px-4 py-12">
