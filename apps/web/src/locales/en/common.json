@@ -45,7 +45,8 @@
     "optional": "optional",
     "registering": "Registering...",
     "saveFailed": "Failed to save",
-    "operationFailed": "Operation failed"
+    "operationFailed": "Operation failed",
+    "settings": "Settings"
   },
   "dashboard": {
     "welcome": "Hello",

@@ -186,7 +186,7 @@ export default function DashboardPage() {
         </div>
 
         {/* 主要功能入口 */}
-        <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 mb-6 slide-up">
+        <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 mb-6 slide-up">
           {/* 我的锻炼计划 */}
           <Card className="bg-white border-gray-200">
             <CardHeader>
@@ -238,25 +238,27 @@ export default function DashboardPage() {
               </div>
             </CardHeader>
             <CardContent>
-              <p className="text-sm text-muted-foreground mb-4">
-                {totalRecorded > 0 ? (
-                  <>
-                    {t('recovery.totalRecorded', { count: totalRecorded })}
-                    {avgDifference !== 0 && (
-                      <>
-                        <br />
-                        {t('recovery.avgDifference')} <span className={`font-medium ${avgDifference > 0 ? 'text-green-500' : 'text-red-500'}`}>
-                          {avgDifference > 0 ? '+' : ''}{avgDifference}
-                        </span>
-                      </>
-                    )}
-                  </>
-                ) : (
-                  t('recovery.noPlansDesc')
-                )}
-              </p>
               <Link to="/recovery-effect">
                 <Button className="w-full bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 text-white shadow-md hover:shadow-lg">{t('dashboard.analyze')}</Button>
+              </Link>
+            </CardContent>
+          </Card>
+
+          {/* 通知设置 */}
+          <Card className="bg-white border-gray-200">
+            <CardHeader>
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-pink-400 to-pink-500 flex items-center justify-center text-2xl shadow-md">
+                  🔔
+                </div>
+                <div>
+                  <CardTitle className="text-lg text-gray-900">{t('profile.notificationSettings')}</CardTitle>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <Link to="/notifications">
+                <Button className="w-full bg-gradient-to-r from-pink-500 to-pink-600 hover:from-pink-600 hover:to-pink-700 text-white shadow-md hover:shadow-lg">{t('common.settings')}</Button>
               </Link>
             </CardContent>
           </Card>

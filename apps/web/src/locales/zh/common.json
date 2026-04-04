@@ -45,7 +45,8 @@
     "optional": "可选",
     "registering": "注册中...",
     "saveFailed": "保存失败",
-    "operationFailed": "操作失败"
+    "operationFailed": "操作失败",
+    "settings": "设置"
   },
   "dashboard": {
     "welcome": "你好",
