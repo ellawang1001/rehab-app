@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/hooks/useAuth'
@@ -41,7 +41,8 @@ export default function DashboardPage() {
     if (!authLoading && !isAuthenticated) {
       navigate('/login', { replace: true })
     }
-  }, [authLoading, isAuthenticated, navigate])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authLoading, isAuthenticated])
 
   // 认证加载中显示全局 loading
   if (authLoading) {
