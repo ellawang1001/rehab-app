@@ -47,6 +47,16 @@ export default function LoginPage() {
       // 设置 token
       localStorage.setItem('auth_token', token)
 
+      // 确保 localStorage 写入完成（移动端兼容）
+      // 移动浏览器 localStorage 写入可能有延迟
+      await new Promise(resolve => setTimeout(resolve, 50))
+
+      // 验证 token 已成功写入
+      const verifyToken = localStorage.getItem('auth_token')
+      if (verifyToken !== token) {
+        throw new Error('Token 写入失败，请重试')
+      }
+
       // 根据用户角色重定向
       if (user.role === 'ADMIN') {
         navigate('/admin/dashboard', { replace: true })

@@ -100,8 +100,27 @@ export default function RegisterPage() {
     try {
       // 根据当前 i18n 语言设置用户偏好
       const languagePreference = i18n.language === 'en' ? 'EN' : 'ZH'
-      await registerApi({ email, password, name: name || undefined, language: languagePreference })
-      navigate('/')
+      const { user, token } = await registerApi({ email, password, name: name || undefined, language: languagePreference })
+
+      // 设置 token
+      localStorage.setItem('auth_token', token)
+
+      // 确保 localStorage 写入完成（移动端兼容）
+      // 移动浏览器 localStorage 写入可能有延迟
+      await new Promise(resolve => setTimeout(resolve, 50))
+
+      // 验证 token 已成功写入
+      const verifyToken = localStorage.getItem('auth_token')
+      if (verifyToken !== token) {
+        throw new Error('Token 写入失败，请重试')
+      }
+
+      // 直接跳转到 dashboard，避免经过 LandingPage 的额外重定向
+      if (user.role === 'ADMIN') {
+        navigate('/admin/dashboard', { replace: true })
+      } else {
+        navigate('/dashboard', { replace: true })
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : '注册失败')
     } finally {

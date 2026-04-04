@@ -1,7 +1,8 @@
-import { useEffect } from 'react'
+import { useEffect, useRef, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/hooks/useAuth'
+import { getAuthToken } from '@/lib/api'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { useTodayCheckins } from '@/hooks/useCheckins'
@@ -23,10 +24,72 @@ function formatDateWithWeekday(date: Date, lang: string): string {
   }
 }
 
+// 从 token 中解码用户信息（不验证签名，仅用于显示）
+function decodeTokenInfo(token: string): { email?: string; userId?: string } | null {
+  try {
+    const payload = token.split('.')[1]
+    if (!payload) return null
+    const decoded = JSON.parse(atob(payload))
+    return { email: decoded.email, userId: decoded.userId }
+  } catch {
+    return null
+  }
+}
+
 export default function DashboardPage() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
-  const { user, isAuthenticated, loading: authLoading } = useAuth()
+  const { user } = useAuth()
+
+  // 防止重复重定向
+  const hasRedirected = useRef(false)
+
+  // 同步检查 token，避免 useAuth 异步初始化延迟
+  const token = getAuthToken()
+  const hasToken = token !== null
+
+  // 移动端兼容：token 可能延迟写入，显示 loading 而不是 null
+  const [isChecking, setIsChecking] = useState(!hasToken)
+
+  // 轮询检查 token（最多 5 次，500ms）
+  useEffect(() => {
+    if (hasToken) {
+      setIsChecking(false)
+      return
+    }
+
+    let attempts = 0
+    const checkToken = () => {
+      const currentToken = getAuthToken()
+      if (currentToken) {
+        setIsChecking(false)
+        return
+      }
+
+      attempts++
+      if (attempts < 5) {
+        setTimeout(checkToken, 100)
+      } else {
+        // 5 次后仍无 token，重定向到登录页
+        if (!hasRedirected.current) {
+          hasRedirected.current = true
+          navigate('/login', { replace: true })
+        }
+      }
+    }
+
+    checkToken()
+  }, [navigate])
+
+  // 从 token 或 useAuth 获取用户信息（优先使用 token 解码，避免等待 getMe 请求）
+  const userEmail = useMemo(() => {
+    if (user?.email) return user.email
+    if (token) {
+      const tokenInfo = decodeTokenInfo(token)
+      if (tokenInfo?.email) return tokenInfo.email
+    }
+    return ''
+  }, [user, token])
 
   // React Query hooks
   const { data: todayData } = useTodayCheckins()
@@ -38,23 +101,26 @@ export default function DashboardPage() {
 
   // 认证检查与重定向 - 使用 useEffect
   useEffect(() => {
-    if (!authLoading && !isAuthenticated) {
+    if (!hasToken && !hasRedirected.current && !isChecking) {
+      hasRedirected.current = true
       navigate('/login', { replace: true })
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authLoading, isAuthenticated])
+  }, [hasToken, navigate, isChecking])
 
-  // 认证加载中显示全局 loading
-  if (authLoading) {
+  // token 检查中显示 loading
+  if (isChecking) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="text-lg text-muted-foreground">验证用户...</div>
+      <div className="min-h-screen flex items-center justify-center gradient-bg">
+        <div className="text-center">
+          <div className="animate-spin text-4xl mb-4">⏳</div>
+          <p className="text-muted-foreground">加载数据中...</p>
+        </div>
       </div>
     )
   }
 
-  // 未登录时显示 loading（等待 useEffect 重定向）
-  if (!isAuthenticated) {
+  // 无 token 时显示 loading（等待 useEffect 重定向）
+  if (!hasToken) {
     return null
   }
 
@@ -93,7 +159,7 @@ export default function DashboardPage() {
         {/* 欢迎卡片 */}
         <div className="mb-6 fade-in">
           <div className="rounded-2xl p-6 shadow-lg bg-white border-gray-200">
-            <p className="text-lg text-gray-900">{t('dashboard.welcome')}, {user?.name || user?.email?.split('@')[0]}! {t('dashboard.today')} {formatDateWithWeekday(new Date(), i18n.language)}</p>
+            <p className="text-lg text-gray-900">{t('dashboard.welcome')}, {user?.name || userEmail?.split('@')[0] || '用户'}! {t('dashboard.today')} {formatDateWithWeekday(new Date(), i18n.language)}</p>
           </div>
         </div>
 
