@@ -22,14 +22,35 @@ export default function RegisterPage() {
     const confirmPassword = formData.get('confirmPassword') as string
     const name = formData.get('name') as string
 
-    // 验证
-    if (!email || !password || !name) {
-      setError(t('auth.emailAndPasswordRequired'))
+    // 验证必填字段
+    if (!name) {
+      setError(getValidationMessage('nameRequired'))
+      return
+    }
+
+    if (!email) {
+      setError(getValidationMessage('emailRequired'))
+      return
+    }
+
+    // 验证邮箱格式
+    if (!validateEmail(email)) {
+      setError(getValidationMessage('invalidEmail'))
+      return
+    }
+
+    if (!password) {
+      setError(getValidationMessage('passwordRequired'))
       return
     }
 
     if (password.length < 5) {
       setError(t('auth.passwordLength'))
+      return
+    }
+
+    if (!confirmPassword) {
+      setError(getValidationMessage('confirmPasswordRequired'))
       return
     }
 
@@ -53,24 +74,40 @@ export default function RegisterPage() {
 
   const displayError = error
 
+  // 邮箱格式验证正则
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
   // 获取验证消息 - 根据当前语言返回
   const getValidationMessage = (key: string) => {
-    const lang = i18n.language
+    const lang = i18n.language.startsWith('en') ? 'en' : 'zh'
     const messages: Record<string, Record<string, string>> = {
-      emailAndPasswordRequired: {
-        en: 'Email and name are required',
-        zh: '邮箱和姓名是必填项'
+      emailRequired: {
+        en: 'Email is required',
+        zh: '邮箱是必填项'
       },
-      invalidEmailFormat: {
+      invalidEmail: {
         en: 'Please enter a valid email address',
         zh: '请输入有效的邮箱地址'
+      },
+      passwordRequired: {
+        en: 'Password is required',
+        zh: '密码是必填项'
       },
       nameRequired: {
         en: 'Name is required',
         zh: '姓名是必填项'
+      },
+      confirmPasswordRequired: {
+        en: 'Please confirm your password',
+        zh: '请确认密码'
       }
     }
     return messages[key]?.[lang] || messages[key]?.zh || ''
+  }
+
+  // 验证邮箱格式
+  const validateEmail = (email: string): boolean => {
+    return emailRegex.test(email)
   }
 
   return (
@@ -113,13 +150,6 @@ export default function RegisterPage() {
                 type="text"
                 placeholder={t('common.nickname')}
                 disabled={loading}
-                required
-                onInvalid={(e) => {
-                  e.currentTarget.setCustomValidity(getValidationMessage('nameRequired'))
-                }}
-                onChange={(e) => {
-                  e.currentTarget.setCustomValidity('')
-                }}
                 className="bg-white/80"
               />
             </div>
@@ -130,20 +160,9 @@ export default function RegisterPage() {
               <Input
                 id="email"
                 name="email"
-                type="email"
+                type="text"
                 placeholder="your@email.com"
                 disabled={loading}
-                required
-                onInvalid={(e) => {
-                  if (!e.currentTarget.value) {
-                    e.currentTarget.setCustomValidity(getValidationMessage('emailAndPasswordRequired'))
-                  } else {
-                    e.currentTarget.setCustomValidity(getValidationMessage('invalidEmailFormat'))
-                  }
-                }}
-                onChange={(e) => {
-                  e.currentTarget.setCustomValidity('')
-                }}
                 className="bg-white/80"
               />
             </div>
@@ -157,13 +176,6 @@ export default function RegisterPage() {
                 type="password"
                 placeholder={t('auth.passwordPlaceholder')}
                 disabled={loading}
-                required
-                onInvalid={(e) => {
-                  e.currentTarget.setCustomValidity(getValidationMessage('emailAndPasswordRequired'))
-                }}
-                onChange={(e) => {
-                  e.currentTarget.setCustomValidity('')
-                }}
                 className="bg-white/80"
               />
             </div>
@@ -177,13 +189,6 @@ export default function RegisterPage() {
                 type="password"
                 placeholder={t('auth.confirmPasswordPlaceholder')}
                 disabled={loading}
-                required
-                onInvalid={(e) => {
-                  e.currentTarget.setCustomValidity(getValidationMessage('emailAndPasswordRequired'))
-                }}
-                onChange={(e) => {
-                  e.currentTarget.setCustomValidity('')
-                }}
                 className="bg-white/80"
               />
             </div>
