@@ -191,10 +191,10 @@ export default function MyPlansPage() {
       <main className="container mx-auto px-4 py-8">
         {/* Tab 切换器 - 分段控制器 */}
         <div className="mb-8">
-          <div className="inline-flex p-1.5 bg-gray-200 rounded-xl shadow-inner">
+          <div className="flex p-1 bg-gray-200 rounded-xl shadow-inner">
             <button
               onClick={() => setActiveTab('rehab')}
-              className={`px-6 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 shadow-sm ${
+              className={`flex-1 py-3 rounded-lg text-sm font-medium transition-all duration-200 shadow-sm ${
                 activeTab === 'rehab'
                   ? 'bg-blue-600 text-white shadow-md'
                   : 'text-gray-600 hover:text-gray-900 hover:bg-gray-300/50'
@@ -204,7 +204,7 @@ export default function MyPlansPage() {
             </button>
             <button
               onClick={() => setActiveTab('fitness')}
-              className={`px-6 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 shadow-sm ${
+              className={`flex-1 py-3 rounded-lg text-sm font-medium transition-all duration-200 shadow-sm ${
                 activeTab === 'fitness'
                   ? 'bg-purple-600 text-white shadow-md'
                   : 'text-gray-600 hover:text-gray-900 hover:bg-gray-300/50'
@@ -217,7 +217,7 @@ export default function MyPlansPage() {
 
         {/* 状态筛选器 - 简约文本 Tab */}
         <div className="mb-6">
-          <div className="flex gap-6 border-b border-gray-200">
+          <div className="flex gap-6 border-b border-gray-200 px-1">
             {statusTabs.map((tab) => (
               <button
                 key={tab.value}
