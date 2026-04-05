@@ -26,6 +26,18 @@ export default function CheckinsPage() {
   const completedTasks = todayData?.completedTasks ?? []
   const isLoading = todayLoading
 
+  // 格式化日期显示 - 使用 useMemo 缓存结果（必须在所有 early return 之前）
+  const formattedDate = useMemo(() => {
+    const today = new Date()
+    const weekdaysZH = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
+    const weekdaysEN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+    const monthsEN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+
+    return i18n.language === 'zh'
+      ? `${today.getFullYear()}年${today.getMonth() + 1}月${today.getDate()}日，${weekdaysZH[today.getDay()]}`
+      : `${monthsEN[today.getMonth()]} ${today.getDate()}, ${today.getFullYear()}, ${weekdaysEN[today.getDay()]}`
+  }, [i18n.language])
+
   // 认证加载中显示全局 loading（使用同步 token 检查，避免异步状态不同步）
   if (authLoading) {
     return <div className="min-h-screen flex items-center justify-center bg-background"><div className="text-lg text-muted-foreground">{t('common.loading')}</div></div>
@@ -89,18 +101,6 @@ export default function CheckinsPage() {
       </div>
     )
   }
-
-  // 格式化日期显示 - 使用 useMemo 缓存结果
-  const formattedDate = useMemo(() => {
-    const today = new Date()
-    const weekdaysZH = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
-    const weekdaysEN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-    const monthsEN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-
-    return i18n.language === 'zh'
-      ? `${today.getFullYear()}年${today.getMonth() + 1}月${today.getDate()}日，${weekdaysZH[today.getDay()]}`
-      : `${monthsEN[today.getMonth()]} ${today.getDate()}, ${today.getFullYear()}, ${weekdaysEN[today.getDay()]}`
-  }, [i18n.language])
 
   return (
     <div className="min-h-screen gradient-bg">
