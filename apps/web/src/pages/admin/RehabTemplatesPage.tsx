@@ -10,6 +10,7 @@ import {
   getRehabTemplates,
   deleteRehabTemplate,
   createRehabTemplate,
+  updateRehabTemplateStatus,
   type RehabTemplate,
 } from '@/lib/admin.api'
 
@@ -100,18 +101,7 @@ export default function RehabTemplatesPage() {
 
     setTogglingId(id)
     try {
-      const response = await fetch(`/api/rehab-plans/admin/templates/${id}/status`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('auth_token')}`,
-        },
-        body: JSON.stringify({ isActive: !currentStatus }),
-      })
-      if (!response.ok) {
-        const data = await response.json()
-        throw new Error(data.error || '操作失败')
-      }
+      await updateRehabTemplateStatus(id, !currentStatus)
       setTemplates(templates.map((t) => t.id === id ? { ...t, isActive: !currentStatus } : t))
     } catch (err) {
       alert(err instanceof Error ? err.message : '操作失败')

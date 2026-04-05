@@ -232,3 +232,21 @@ export async function deleteTemplateDescription(
   )
   return handleApiResponse<{ message: string }>(response)
 }
+
+/**
+ * 更新康复计划模板状态
+ */
+export async function updateRehabTemplateStatus(
+  id: string,
+  isActive: boolean
+): Promise<{ template: RehabTemplate; message: string }> {
+  const response = await fetch(
+    `${API_BASE_URL}/api/rehab-plans/admin/templates/${id}/status`,
+    {
+      method: 'PUT',
+      ...getApiOptions(true),
+      body: JSON.stringify({ isActive }),
+    }
+  )
+  return handleApiResponse<{ template: RehabTemplate; message: string }>(response)
+}
