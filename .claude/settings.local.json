@@ -189,7 +189,19 @@
       "Bash(unset https_proxy)",
       "Bash(git reset:*)",
       "Bash(sort -k5 -rn)",
-      "Bash(cat dist/assets/LoginPage-*.js)"
+      "Bash(cat dist/assets/LoginPage-*.js)",
+      "Bash(findstr JWT)",
+      "Bash(no_proxy=localhost,127.0.0.1 curl:*)",
+      "Bash(findstr \"3001 3004 3000\")",
+      "Bash(Read:*)",
+      "Bash(pkill -f \"node.*api\")",
+      "Bash(cmd:*)",
+      "Bash(pkill node:*)",
+      "Bash(netsh int:*)",
+      "Bash(D:/claude/rehab-project/node_modules/.bin/prisma db:*)",
+      "Bash(findstr :3005)",
+      "Bash(findstr 15064)",
+      "Bash(findstr 45360)"
     ]
   }
 }

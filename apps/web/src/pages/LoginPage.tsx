@@ -1,7 +1,8 @@
 import { useState, FormEvent, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { login as loginApi, getAuthToken } from '../lib/api'
+import { useAuth } from '../hooks/useAuth'
+import { getAuthToken } from '../lib/api'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '../components/ui/Card'
@@ -9,17 +10,25 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 export default function LoginPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const { login, user } = useAuth()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   // 同步检查 token，避免 useAuth 异步初始化延迟
   const token = getAuthToken()
+
+  // 登录后根据角色重定向
   useEffect(() => {
-    if (token) {
+    if (user) {
+      if (user.role === 'ADMIN') {
+        navigate('/admin/dashboard', { replace: true })
+      } else {
+        navigate('/dashboard', { replace: true })
+      }
+    } else if (token) {
       navigate('/dashboard', { replace: true })
-      return
     }
-  }, [token, navigate])
+  }, [user, token, navigate])
 
   // 如果已有 token，不渲染内容
   if (token) {
@@ -41,28 +50,9 @@ export default function LoginPage() {
 
     setLoading(true)
     try {
-      // loginApi 直接返回 user 和 token，包含 role 信息
-      const { user, token } = await loginApi({ email, password })
-
-      // 设置 token
-      localStorage.setItem('auth_token', token)
-
-      // 确保 localStorage 写入完成（移动端兼容）
-      // 移动浏览器 localStorage 写入可能有延迟
-      await new Promise(resolve => setTimeout(resolve, 50))
-
-      // 验证 token 已成功写入
-      const verifyToken = localStorage.getItem('auth_token')
-      if (verifyToken !== token) {
-        throw new Error('Token 写入失败，请重试')
-      }
-
-      // 根据用户角色重定向
-      if (user.role === 'ADMIN') {
-        navigate('/admin/dashboard', { replace: true })
-      } else {
-        navigate('/dashboard', { replace: true })
-      }
+      // 使用 useAuth 的 login 函数，自动设置全局状态
+      await login({ email, password })
+      // 重定向由 useEffect 处理
     } catch (err) {
       setError(err instanceof Error ? err.message : '登录失败')
     } finally {

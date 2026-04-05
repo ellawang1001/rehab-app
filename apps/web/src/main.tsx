@@ -1,9 +1,22 @@
-import React from 'react'
+import React, { useEffect } from 'react'
 import ReactDOM from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import App from './App'
 import './i18n'
 import './globals.css'
+import i18n from './i18n'
+
+// 根据语言更新页面标题
+function updateTitle() {
+  const title = i18n.language === 'zh' ? '康复助手' : 'Rehab Assistant'
+  document.title = title
+}
+
+// 初始化标题
+updateTitle()
+
+// 监听语言变化
+i18n.on('languageChanged', updateTitle)
 
 // 优化配置：减少页面切换时的重复请求
 const queryClient = new QueryClient({

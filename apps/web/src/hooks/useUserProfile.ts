@@ -18,6 +18,7 @@ export function useUserProfile() {
     select: (data) => data.user,
     staleTime: 10 * 60 * 1000, // 10 分钟
     retry: false, // 失败不重试
+    placeholderData: (previousData) => previousData, // 保持上一页数据，避免 loading 闪烁
   })
 }
 

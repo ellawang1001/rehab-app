@@ -15,6 +15,7 @@ export default function RecoveryEffectPage() {
   const { data: overview, isLoading } = useRecoveryOverview()
   const createOrUpdateRecoveryLevel = useCreateOrUpdateRecoveryLevel()
 
+  const [activeTab, setActiveTab] = useState<'pending' | 'history'>('pending')
   const [savingRecovery, setSavingRecovery] = useState<string | null>(null)
   const [expandedPlanId, setExpandedPlanId] = useState<string | null>(null)
   const [recoveryForms, setRecoveryForms] = useState<Record<string, { recoveryLevel: string; notes: string }>>({})
@@ -198,7 +199,36 @@ export default function RecoveryEffectPage() {
             </Card>
           )}
 
-          {(overview.status === 'HAS_PENDING' || (overview.status === 'ALL_COMPLETED' && overview.pendingPlans.length > 0)) && (
+          {/* Tab 切换器 - 待输入和已完成历史 */}
+          {(overview.status === 'HAS_PENDING' || (overview.status === 'ALL_COMPLETED' && overview.pendingPlans.length > 0) || overview.completedWithRecovery.length > 0) && (
+            <div className="mb-6">
+              <div className="flex p-1 bg-gray-200 rounded-xl shadow-inner">
+                <button
+                  onClick={() => setActiveTab('pending')}
+                  className={`flex-1 py-3 rounded-lg text-sm font-medium transition-all duration-200 shadow-sm ${
+                    activeTab === 'pending'
+                      ? 'bg-orange-600 text-white shadow-md'
+                      : 'text-gray-600 hover:text-gray-900 hover:bg-gray-300/50'
+                  }`}
+                >
+                  ✏️ 待输入恢复等级
+                </button>
+                <button
+                  onClick={() => setActiveTab('history')}
+                  className={`flex-1 py-3 rounded-lg text-sm font-medium transition-all duration-200 shadow-sm ${
+                    activeTab === 'history'
+                      ? 'bg-purple-600 text-white shadow-md'
+                      : 'text-gray-600 hover:text-gray-900 hover:bg-gray-300/50'
+                  }`}
+                >
+                  📊 已完成对比历史
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* 待输入恢复等级 - 只在激活时渲染 */}
+          {activeTab === 'pending' && (overview.status === 'HAS_PENDING' || (overview.status === 'ALL_COMPLETED' && overview.pendingPlans.length > 0)) && (
             <Card className="mb-8 bg-gradient-to-br from-orange-50 to-yellow-100 border-0">
               <CardHeader>
                 <div className="flex items-center gap-3">
@@ -297,8 +327,8 @@ export default function RecoveryEffectPage() {
             </Card>
           )}
 
-          {/* 已完成对比列表 */}
-          {overview.completedWithRecovery.length > 0 && (
+          {/* 已完成对比历史 - 只在激活时渲染 */}
+          {activeTab === 'history' && overview.completedWithRecovery.length > 0 && (
             <div>
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-xl font-semibold text-primary">{t('recovery.history')}</h2>
@@ -320,7 +350,7 @@ export default function RecoveryEffectPage() {
               <div className="space-y-4">
                 {overview.completedWithRecovery.map((item) => {
                   const isExpanded = expandedPlanId === item.planId
-                  const form = recoveryForms[item.planId] || { recoveryLevel: '', notes: '' }
+                  const form = recoveryForms[item.planId] || { recoveryLevel: item.userRecoveryLevel?.toString() || '', notes: '' }
                   return (
                     <Card key={item.planId} className="bg-white border-gray-200 card-hover">
                       <CardContent className="pt-6">

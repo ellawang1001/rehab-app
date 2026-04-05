@@ -5,17 +5,19 @@ import { useAuth } from '@/hooks/useAuth'
 import { getAuthToken } from '@/lib/api'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
-import { useUserRehabPlans, useUpdateRehabPlanStatus } from '@/hooks/useRehabPlans'
-import { useUserFitnessPlans, useUpdateFitnessPlanStatus } from '@/hooks/useFitnessPlans'
-import { ConfirmModal } from '@/components/ConfirmModal'
+import { useUserRehabPlans } from '@/hooks/useRehabPlans'
+import { useUserFitnessPlans } from '@/hooks/useFitnessPlans'
 import { getExerciseName } from '@/lib/localization'
 import { PlanListSkeleton } from '@/components/skeletons'
 import { type RehabPlan } from '@/lib/rehab-plans.api'
 import { type FitnessPlan } from '@/lib/fitness-plans.api'
+import { useQueryClient } from '@tanstack/react-query'
+import { prefetchPlanDetail } from '@/hooks/usePlanDetail'
 
 export default function MyPlansPage() {
   const { t, i18n } = useTranslation()
   const { user, isAuthenticated: authIsAuthenticated, loading: authLoading } = useAuth()
+  const queryClient = useQueryClient()
   // 使用同步 token 检查，避免 useAuth 异步初始化导致的误判
   const token = getAuthToken()
   const hasToken = token !== null
@@ -23,14 +25,14 @@ export default function MyPlansPage() {
   // React Query hooks - 只在需要时加载对应类型的数据
   const { data: rehabPlans = [], isLoading: rehabLoading } = useUserRehabPlans()
   const { data: fitnessPlans = [], isLoading: fitnessLoading } = useUserFitnessPlans()
-  const updateRehabPlanStatus = useUpdateRehabPlanStatus()
-  const updateFitnessPlanStatus = useUpdateFitnessPlanStatus()
 
   const [statusFilter, setStatusFilter] = useState<string>('ACTIVE')
   const [activeTab, setActiveTab] = useState<'rehab' | 'fitness'>('rehab')
-  const [showConfirmModal, setShowConfirmModal] = useState(false)
-  const [confirmAction, setConfirmAction] = useState<(() => void) | null>(null)
-  const [pendingPlan, setPendingPlan] = useState<{ id: string; type: 'rehab' | 'fitness' } | null>(null)
+
+  // 预取计划详情（鼠标悬停时）
+  const handleMouseEnterCard = (planId: string) => {
+    prefetchPlanDetail(queryClient, planId)
+  }
 
   // 数据加载中（只检查当前 Tab 的数据）
   const isDataLoading = activeTab === 'rehab' ? rehabLoading : fitnessLoading
@@ -96,26 +98,6 @@ export default function MyPlansPage() {
       COMPLETED: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200',
     }
     return classes[status] || 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200'
-  }
-
-  const handleCompleteRehab = (plan: RehabPlan, e: React.MouseEvent) => {
-    e.stopPropagation()
-    setPendingPlan({ id: plan.id, type: 'rehab' })
-    setShowConfirmModal(true)
-  }
-
-  const executeRehabComplete = async (plan: RehabPlan) => {
-    await updateRehabPlanStatus.mutateAsync({ id: plan.id, data: { status: 'COMPLETED' } })
-  }
-
-  const handleCompleteFitness = (plan: FitnessPlan, e: React.MouseEvent) => {
-    e.stopPropagation()
-    setPendingPlan({ id: plan.id, type: 'fitness' })
-    setShowConfirmModal(true)
-  }
-
-  const executeFitnessComplete = async (plan: FitnessPlan) => {
-    await updateFitnessPlanStatus.mutateAsync({ id: plan.id, data: { status: 'COMPLETED' } })
   }
 
   if (isDataLoading) {
@@ -200,7 +182,7 @@ export default function MyPlansPage() {
                   : 'text-gray-600 hover:text-gray-900 hover:bg-gray-300/50'
               }`}
             >
-              📋 康复计划
+              {t('checkins.statsPage.rehabPlans')}
             </button>
             <button
               onClick={() => setActiveTab('fitness')}
@@ -210,7 +192,7 @@ export default function MyPlansPage() {
                   : 'text-gray-600 hover:text-gray-900 hover:bg-gray-300/50'
               }`}
             >
-              💪 锻炼计划
+              {t('checkins.statsPage.fitnessPlans')}
             </button>
           </div>
         </div>
@@ -259,7 +241,11 @@ export default function MyPlansPage() {
             ) : (
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {filteredRehabPlans.map((plan) => (
-                  <Card key={plan.id} className="bg-white border-gray-200 card-hover">
+                  <Card
+                    key={plan.id}
+                    className="bg-white border-gray-200 card-hover"
+                    onMouseEnter={() => handleMouseEnterCard(plan.id)}
+                  >
                     <CardHeader>
                       <CardTitle className="text-lg">{getExerciseName(plan.template, i18n.language)}</CardTitle>
                       <CardDescription className="text-muted-foreground">
@@ -278,22 +264,11 @@ export default function MyPlansPage() {
                         </span>
                       </div>
                       <div className="text-sm text-muted-foreground mb-4">
-                        {t('myPlans.expectedEnd')}：{formatDate(plan.expectedEndDate)}
+                        {t('myPlans.expectedEnd')}: {formatDate(plan.expectedEndDate)}
                       </div>
-                      <div className="flex gap-2">
-                        <Link to={`/my-plans/${plan.id}`} className="flex-1">
-                          <Button className="w-full bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white shadow-md">{t('myPlans.viewDetails')}</Button>
-                        </Link>
-                        {plan.status === 'ACTIVE' && (
-                          <Button
-                            variant="outline"
-                            onClick={(e) => handleCompleteRehab(plan, e)}
-                            className="border-green-300 text-green-700 hover:bg-green-50 dark:border-green-700 dark:text-green-300 dark:hover:bg-green-900/20"
-                          >
-                            {t('myPlans.endEarly')}
-                          </Button>
-                        )}
-                      </div>
+                      <Link to={`/my-plans/${plan.id}`} className="block">
+                        <Button className="w-full bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white shadow-md">{t('myPlans.viewDetails')}</Button>
+                      </Link>
                     </CardContent>
                   </Card>
                 ))}
@@ -324,7 +299,11 @@ export default function MyPlansPage() {
             ) : (
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {filteredFitnessPlans.map((plan) => (
-                  <Card key={plan.id} className="bg-white border-gray-200 card-hover">
+                  <Card
+                    key={plan.id}
+                    className="bg-white border-gray-200 card-hover"
+                    onMouseEnter={() => handleMouseEnterCard(plan.id)}
+                  >
                     <CardHeader>
                       <CardTitle className="text-lg">{getExerciseName(plan.template, i18n.language)}</CardTitle>
                       <CardDescription className="text-muted-foreground">
@@ -343,22 +322,11 @@ export default function MyPlansPage() {
                         </span>
                       </div>
                       <div className="text-sm text-muted-foreground mb-4">
-                        {t('myPlans.expectedEnd')}：{formatDate(plan.expectedEndDate)}
+                        {t('myPlans.expectedEnd')}: {formatDate(plan.expectedEndDate)}
                       </div>
-                      <div className="flex gap-2">
-                        <Link to={`/my-plans/${plan.id}`} className="flex-1">
-                          <Button className="w-full bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 text-white">{t('myPlans.viewDetails')}</Button>
-                        </Link>
-                        {plan.status === 'ACTIVE' && (
-                          <Button
-                            variant="outline"
-                            onClick={(e) => handleCompleteFitness(plan, e)}
-                            className="border-green-300 text-green-700 hover:bg-green-50 dark:border-green-700 dark:text-green-300 dark:hover:bg-green-900/20"
-                          >
-                            {t('myPlans.endEarly')}
-                          </Button>
-                        )}
-                      </div>
+                      <Link to={`/my-plans/${plan.id}`} className="block">
+                        <Button className="w-full bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 text-white">{t('myPlans.viewDetails')}</Button>
+                      </Link>
                     </CardContent>
                   </Card>
                 ))}
@@ -367,31 +335,6 @@ export default function MyPlansPage() {
           </section>
         )}
       </main>
-
-      {/* 确认对话框 */}
-      <ConfirmModal
-        isOpen={showConfirmModal}
-        title={t('myPlans.confirmEndEarly')}
-        description={t('myPlans.confirmComplete')}
-        confirmText={t('myPlans.endEarly')}
-        cancelText={t('common.cancel')}
-        variant="destructive"
-        onConfirm={() => {
-          setShowConfirmModal(false)
-          if (pendingPlan?.type === 'rehab') {
-            const plan = rehabPlans.find(p => p.id === pendingPlan.id)
-            if (plan) executeRehabComplete(plan)
-          } else if (pendingPlan?.type === 'fitness') {
-            const plan = fitnessPlans.find(p => p.id === pendingPlan.id)
-            if (plan) executeFitnessComplete(plan)
-          }
-          setPendingPlan(null)
-        }}
-        onCancel={() => {
-          setShowConfirmModal(false)
-          setPendingPlan(null)
-        }}
-      />
     </div>
   )
 }

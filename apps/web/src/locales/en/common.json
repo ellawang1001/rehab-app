@@ -52,7 +52,7 @@
     "welcome": "Hello",
     "today": "Today is",
     "todayCheckins": "Today's Check-ins",
-    "pendingPlans": "Pending Plans",
+    "pendingPlans": "Today's Pending",
     "viewCheckins": "View Check-in Plans",
     "myRehabPlans": "My Rehab Plans",
     "managePlans": "Manage Plans",
@@ -60,7 +60,9 @@
     "createPlan": "Create Plan",
     "recoveryEffect": "Recovery Effect Analysis",
     "recoveryEffectDesc": "Input recovery level after completing rehab plan and compare with industry average",
-    "analyze": "Analyze"
+    "analyze": "Analyze",
+    "checkinStats": "Check-in Statistics",
+    "viewCheckinStats": "View Details"
   },
   "exercises": {
     "title": "Exercise Planning",
@@ -76,6 +78,7 @@
     "surgeryDate": "Surgery Date",
     "surgeryDateRequired": "Please enter surgery date",
     "surgeryDateDescription": "To generate a suitable rehab plan, please provide your surgery date",
+    "surgeryDateFuture": "Surgery date cannot be in the future",
     "confirmStart": "Are you sure you want to start \"{{name}}\"?",
     "planAdded": "{{name}} has been added to your plans!",
     "surgeryType": "Surgery Rehab",
@@ -125,6 +128,27 @@
       "completionRate": "Completion Rate",
       "skipped": "Skipped",
       "noData": "No statistics yet"
+    },
+    "statsPage": {
+      "title": "Check-in Statistics",
+      "rehabPlans": "📋 Rehab Plans",
+      "fitnessPlans": "💪 Fitness Plans",
+      "selectPlan": "Select Plan:",
+      "noRehabPlans": "No rehab plans",
+      "noFitnessPlans": "No fitness plans",
+      "noData": "No check-in data",
+      "consecutiveDays": "Consecutive Days",
+      "completedCheckins": "Completed Check-ins",
+      "missedCheckins": "Missed Check-ins",
+      "weeklyTrend": "8-Week Completion Trend",
+      "analysis": "Completion Analysis",
+      "completionRate": "Completion Rate"
+    },
+    "tips": {
+      "title": "Check-in Tips",
+      "tip1": "Complete daily check-ins on time to track your recovery progress",
+      "tip2": "Record pain levels and feelings to help doctors evaluate",
+      "tip3": "Consult your doctor promptly if you experience abnormal pain"
     }
   },
   "planDetail": {

@@ -84,3 +84,8 @@ BodyMeasurement, UserNotificationPreference
 2. 移除后端 package.json 中的 react-router-dom（P1）
 3. 拆分大型 Controller 文件（P1）
 4. 补充测试覆盖率至 60%+（P2）
+
+## 工作流程约定
+- ⚠️ **代码修改后不要直接 commit/push 到 GitHub**
+- 等用户明确指令（如"更新 github"、"提交代码"）时再执行 git commit 和 git push
+- 修改完成后，向用户展示变更摘要，等待用户确认后再提交

@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   getTodayCheckins,
-  getTodayCompletedCheckins,
+  getTodayCheckinsAll,
   getCheckinStats,
   getUserCheckins,
   createCheckin,
@@ -9,7 +9,6 @@ import {
   updateCheckin,
   type DailyCheckin,
   type CheckinStats,
-  type TodayTask,
   type CheckinFormData,
 } from '@/lib/checkins.api'
 
@@ -25,7 +24,25 @@ const queryKeys = {
 }
 
 /**
+ * 获取今日打卡任务（合并待打卡和已完成，只需一次请求）
+ */
+export function useTodayCheckinsAll() {
+  return useQuery({
+    queryKey: queryKeys.checkins.today(),
+    queryFn: getTodayCheckinsAll,
+    select: (data) => ({
+      pendingTasks: data.pendingTasks,
+      completedTasks: data.completedTasks,
+      total: data.total,
+      date: data.date,
+    }),
+    staleTime: 5 * 60 * 1000, // 5 分钟
+  })
+}
+
+/**
  * 获取今日打卡任务
+ * @deprecated 使用 useTodayCheckinsAll 代替，只需一次请求
  */
 export function useTodayCheckins() {
   return useQuery({
@@ -33,18 +50,6 @@ export function useTodayCheckins() {
     queryFn: getTodayCheckins,
     select: (data) => ({ tasks: data.tasks, total: data.total, date: data.date }),
     staleTime: 5 * 60 * 1000, // 5 分钟
-  })
-}
-
-/**
- * 获取今日已完成打卡
- */
-export function useTodayCompletedCheckins() {
-  return useQuery({
-    queryKey: queryKeys.checkins.todayCompleted(),
-    queryFn: getTodayCompletedCheckins,
-    select: (data) => ({ tasks: data.tasks, total: data.total, date: data.date }),
-    staleTime: 5 * 60 * 1000,
   })
 }
 
@@ -57,6 +62,19 @@ export function useCheckinStats(params?: { startDate?: string; endDate?: string 
     queryFn: () => getCheckinStats(params),
     select: (data) => data.stats,
     staleTime: 5 * 60 * 1000,
+  })
+}
+
+/**
+ * 获取按计划的打卡统计
+ */
+export function useCheckinStatsByPlan(planId: string | null, planType: 'REHAB' | 'FITNESS' | null) {
+  return useQuery({
+    queryKey: queryKeys.checkins.stats(),
+    queryFn: () => getCheckinStats({ planId: planId || undefined, planType: planType || undefined }),
+    select: (data) => data.stats,
+    staleTime: 5 * 60 * 1000,
+    enabled: !!planId && !!planType,
   })
 }
 
@@ -81,8 +99,8 @@ export function useCreateCheckin() {
   return useMutation({
     mutationFn: (data: CheckinFormData) => createCheckin(data),
     onSuccess: () => {
+      //  invalidate 今日打卡数据（合并后的查询）
       queryClient.invalidateQueries({ queryKey: queryKeys.checkins.today() })
-      queryClient.invalidateQueries({ queryKey: queryKeys.checkins.todayCompleted() })
       queryClient.invalidateQueries({ queryKey: queryKeys.checkins.stats() })
     },
   })
@@ -99,7 +117,6 @@ export function useUpdateCheckin() {
       updateCheckin(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.checkins.today() })
-      queryClient.invalidateQueries({ queryKey: queryKeys.checkins.todayCompleted() })
       queryClient.invalidateQueries({ queryKey: queryKeys.checkins.history() })
     },
   })

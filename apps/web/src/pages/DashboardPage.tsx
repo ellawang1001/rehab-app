@@ -2,11 +2,11 @@ import { useEffect, useRef, useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/hooks/useAuth'
-import { getAuthToken } from '@/lib/api'
+import { getAuthToken, decodeTokenInfo } from '@/lib/api'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { useTodayCheckins } from '@/hooks/useCheckins'
+import { useTodayCheckinsAll } from '@/hooks/useCheckins'
 import { useRecoveryOverview } from '@/hooks/useRecoveryLevels'
 
 // 格式化日期
@@ -26,16 +26,7 @@ function formatDateWithWeekday(date: Date, lang: string): string {
 }
 
 // 从 token 中解码用户信息（不验证签名，仅用于显示）
-function decodeTokenInfo(token: string): { email?: string; userId?: string } | null {
-  try {
-    const payload = token.split('.')[1]
-    if (!payload) return null
-    const decoded = JSON.parse(atob(payload))
-    return { email: decoded.email, userId: decoded.userId }
-  } catch {
-    return null
-  }
-}
+// 已移至 @/lib/api 中的 decodeTokenInfo 函数
 
 export default function DashboardPage() {
   const { t, i18n } = useTranslation()
@@ -58,10 +49,10 @@ export default function DashboardPage() {
   const isChecking = !hasToken && !hasRedirected.current
 
   // React Query hooks
-  const { data: todayData, isLoading: isTodayLoading } = useTodayCheckins()
+  const { data: todayData, isLoading: isTodayLoading } = useTodayCheckinsAll()
   const { data: recoveryData } = useRecoveryOverview()
 
-  const pendingPlans = todayData?.total ?? 0
+  const pendingPlans = todayData?.pendingTasks?.length ?? 0
   const totalRecorded = recoveryData?.stats?.totalRecorded ?? 0
   const avgDifference = recoveryData?.stats?.avgDifference ?? 0
 
@@ -189,20 +180,21 @@ export default function DashboardPage() {
         <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 mb-6">
           <Card className="bg-white border-gray-200 border-l-4 border-l-orange-500 shadow-md">
             <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="text-2xl">📅</span>
-                  <CardDescription className="text-muted-foreground font-medium">{t('dashboard.todayCheckins')}</CardDescription>
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-orange-400 to-orange-500 flex items-center justify-center text-2xl shadow-md">
+                  📅
                 </div>
-                <Link to="/checkins">
-                  <Button className="bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white shadow-md">
+                <CardTitle className="text-2xl text-gray-900">
+                  {t('dashboard.pendingPlans')}：<span className="font-bold text-orange-500">{pendingPlans}</span>
+                </CardTitle>
+              </div>
+              <div className="mt-4">
+                <Link to="/checkins" className="block">
+                  <Button className="w-full bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white shadow-md">
                     {t('dashboard.viewCheckins')}
                   </Button>
                 </Link>
               </div>
-              <CardTitle className="text-3xl text-gray-900 mt-3">
-                {t('dashboard.pendingPlans')}：<span className="font-bold text-orange-500">{pendingPlans}</span>
-              </CardTitle>
             </CardHeader>
           </Card>
         </div>
@@ -262,6 +254,25 @@ export default function DashboardPage() {
             <CardContent>
               <Link to="/recovery-effect">
                 <Button className="w-full bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 text-white shadow-md hover:shadow-lg">{t('dashboard.analyze')}</Button>
+              </Link>
+            </CardContent>
+          </Card>
+
+          {/* 打卡统计 */}
+          <Card className="bg-white border-gray-200">
+            <CardHeader>
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-cyan-400 to-cyan-500 flex items-center justify-center text-2xl shadow-md">
+                  📈
+                </div>
+                <div>
+                  <CardTitle className="text-lg text-gray-900">{t('dashboard.checkinStats')}</CardTitle>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <Link to="/checkins/stats">
+                <Button className="w-full bg-gradient-to-r from-cyan-500 to-cyan-600 hover:from-cyan-600 hover:to-cyan-700 text-white shadow-md hover:shadow-lg">{t('dashboard.viewCheckinStats')}</Button>
               </Link>
             </CardContent>
           </Card>

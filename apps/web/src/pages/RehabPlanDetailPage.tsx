@@ -3,10 +3,9 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
-import { getUserRehabPlan, updateRehabPlanStatus, type RehabPlan } from '@/lib/rehab-plans.api'
 import { DetailPageSkeleton } from '@/components/skeletons'
-import { getPlanCheckins, createCheckin, type CheckinFormData } from '@/lib/checkins.api'
 import { getExerciseName } from '@/lib/localization'
+import { useRehabPlanDetail, useRehabPlanCheckins, useCreateRehabCheckin, useUpdateRehabPlanStatus, type CheckinFormData } from '@/hooks/useRehabPlanDetail'
 
 const API_BASE_URL = import.meta.env.DEV ? '' : import.meta.env.VITE_API_URL || 'https://rehab-app-production.up.railway.app'
 
@@ -157,71 +156,45 @@ export default function RehabPlanDetailPage() {
   const { t, i18n } = useTranslation()
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
-  const [plan, setPlan] = useState<RehabPlan | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+
+  // React Query hooks
+  const { data: plan, isLoading } = useRehabPlanDetail(id || null)
+  const { data: checkinStatus = {} } = useRehabPlanCheckins(id || null)
+  const createCheckinMutation = useCreateRehabCheckin()
+  const updatePlanStatusMutation = useUpdateRehabPlanStatus()
+
+  // UI state
   const [selectedWeek, setSelectedWeek] = useState<number>(1)
   const [expandedDay, setExpandedDay] = useState<string | null>(null)
-  const [checkinStatus, setCheckinStatus] = useState<Record<string, string>>({}) // date -> status
-  const [checkingIn, setCheckingIn] = useState(false)
   const [monitoringExercise, setMonitoringExercise] = useState<{
     exerciseName: string
     videoUrl?: string | null
     mediaUrl?: string | null
   } | null>(null)
 
-  useEffect(() => {
-    if (!id) return
-    loadPlan()
-  }, [id])
-
-  const loadPlan = async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const { plan } = await getUserRehabPlan(id!)
-      setPlan(plan)
+  // 设置当前日期的训练日为展开状态
+  React.useEffect(() => {
+    if (plan) {
       setSelectedWeek(plan.currentWeek)
-
-      // 设置当前日期的训练日为展开状态
       const today = new Date()
       const startDate = new Date(plan.startDate)
       const diffDays = Math.floor((today.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24))
-      const currentDayInPlan = diffDays % 7 // 当前周的第几天
+      const currentDayInPlan = diffDays % 7
       if (diffDays >= 0) {
         setExpandedDay(`day${currentDayInPlan}`)
       }
-
-      // 加载打卡状态
-      await loadCheckinStatus(id!)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : '加载失败')
-    } finally {
-      setLoading(false)
     }
-  }
-
-  const loadCheckinStatus = async (planId: string) => {
-    try {
-      const { checkins } = await getPlanCheckins(planId)
-      setCheckinStatus(checkins)
-    } catch (err) {
-      console.error('加载打卡状态失败:', err)
-    }
-  }
+  }, [plan])
 
   const handleCheckin = async (scheduledDate: string) => {
     if (!plan) return
 
-    // 检查是否已打卡
     const existingStatus = checkinStatus[scheduledDate]
 
     if (existingStatus === 'COMPLETED') {
       alert(t('planDetail.alreadyCheckedIn'))
       return
     }
-
-    setCheckingIn(true)
 
     try {
       const data: CheckinFormData = {
@@ -232,19 +205,10 @@ export default function RehabPlanDetailPage() {
         rating: 5,
       }
 
-      await createCheckin(data)
-
-      // 更新打卡状态
-      setCheckinStatus(prev => ({
-        ...prev,
-        [scheduledDate]: 'COMPLETED',
-      }))
-
+      await createCheckinMutation.mutateAsync(data)
       alert(t('planDetail.checkinSuccess'))
     } catch (err) {
       alert(err instanceof Error ? err.message : t('planDetail.checkinFailed'))
-    } finally {
-      setCheckingIn(false)
     }
   }
 
@@ -252,8 +216,7 @@ export default function RehabPlanDetailPage() {
     if (!plan) return
     if (!confirm(t('planDetail.confirmComplete'))) return
     try {
-      await updateRehabPlanStatus(plan.id, { status: 'COMPLETED' })
-      setPlan({ ...plan, status: 'COMPLETED' })
+      await updatePlanStatusMutation.mutateAsync({ id: plan.id, data: { status: 'COMPLETED' } })
     } catch (err) {
       alert(err instanceof Error ? err.message : t('planDetail.operationFailed'))
     }
@@ -283,7 +246,7 @@ export default function RehabPlanDetailPage() {
     return weeks
   }
 
-  if (loading) {
+  if (isLoading) {
     return (
       <div className="min-h-screen gradient-bg">
         <header className="glass border-b sticky top-0 z-50">
@@ -298,13 +261,13 @@ export default function RehabPlanDetailPage() {
     )
   }
 
-  if (error || !plan) {
+  if (!plan) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <Card className="w-full max-w-md">
           <CardHeader>
             <CardTitle>{t('planDetail.loadFailed')}</CardTitle>
-            <CardDescription>{error || t('planDetail.rehabPlanNotExist')}</CardDescription>
+            <CardDescription>{t('planDetail.rehabPlanNotExist')}</CardDescription>
           </CardHeader>
           <CardContent>
             <button
@@ -490,10 +453,10 @@ export default function RehabPlanDetailPage() {
                                 return (
                                   <button
                                     onClick={() => handleCheckin(today)}
-                                    disabled={checkingIn}
+                                    disabled={createCheckinMutation.isPending}
                                     className="px-3 py-1 bg-blue-500 text-white rounded-md text-sm hover:bg-blue-600 disabled:bg-gray-400"
                                   >
-                                    {checkingIn ? t('common.loading') : t('planDetail.checkIn')}
+                                    {createCheckinMutation.isPending ? t('common.loading') : t('planDetail.checkIn')}
                                   </button>
                                 )
                               }

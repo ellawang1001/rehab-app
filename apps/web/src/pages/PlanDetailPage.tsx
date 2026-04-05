@@ -1,14 +1,12 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useMemo, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
-import { getUserRehabPlan, updateRehabPlanStatus } from '@/lib/rehab-plans.api'
-import { getUserFitnessPlan, updateFitnessPlanStatus } from '@/lib/fitness-plans.api'
-import { getPlanCheckins, createCheckin } from '@/lib/checkins.api'
 import { DetailPageSkeleton } from '@/components/skeletons'
 import { ConfirmModal } from '@/components/ConfirmModal'
 import { getExerciseName, getSetsReps } from '@/lib/localization'
+import { usePlanDetail, usePlanCheckins, useUpdatePlanStatus, useCreateCheckin } from '@/hooks/usePlanDetail'
 import {
   Select,
   SelectContent,
@@ -128,7 +126,7 @@ function formatDate(dateStr: string, language: string): string {
 /**
  * 构建训练日列表（扁平化 exercisesByWeek）
  */
-function buildTrainingDaysList(exercisesByWeek: Record<string, Record<string, any[]>>, checkinStatus: Record<string, string>): TrainingDay[] {
+function buildTrainingDaysList(exercisesByWeek: Record<string, Record<string, any[]>>): TrainingDay[] {
   const result: TrainingDay[] = []
 
   for (const weekKey in exercisesByWeek) {
@@ -140,15 +138,13 @@ function buildTrainingDaysList(exercisesByWeek: Record<string, Record<string, an
       if (exercises && exercises.length > 0 && exercises[0].date) {
         const date = exercises[0].date
         const dayIndex = parseInt(dayKey.split('day')[1])
-        const checkin = checkinStatus[date]
 
         result.push({
           week: weekNum,
           day: dayIndex,
           date,
-          exercises: exercises.map(ex => ({ ...ex })),
+          exercises,
           sessionNumber: result.length + 1,
-          checkinStatus: checkin === 'COMPLETED' ? 'COMPLETED' : 'MISSED',
         })
       }
     }
@@ -187,7 +183,7 @@ interface PoseMonitorModalProps {
   i18n: { language: string }
 }
 
-function PoseMonitorModal({ exerciseName, videoUrl, mediaUrl, onClose, t, i18n }: PoseMonitorModalProps) {
+const PoseMonitorModal = React.memo(({ exerciseName, videoUrl, mediaUrl, onClose, t, i18n }: PoseMonitorModalProps) => {
   const [stream, setStream] = useState<MediaStream | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [permissionRequested, setPermissionRequested] = useState(false)
@@ -239,7 +235,7 @@ function PoseMonitorModal({ exerciseName, videoUrl, mediaUrl, onClose, t, i18n }
     }
   }, [])
 
-  const handleRetry = () => {
+  const handleRetry = React.useCallback(() => {
     setError(null)
     navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } })
       .then((mediaStream) => {
@@ -253,7 +249,7 @@ function PoseMonitorModal({ exerciseName, videoUrl, mediaUrl, onClose, t, i18n }
         const errorMessage = getCameraErrorMessage(err)
         setError(errorMessage)
       })
-  }
+  }, [])
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
@@ -356,7 +352,8 @@ function PoseMonitorModal({ exerciseName, videoUrl, mediaUrl, onClose, t, i18n }
       </div>
     </div>
   )
-}
+})
+PoseMonitorModal.displayName = 'PoseMonitorModal'
 
 interface PlanExercise {
   id: string
@@ -454,23 +451,20 @@ export default function PlanDetailPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
 
-  const [rehabPlan, setRehabPlan] = useState<RehabPlanType | null>(null)
-  const [fitnessPlan, setFitnessPlan] = useState<FitnessPlanType | null>(null)
-  const [planType, setPlanType] = useState<'REHAB' | 'FITNESS' | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [checkinStatus, setCheckinStatus] = useState<Record<string, string>>({}) // date -> status
-  const [checkingIn, setCheckingIn] = useState(false)
+  // React Query hooks
+  const { data: planData, isLoading } = usePlanDetail(id || null)
+  const { data: checkinStatus = {} } = usePlanCheckins(id || null)
+  const updatePlanStatusMutation = useUpdatePlanStatus()
+  const createCheckinMutation = useCreateCheckin()
+
+  // UI state
+  const [viewMode, setViewMode] = useState<'today' | 'all'>('today')
+  const [selectedDayIndex, setSelectedDayIndex] = useState<number>(0)
   const [monitoringExercise, setMonitoringExercise] = useState<{
     exerciseName: string
     videoUrl?: string | null
     mediaUrl?: string | null
   } | null>(null)
-
-  // 新增状态管理
-  const [viewMode, setViewMode] = useState<'today' | 'all'>('today')
-  const [trainingDays, setTrainingDays] = useState<TrainingDay[]>([])
-  const [selectedDayIndex, setSelectedDayIndex] = useState<number>(0)
   const [previewMedia, setPreviewMedia] = useState<MediaPreview | null>(null)
   const [guideExercise, setGuideExercise] = useState<{
     exerciseName: string
@@ -479,99 +473,34 @@ export default function PlanDetailPage() {
     videoUrl?: string | null
     mediaUrl?: string | null
   } | null>(null)
-
-  // 确认对话框状态
   const [showConfirmModal, setShowConfirmModal] = useState(false)
   const [confirmAction, setConfirmAction] = useState<(() => void) | null>(null)
 
-  const loadPlan = async () => {
-    if (!id) return
-    setLoading(true)
-    setError(null)
+  // 从 hook 获取计划和类型
+  const plan = planData?.plan
+  const planType = planData?.planType
 
-    // 先尝试加载康复计划
-    try {
-      const rehabRes = await getUserRehabPlan(id)
-      setRehabPlan(rehabRes.plan)
-      setPlanType('REHAB')
+  // 使用 useMemo 缓存训练日列表计算（只依赖计划数据，不依赖 checkinStatus）
+  const trainingDays = useMemo(() => {
+    if (!plan?.exercisesByWeek) return []
+    return buildTrainingDaysList(plan.exercisesByWeek)
+  }, [plan?.exercisesByWeek])
 
-      // 加载打卡状态
-      await loadCheckinStatus()
-      setLoading(false)
-      return
-    } catch (rehabErr) {
-      // 康复计划加载失败，继续尝试锻炼计划
-      console.log('康复计划加载失败，尝试锻炼计划:', rehabErr)
+  // 当训练日列表加载完成时，找到今天的训练日
+  React.useEffect(() => {
+    if (trainingDays.length === 0) return
+    const today = new Date().toISOString().split('T')[0]
+    const todayIndex = trainingDays.findIndex(d => d.date === today)
+    if (todayIndex >= 0) {
+      setSelectedDayIndex(todayIndex)
+    } else if (trainingDays.length > 0) {
+      const futureIndex = trainingDays.findIndex(d => d.date > today)
+      setSelectedDayIndex(futureIndex >= 0 ? futureIndex : 0)
     }
-
-    // 尝试加载锻炼计划
-    try {
-      const fitnessRes = await getUserFitnessPlan(id)
-      setFitnessPlan(fitnessRes.plan)
-      setPlanType('FITNESS')
-
-      // 加载打卡状态
-      await loadCheckinStatus()
-    } catch (fitnessErr) {
-      console.error('锻炼计划也加载失败:', fitnessErr)
-      setError('计划不存在或无法访问')
-    }
-
-    setLoading(false)
-  }
-
-  const loadCheckinStatus = async () => {
-    if (!id) return
-    try {
-      const res = await getPlanCheckins(id)
-      setCheckinStatus(res.checkins)
-    } catch (err) {
-      console.error('加载打卡状态失败:', err)
-    }
-  }
-
-  useEffect(() => {
-    loadPlan()
-  }, [id])
-
-  // 当计划加载完成时，构建训练日列表
-  useEffect(() => {
-    if (planType === 'REHAB' && rehabPlan?.exercisesByWeek) {
-      const days = buildTrainingDaysList(rehabPlan.exercisesByWeek, checkinStatus)
-      setTrainingDays(days)
-      // 找到今天的训练日并设置为默认选中
-      const today = new Date().toISOString().split('T')[0]
-      const todayIndex = days.findIndex(d => d.date === today)
-      if (todayIndex >= 0) {
-        setSelectedDayIndex(todayIndex)
-      } else if (days.length > 0) {
-        // 如果没有今天的训练，选中第一个未来训练日
-        const futureIndex = days.findIndex(d => d.date > today)
-        setSelectedDayIndex(futureIndex >= 0 ? futureIndex : 0)
-      }
-    } else if (planType === 'FITNESS' && fitnessPlan?.exercisesByWeek) {
-      const days = buildTrainingDaysList(fitnessPlan.exercisesByWeek, checkinStatus)
-      setTrainingDays(days)
-      const today = new Date().toISOString().split('T')[0]
-      const todayIndex = days.findIndex(d => d.date === today)
-      if (todayIndex >= 0) {
-        setSelectedDayIndex(todayIndex)
-      } else if (days.length > 0) {
-        const futureIndex = days.findIndex(d => d.date > today)
-        setSelectedDayIndex(futureIndex >= 0 ? futureIndex : 0)
-      }
-    }
-  }, [planType, rehabPlan, fitnessPlan, checkinStatus])
-
-  useEffect(() => {
-    if (planType && id) {
-      loadCheckinStatus()
-    }
-  }, [planType, id])
+  }, [trainingDays])
 
   const handleComplete = async () => {
     if (!id || !planType) return
-    // 显示自定义确认对话框
     setConfirmAction(() => executeComplete)
     setShowConfirmModal(true)
   }
@@ -579,11 +508,7 @@ export default function PlanDetailPage() {
   const executeComplete = async () => {
     if (!id || !planType) return
     try {
-      if (planType === 'REHAB') {
-        await updateRehabPlanStatus(id, { status: 'COMPLETED' })
-      } else {
-        await updateFitnessPlanStatus(id, { status: 'COMPLETED' })
-      }
+      await updatePlanStatusMutation.mutateAsync({ id, planType, data: { status: 'COMPLETED' } })
       alert(t('planDetail.planCompleted'))
       navigate('/my-plans')
     } catch (err) {
@@ -591,40 +516,29 @@ export default function PlanDetailPage() {
     }
   }
 
-  // 为当天创建打卡记录（按天打卡）
   const handleCheckinForDay = async (exerciseDate: string) => {
     if (!id || !planType) return
 
-    // 检查当天是否已打卡
     if (checkinStatus[exerciseDate] === 'COMPLETED') {
       alert(t('planDetail.alreadyCheckedIn'))
       return
     }
 
-    setCheckingIn(true)
     try {
-      await createCheckin({
+      await createCheckinMutation.mutateAsync({
         planId: id,
         planType,
         scheduledDate: exerciseDate,
         status: 'COMPLETED',
         rating: 5,
       })
-
-      setCheckinStatus(prev => ({
-        ...prev,
-        [exerciseDate]: 'COMPLETED',
-      }))
-
       alert(t('planDetail.checkinSuccess'))
     } catch (err) {
       alert(err instanceof Error ? err.message : t('planDetail.checkinFailed'))
-    } finally {
-      setCheckingIn(false)
     }
   }
 
-  if (loading) {
+  if (isLoading) {
     return (
       <div className="min-h-screen gradient-bg">
         <header className="glass border-b sticky top-0 z-50">
@@ -639,13 +553,13 @@ export default function PlanDetailPage() {
     )
   }
 
-  if (error || (!rehabPlan && !fitnessPlan)) {
+  if (!plan) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <Card className="w-full max-w-md">
           <CardHeader>
             <CardTitle>{t('common.error')}</CardTitle>
-            <CardDescription>{error || t('common.error')}</CardDescription>
+            <CardDescription>{t('planDetail.planNotExist')}</CardDescription>
           </CardHeader>
           <CardContent>
             <button
@@ -659,8 +573,6 @@ export default function PlanDetailPage() {
       </div>
     )
   }
-
-  const plan = planType === 'REHAB' ? rehabPlan! : fitnessPlan!
 
   return (
     <div className="min-h-screen gradient-bg py-8">
@@ -682,7 +594,7 @@ export default function PlanDetailPage() {
               <div>
                 <CardTitle className="text-gray-900">{getExerciseName(plan.template, i18n.language)}</CardTitle>
                 <CardDescription className="text-gray-600">
-                  {planType === 'REHAB' ? t('exercises.surgeryType') : t('myPlans.fitness')} · {t('myPlans.week')} {plan.currentWeek} {t('myPlans.of')} {t('planDetail.totalWeeks')} {plan.totalWeeks} {t('planDetail.weeks')}
+                  {t('myPlans.week')} {plan.currentWeek} {t('myPlans.of')} {t('planDetail.totalWeeks')} {plan.totalWeeks} {t('planDetail.weeks')}
                 </CardDescription>
               </div>
               <div className="flex gap-2">
@@ -749,10 +661,10 @@ export default function PlanDetailPage() {
         {viewMode === 'today' && plan.status !== 'COMPLETED' && (
           <TodayPlanView
             plan={plan}
-            planType={planType}
+            planType={planType!}
             trainingDays={trainingDays}
             checkinStatus={checkinStatus}
-            checkingIn={checkingIn}
+            checkingIn={createCheckinMutation.isPending}
             onCheckin={handleCheckinForDay}
             onMonitor={setMonitoringExercise}
             onPreviewMedia={setPreviewMedia}
@@ -855,9 +767,9 @@ export default function PlanDetailPage() {
 }
 
 /**
- * 当天计划视图组件
+ * 当天计划视图组件（使用 memo 优化）
  */
-function TodayPlanView({
+const TodayPlanView = React.memo(({
   plan,
   planType,
   trainingDays,
@@ -887,20 +799,12 @@ function TodayPlanView({
   }) => void
   t: (key: string) => string
   i18n: { language: string }
-}) {
+}) => {
   const today = new Date().toISOString().split('T')[0]
   const todayTraining = trainingDays.find(d => d.date === today)
 
   return (
     <Card className="mb-6 bg-white/80 backdrop-blur slide-up">
-      <CardHeader>
-        <CardTitle className="text-primary">{t('planDetail.todayPlan')}</CardTitle>
-        <CardDescription>
-          {i18n.language === 'zh'
-            ? plan.template.descriptionZh
-            : (plan.template.descriptionEn || plan.template.descriptionZh) || t('exercises.title')}
-        </CardDescription>
-      </CardHeader>
       <CardContent>
         {!todayTraining ? (
           <p className="text-gray-500 text-center py-8">{t('planDetail.noTrainingToday')}</p>
@@ -1006,12 +910,13 @@ function TodayPlanView({
       </CardContent>
     </Card>
   )
-}
+})
+TodayPlanView.displayName = 'TodayPlanView'
 
 /**
- * 全部训练视图组件
+ * 全部训练视图组件（使用 memo 优化）
  */
-function AllTrainingView({
+const AllTrainingView = React.memo(({
   plan,
   trainingDays,
   selectedDayIndex,
@@ -1029,15 +934,12 @@ function AllTrainingView({
   onPreviewMedia: (media: MediaPreview) => void
   t: (key: string) => string
   i18n: { language: string }
-}) {
+}) => {
   const selectedDay = trainingDays[selectedDayIndex]
 
   return (
     <Card className="mb-6 bg-white/80 backdrop-blur slide-up">
-      <CardHeader>
-        <CardTitle className="text-primary">{t('planDetail.allTraining')}</CardTitle>
-      </CardHeader>
-      <CardContent>
+      <CardContent className="pt-6">
         {/* 训练日选择器 */}
         <div className="mb-4">
           <Select
@@ -1095,12 +997,13 @@ function AllTrainingView({
       </CardContent>
     </Card>
   )
-}
+})
+AllTrainingView.displayName = 'AllTrainingView'
 
 /**
  * 媒体预览模态框
  */
-function MediaPreviewModal({
+const MediaPreviewModal = React.memo(({
   previewMedia,
   onClose,
   t,
@@ -1108,7 +1011,7 @@ function MediaPreviewModal({
   previewMedia: MediaPreview
   onClose: () => void
   t: (key: string) => string
-}) {
+}) => {
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
@@ -1148,12 +1051,13 @@ function MediaPreviewModal({
       </div>
     </div>
   )
-}
+})
+MediaPreviewModal.displayName = 'MediaPreviewModal'
 
 /**
  * 动作指导模态框组件
  */
-function ExerciseGuideModal({
+const ExerciseGuideModal = React.memo(({
   guideExercise,
   onClose,
   onMonitor,
@@ -1171,7 +1075,7 @@ function ExerciseGuideModal({
   onMonitor: () => void
   t: (key: string) => string
   i18n: { language: string }
-}) {
+}) => {
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
@@ -1237,4 +1141,5 @@ function ExerciseGuideModal({
       </div>
     </div>
   )
-}
+})
+ExerciseGuideModal.displayName = 'ExerciseGuideModal'

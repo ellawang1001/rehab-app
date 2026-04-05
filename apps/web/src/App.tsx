@@ -40,6 +40,7 @@ const ExercisesPage = lazy(() => import('./pages/ExercisesPage'))
 const FitnessPlanDetailPage = lazy(() => import('./pages/FitnessPlanDetailPage'))
 const PlanDetailPage = lazy(() => import('./pages/PlanDetailPage'))
 const RecoveryEffectPage = lazy(() => import('./pages/RecoveryEffectPage'))
+const NotificationSettingsPage = lazy(() => import('./pages/NotificationSettingsPage'))
 
 // 统一的页面加载组件 - 显示骨架屏风格的 loading
 function PageLoader() {
@@ -178,7 +179,7 @@ function App() {
           <Route path="/body-measurements" element={<ProfilePage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/progress" element={<ProgressPage />} />
-          <Route path="/notifications" element={<ProfilePage />} />
+          <Route path="/notifications" element={<NotificationSettingsPage />} />
         </Routes>
       </Suspense>
     </BrowserRouter>

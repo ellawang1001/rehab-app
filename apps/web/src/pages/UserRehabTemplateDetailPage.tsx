@@ -1,9 +1,8 @@
-import { useState, useEffect } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
-import { getTemplateDetail, type RehabTemplate } from '@/lib/resources.api'
+import { useTemplateDetail } from '@/hooks/useTemplateList'
 import { DetailPageSkeleton } from '@/components/skeletons'
 import { getTemplateName, getExerciseName, getDailyFrequency, getSetsReps } from '@/lib/localization'
 
@@ -12,29 +11,9 @@ const API_BASE_URL = import.meta.env.DEV ? '' : import.meta.env.VITE_API_URL || 
 export default function UserRehabTemplateDetailPage() {
   const { t, i18n } = useTranslation()
   const { id } = useParams<{ id: string }>()
-  const [template, setTemplate] = useState<RehabTemplate | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const { data: template, isLoading } = useTemplateDetail(id || null)
 
-  const loadTemplate = async () => {
-    if (!id) return
-    setLoading(true)
-    setError(null)
-    try {
-      const { template } = await getTemplateDetail(id)
-      setTemplate(template)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t('templateDetail.loadFailed'))
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    loadTemplate()
-  }, [id])
-
-  if (loading) {
+  if (isLoading) {
     return (
       <div className="min-h-screen bg-gray-50">
         <header className="bg-white border-b">
@@ -49,13 +28,13 @@ export default function UserRehabTemplateDetailPage() {
     )
   }
 
-  if (error || !template) {
+  if (!template) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <Card className="max-w-md">
           <CardHeader>
             <CardTitle>{t('templateDetail.loadFailed')}</CardTitle>
-            <CardDescription>{error || t('templateDetail.templateNotExist')}</CardDescription>
+            <CardDescription>{t('templateDetail.templateNotExist')}</CardDescription>
           </CardHeader>
           <CardContent>
             <Button onClick={() => window.history.back()}>
@@ -96,9 +75,6 @@ export default function UserRehabTemplateDetailPage() {
             <nav className="flex items-center gap-4">
               <Link to={listPath} className="text-sm text-gray-600 hover:text-gray-900">
                 {t('templateDetail.backToList')}
-              </Link>
-              <Link to="/dashboard" className="text-sm text-gray-600 hover:text-gray-900">
-                {t('templateDetail.backToHome')}
               </Link>
             </nav>
           </div>

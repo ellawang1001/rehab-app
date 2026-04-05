@@ -3,29 +3,40 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
-import { Input } from '@/components/ui/Input'
-import { useRehabTemplates, useFitnessTemplates } from '@/hooks/useTemplateList'
+import { useRehabTemplates, useFitnessTemplates, prefetchTemplateDetail } from '@/hooks/useTemplateList'
 import { useGenerateRehabPlan } from '@/hooks/useRehabPlans'
 import { useCreateFitnessPlan } from '@/hooks/useFitnessPlans'
 import { PlanListSkeleton } from '@/components/skeletons'
 import { getTemplateName } from '@/lib/localization'
+import { DatePickerComponent } from '@/components/ui/DatePicker'
+import { useQueryClient } from '@tanstack/react-query'
 
 export default function ExercisesPage() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
 
-  // React Query hooks
+  // React Query hooks - 只在需要时加载对应类型的数据
   const { data: rehabTemplates = [], isLoading: rehabLoading } = useRehabTemplates()
   const { data: fitnessTemplates = [], isLoading: fitnessLoading } = useFitnessTemplates()
   const generateRehabPlan = useGenerateRehabPlan()
   const createFitnessPlan = useCreateFitnessPlan()
 
+  const [activeTab, setActiveTab] = useState<'rehab' | 'fitness'>('rehab')
   const [creatingId, setCreatingId] = useState<string | null>(null)
 
   // 手术日期模态框状态
   const [showSurgeryModal, setShowSurgeryModal] = useState(false)
   const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null)
   const [surgeryDate, setSurgeryDate] = useState('')
+
+  // 预取模板详情（鼠标悬停时）
+  const handleMouseEnterCard = (templateId: string) => {
+    prefetchTemplateDetail(queryClient, templateId)
+  }
+
+  // 数据加载中（只检查当前 Tab 的数据）
+  const isDataLoading = activeTab === 'rehab' ? rehabLoading : fitnessLoading
 
   // 开始锻炼计划
   const handleStartFitnessPlan = async (template: RehabTemplate) => {
@@ -64,6 +75,13 @@ export default function ExercisesPage() {
       return
     }
 
+    // 验证日期不能超过今天
+    const today = new Date().toISOString().split('T')[0]
+    if (surgeryDate > today) {
+      alert(t('exercises.surgeryDateFuture'))
+      return
+    }
+
     if (!selectedTemplate || generateRehabPlan.isPending) return
 
     try {
@@ -96,9 +114,7 @@ export default function ExercisesPage() {
     }
   }
 
-  const isLoading = rehabLoading || fitnessLoading
-
-  if (isLoading) {
+  if (isDataLoading) {
     return (
       <div className="min-h-screen gradient-bg">
         <header className="glass border-b sticky top-0 z-50">
@@ -169,115 +185,145 @@ export default function ExercisesPage() {
 
       {/* Main Content */}
       <main className="container mx-auto px-4 py-8">
-        {/* 康复训练资源 */}
-        <section className="mb-12 slide-up">
-          <h3 className="text-lg font-medium mb-4 flex items-center gap-2">
-            <span className="w-1 h-6 bg-gradient-to-b from-blue-400 to-blue-600 rounded-full"></span>
-            <span className="text-foreground font-semibold">{t('exercises.optionalRehabPlans')}</span>
-          </h3>
-          {rehabTemplates.length === 0 ? (
-            <Card className="bg-white border-gray-200">
-              <CardContent className="py-12 text-center text-muted-foreground">
-                {t('exercises.noRehabPlans')}
-              </CardContent>
-            </Card>
-          ) : (
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {rehabTemplates.map((template) => (
-                <Card key={template.id} className="bg-white border-gray-200 card-hover">
-                  <CardHeader>
-                    <CardTitle className="text-lg">{getTemplateName(template, i18n.language)}</CardTitle>
-                    <CardDescription className="text-muted-foreground">
-                      {t('exercises.surgeryType')}
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    {template.descriptionZh && (
-                      <p className="text-sm text-muted-foreground mb-4 line-clamp-2">
-                        {template.descriptionZh}
-                      </p>
-                    )}
-                    {template.exercises && template.exercises.length > 0 && (
-                      <p className="text-sm text-muted-foreground mb-4">
-                        {t('exercises.contains')} {template.exercises.length} {t('exercises.exercises')}
-                      </p>
-                    )}
-                    <div className="flex gap-2">
-                      <Link to={`/exercises/${template.id}`} className="flex-1">
-                        <Button variant="outline" size="sm" className="w-full">
-                          {t('exercises.viewDetails')}
-                        </Button>
-                      </Link>
-                      <Button
-                        size="sm"
-                        className="flex-1 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white shadow-md"
-                        onClick={() => handleStartRehabPlan(template)}
-                        disabled={creatingId === template.id || generateRehabPlan.isPending}
-                      >
-                        {creatingId === template.id ? t('exercises.processing') : t('exercises.startTraining')}
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          )}
-        </section>
+        {/* Tab 切换器 - 分段控制器 */}
+        <div className="mb-8">
+          <div className="flex p-1 bg-gray-200 rounded-xl shadow-inner">
+            <button
+              onClick={() => setActiveTab('rehab')}
+              className={`flex-1 py-3 rounded-lg text-sm font-medium transition-all duration-200 shadow-sm ${
+                activeTab === 'rehab'
+                  ? 'bg-blue-600 text-white shadow-md'
+                  : 'text-gray-600 hover:text-gray-900 hover:bg-gray-300/50'
+              }`}
+            >
+              {t('checkins.statsPage.rehabPlans')}
+            </button>
+            <button
+              onClick={() => setActiveTab('fitness')}
+              className={`flex-1 py-3 rounded-lg text-sm font-medium transition-all duration-200 shadow-sm ${
+                activeTab === 'fitness'
+                  ? 'bg-purple-600 text-white shadow-md'
+                  : 'text-gray-600 hover:text-gray-900 hover:bg-gray-300/50'
+              }`}
+            >
+              {t('checkins.statsPage.fitnessPlans')}
+            </button>
+          </div>
+        </div>
 
-        {/* 锻炼资源 */}
-        <section className="slide-up">
-          <h3 className="text-lg font-medium mb-4 flex items-center gap-2">
-            <span className="w-1 h-6 bg-gradient-to-b from-purple-400 to-indigo-600 rounded-full"></span>
-            <span className="text-foreground font-semibold">{t('exercises.optionalFitnessPlans')}</span>
-          </h3>
-          {fitnessTemplates.length === 0 ? (
-            <Card className="bg-white border-gray-200">
-              <CardContent className="py-12 text-center text-muted-foreground">
-                {t('exercises.noFitnessPlans')}
-              </CardContent>
-            </Card>
-          ) : (
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {fitnessTemplates.map((template) => (
-                <Card key={template.id} className="bg-white border-gray-200 card-hover">
-                  <CardHeader>
-                    <CardTitle className="text-lg">{getTemplateName(template, i18n.language)}</CardTitle>
-                    <CardDescription className="text-muted-foreground">
-                      {t('myPlans.fitness')}
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    {template.descriptionZh && (
-                      <p className="text-sm text-muted-foreground mb-4 line-clamp-2">
-                        {template.descriptionZh}
-                      </p>
-                    )}
-                    {template.exercises && template.exercises.length > 0 && (
-                      <p className="text-sm text-muted-foreground mb-4">
-                        {t('exercises.contains')} {template.exercises.length} {t('exercises.exercises')}
-                      </p>
-                    )}
-                    <div className="flex gap-2">
-                      <Link to={`/exercises/${template.id}`} className="flex-1">
-                        <Button variant="outline" size="sm" className="w-full">
-                          {t('exercises.viewDetails')}
+        {/* 康复训练资源 - 只在激活时渲染 */}
+        {activeTab === 'rehab' && (
+          <section className="slide-up">
+            {rehabTemplates.length === 0 ? (
+              <Card className="bg-white border-gray-200">
+                <CardContent className="py-12 text-center text-muted-foreground">
+                  {t('exercises.noRehabPlans')}
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {rehabTemplates.map((template) => (
+                  <Card
+                    key={template.id}
+                    className="bg-white border-gray-200 card-hover"
+                    onMouseEnter={() => handleMouseEnterCard(template.id)}
+                  >
+                    <CardHeader>
+                      <CardTitle className="text-lg">{getTemplateName(template, i18n.language)}</CardTitle>
+                      <CardDescription className="text-muted-foreground">
+                        {t('exercises.surgeryType')}
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      {template.descriptionZh && (
+                        <p className="text-sm text-muted-foreground mb-4 line-clamp-2">
+                          {template.descriptionZh}
+                        </p>
+                      )}
+                      {template.exercises && template.exercises.length > 0 && (
+                        <p className="text-sm text-muted-foreground mb-4">
+                          {t('exercises.contains')} {template.exercises.length} {t('exercises.exercises')}
+                        </p>
+                      )}
+                      <div className="flex gap-2">
+                        <Link to={`/exercises/${template.id}`} className="flex-1">
+                          <Button variant="outline" size="sm" className="w-full">
+                            {t('exercises.viewDetails')}
+                          </Button>
+                        </Link>
+                        <Button
+                          size="sm"
+                          className="flex-1 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white shadow-md"
+                          onClick={() => handleStartRehabPlan(template)}
+                          disabled={creatingId === template.id || generateRehabPlan.isPending}
+                        >
+                          {creatingId === template.id ? t('exercises.processing') : t('exercises.startTraining')}
                         </Button>
-                      </Link>
-                      <Button
-                        size="sm"
-                        className="flex-1 bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 text-white shadow-md"
-                        onClick={() => handleStartFitnessPlan(template)}
-                        disabled={creatingId === template.id || createFitnessPlan.isPending}
-                      >
-                        {creatingId === template.id ? t('exercises.processing') : t('exercises.startTraining')}
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          )}
-        </section>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* 锻炼资源 - 只在激活时渲染 */}
+        {activeTab === 'fitness' && (
+          <section className="slide-up">
+            {fitnessTemplates.length === 0 ? (
+              <Card className="bg-white border-gray-200">
+                <CardContent className="py-12 text-center text-muted-foreground">
+                  {t('exercises.noFitnessPlans')}
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {fitnessTemplates.map((template) => (
+                  <Card
+                    key={template.id}
+                    className="bg-white border-gray-200 card-hover"
+                    onMouseEnter={() => handleMouseEnterCard(template.id)}
+                  >
+                    <CardHeader>
+                      <CardTitle className="text-lg">{getTemplateName(template, i18n.language)}</CardTitle>
+                      <CardDescription className="text-muted-foreground">
+                        {t('myPlans.fitness')}
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      {template.descriptionZh && (
+                        <p className="text-sm text-muted-foreground mb-4 line-clamp-2">
+                          {template.descriptionZh}
+                        </p>
+                      )}
+                      {template.exercises && template.exercises.length > 0 && (
+                        <p className="text-sm text-muted-foreground mb-4">
+                          {t('exercises.contains')} {template.exercises.length} {t('exercises.exercises')}
+                        </p>
+                      )}
+                      <div className="flex gap-2">
+                        <Link to={`/exercises/${template.id}`} className="flex-1">
+                          <Button variant="outline" size="sm" className="w-full">
+                            {t('exercises.viewDetails')}
+                          </Button>
+                        </Link>
+                        <Button
+                          size="sm"
+                          className="flex-1 bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 text-white shadow-md"
+                          onClick={() => handleStartFitnessPlan(template)}
+                          disabled={creatingId === template.id || createFitnessPlan.isPending}
+                        >
+                          {creatingId === template.id ? t('exercises.processing') : t('exercises.startTraining')}
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
       </main>
 
       {/* 手术日期输入模态框 */}
@@ -288,13 +334,14 @@ export default function ExercisesPage() {
             <p className="text-sm text-muted-foreground mb-4">
               {t('exercises.surgeryDateDescription')}
             </p>
-            <Input
-              type="date"
+            <DatePickerComponent
               value={surgeryDate}
-              onChange={(e) => setSurgeryDate(e.target.value)}
-              className="mb-4 bg-white border-gray-200 text-foreground"
-              lang={i18n.language === 'zh' ? 'zh-CN' : 'en-US'}
-              max={new Date().toISOString().split('T')[0]}
+              onChange={setSurgeryDate}
+              maxDate={new Date()}
+              minDate={new Date('1950-01-01')}
+              language={i18n.language === 'zh' ? 'zh' : 'en'}
+              placeholder={i18n.language === 'zh' ? '选择手术日期' : 'Select surgery date'}
+              className="mb-4"
             />
             <div className="flex gap-2 justify-end">
               <Button

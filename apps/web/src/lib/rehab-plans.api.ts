@@ -159,6 +159,43 @@ export async function getUserRehabPlan(id: string): Promise<{ plan: RehabPlan }>
 }
 
 /**
+ * 尝试获取计划详情（康复或健身计划）
+ */
+export async function getPlanDetail(id: string): Promise<{
+  plan: RehabPlan | null;
+  planType: 'REHAB' | 'FITNESS' | null;
+  error?: string;
+}> {
+  // 先尝试康复计划
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/rehab-plans/${id}`, {
+      ...getOptions(true),
+    })
+    if (response.ok) {
+      const data = await response.json()
+      return { plan: data.plan, planType: 'REHAB' }
+    }
+  } catch (e) {
+    console.log('康复计划不存在，尝试健身计划')
+  }
+
+  // 尝试健身计划
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/fitness-plans/${id}`, {
+      ...getOptions(true),
+    })
+    if (response.ok) {
+      const data = await response.json()
+      return { plan: data.plan, planType: 'FITNESS' }
+    }
+  } catch (e) {
+    console.log('健身计划不存在')
+  }
+
+  return { plan: null, planType: null, error: 'Plan not found' }
+}
+
+/**
  * 更新康复计划状态
  */
 export async function updateRehabPlanStatus(

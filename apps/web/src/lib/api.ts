@@ -300,4 +300,23 @@ export async function refreshToken(): Promise<string | null> {
   }
 }
 
+/**
+ * 从 JWT token 中解码用户信息（不验证签名，仅用于显示）
+ */
+export function decodeTokenInfo(token: string): { email?: string; name?: string; role?: string; userId?: string } | null {
+  try {
+    const payload = token.split('.')[1]
+    if (!payload) return null
+    const decoded = JSON.parse(atob(payload))
+    return {
+      email: decoded.email,
+      name: decoded.name,
+      role: decoded.role,
+      userId: decoded.userId
+    }
+  } catch {
+    return null
+  }
+}
+
 export { API_BASE_URL }

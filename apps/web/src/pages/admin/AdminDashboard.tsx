@@ -11,8 +11,19 @@ export default function AdminDashboard() {
     return <div className="min-h-screen flex items-center justify-center bg-gray-50"><div className="text-lg">加载中...</div></div>
   }
 
-  // 检查管理员权限
-  if (!isAuthenticated || user?.role !== 'ADMIN') {
+  // 检查管理员权限 - 直接从 localStorage 解码 token 获取 role，避免 useAuth 异步加载问题
+  const token = localStorage.getItem('auth_token')
+  let isAdmin = false
+  if (token) {
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]))
+      isAdmin = payload.role === 'ADMIN'
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  if (!isAuthenticated || !isAdmin) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <Card className="w-full max-w-md">

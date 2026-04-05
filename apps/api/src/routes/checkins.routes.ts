@@ -8,6 +8,7 @@ import {
   getTodayCheckins,
   getTodayCompletedCheckins,
   getPlanCheckins,
+  getTodayCheckinsAll,
 } from '../controllers/checkin.controller.js'
 import { authMiddleware } from '../middleware/auth.middleware.js'
 
@@ -22,6 +23,13 @@ router.use(authMiddleware)
  * @access  Private
  */
 router.get('/plan/:planId', getPlanCheckins)
+
+/**
+ * @route   GET /api/user/checkins/today/all
+ * @desc    获取今日打卡任务（包含待打卡和已完成）
+ * @access  Private
+ */
+router.get('/today/all', getTodayCheckinsAll)
 
 /**
  * @route   GET /api/user/checkins/today

@@ -52,7 +52,7 @@
     "welcome": "你好",
     "today": "今天是",
     "todayCheckins": "今日打卡",
-    "pendingPlans": "待打卡计划",
+    "pendingPlans": "今日待打卡",
     "viewCheckins": "查看打卡计划",
     "myRehabPlans": "我的锻炼计划",
     "managePlans": "管理计划",
@@ -60,7 +60,9 @@
     "createPlan": "创建计划",
     "recoveryEffect": "康复效果对比",
     "recoveryEffectDesc": "完成康复计划后输入恢复程度，与业界平均对比",
-    "analyze": "效果分析"
+    "analyze": "效果分析",
+    "checkinStats": "打卡统计",
+    "viewCheckinStats": "查看详细数据"
   },
   "exercises": {
     "title": "锻炼规划",
@@ -76,6 +78,7 @@
     "surgeryDate": "手术日期",
     "surgeryDateRequired": "请输入手术日期",
     "surgeryDateDescription": "为了生成合适的康复计划，请告知您的手术日期",
+    "surgeryDateFuture": "手术日期不能是未来日期",
     "confirmStart": "确定要开始\"{{name}}\"这个计划吗？",
     "planAdded": "{{name}} 已添加到您的锻炼计划！",
     "surgeryType": "术后康复",
@@ -125,6 +128,27 @@
       "completionRate": "完成率",
       "skipped": "已跳过",
       "noData": "暂无统计数据"
+    },
+    "statsPage": {
+      "title": "打卡统计数据",
+      "rehabPlans": "📋 康复计划",
+      "fitnessPlans": "💪 锻炼计划",
+      "selectPlan": "选择计划：",
+      "noRehabPlans": "暂无康复计划",
+      "noFitnessPlans": "暂无锻炼计划",
+      "noData": "暂无打卡数据",
+      "consecutiveDays": "连续打卡天数",
+      "completedCheckins": "已完成打卡",
+      "missedCheckins": "缺卡次数",
+      "weeklyTrend": "近 8 周完成率趋势",
+      "analysis": "完成率分析",
+      "completionRate": "完成率"
+    },
+    "tips": {
+      "title": "打卡小贴士",
+      "tip1": "每天按时完成打卡，追踪康复进展",
+      "tip2": "记录疼痛等级和感受，帮助医生评估",
+      "tip3": "如有异常疼痛，请及时咨询医生"
     }
   },
   "planDetail": {
@@ -232,7 +256,7 @@
     "registerTitle": "创建账户",
     "registerSubtitle": "填写您的信息以开始使用",
     "confirmPassword": "确认密码",
-    "passwordPlaceholder": "至少 8 位",
+    "passwordPlaceholder": "至少 5 位",
     "confirmPasswordPlaceholder": "再次输入密码",
     "noAccount": "还没有账户？",
     "hasAccount": "已有账户？",

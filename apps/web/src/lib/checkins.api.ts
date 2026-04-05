@@ -78,6 +78,21 @@ export interface CheckinFormData {
 }
 
 /**
+ * 获取今日打卡任务（合并待打卡和已完成）
+ */
+export async function getTodayCheckinsAll(): Promise<{
+  date: string
+  pendingTasks: TodayTask[]
+  completedTasks: TodayTask[]
+  total: number
+}> {
+  const response = await fetch(`${API_BASE_URL}/api/user/checkins/today/all`, {
+    ...getOptions(true),
+  })
+  return handleResponse<{ date: string; pendingTasks: TodayTask[]; completedTasks: TodayTask[]; total: number }>(response)
+}
+
+/**
  * 获取今日打卡任务
  */
 export async function getTodayCheckins(): Promise<{
@@ -111,10 +126,14 @@ export async function getTodayCompletedCheckins(): Promise<{
 export async function getCheckinStats(params?: {
   startDate?: string
   endDate?: string
+  planId?: string
+  planType?: 'REHAB' | 'FITNESS'
 }): Promise<{ stats: CheckinStats }> {
   const queryParams = new URLSearchParams()
   if (params?.startDate) queryParams.append('startDate', params.startDate)
   if (params?.endDate) queryParams.append('endDate', params.endDate)
+  if (params?.planId) queryParams.append('planId', params.planId)
+  if (params?.planType) queryParams.append('planType', params.planType)
 
   const response = await fetch(
     `${API_BASE_URL}/api/user/checkins/stats?${queryParams}`,
