@@ -465,7 +465,9 @@ export async function deleteCheckin(req: Request, res: Response): Promise<void> 
 export async function getCheckinStats(req: Request, res: Response): Promise<void> {
   try {
     const userId = (req as any).user?.userId
-    const { startDate, endDate, planId, planType } = req.query
+    const { startDate, endDate } = req.query
+    const planId = req.query.planId as string | undefined
+    const planType = req.query.planType as string | undefined
 
     // 1. 获取实际打卡记录
     const where: any = { userId }
