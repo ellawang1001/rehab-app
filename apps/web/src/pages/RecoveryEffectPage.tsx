@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
@@ -7,6 +7,285 @@ import { Input } from '@/components/ui/Input'
 import { useRecoveryOverview, useCreateOrUpdateRecoveryLevel } from '@/hooks/useRecoveryLevels'
 import { StatsCardSkeleton, CardListSkeleton } from '@/components/skeletons'
 import { getExerciseName } from '@/lib/localization'
+
+// 独立的表单卡片组件 - 待输入恢复等级
+interface PendingPlanCardProps {
+  plan: {
+    planId: string
+    nameZh: string
+    nameEn?: string | null
+    completedAt: string
+    templateRecoveryLevel: number
+  }
+  isExpanded: boolean
+  isSaving: boolean
+  onSave: (planId: string, recoveryLevel: string, notes: string) => Promise<void>
+  onToggle: (planId: string) => void
+  t: (key: string) => string
+  i18n: { language: string }
+}
+
+const PendingPlanCard = ({
+  plan,
+  isExpanded,
+  isSaving,
+  onSave,
+  onToggle,
+  t,
+  i18n,
+}: PendingPlanCardProps) => {
+  // 每个卡片内部管理自己的表单状态
+  const [recoveryLevel, setRecoveryLevel] = useState('')
+  const [notes, setNotes] = useState('')
+  const prevExpandedRef = useRef(isExpanded)
+
+  // 收起时清空表单
+  useEffect(() => {
+    if (!isExpanded && prevExpandedRef.current) {
+      setRecoveryLevel('')
+      setNotes('')
+    }
+    prevExpandedRef.current = isExpanded
+  }, [isExpanded])
+
+  const handleSave = useCallback(() => {
+    onSave(plan.planId, recoveryLevel, notes)
+  }, [plan.planId, recoveryLevel, notes, onSave])
+
+  return (
+    <div className="bg-background rounded-lg p-4 border border-gray-200">
+      <div className="flex items-center justify-between mb-2">
+        <div className="flex-1">
+          <h3 className="font-medium text-lg text-foreground">{getExerciseName(plan, i18n.language)}</h3>
+          <p className="text-sm text-muted-foreground">
+            {t('recovery.completedAt')}: {new Date(plan.completedAt).toLocaleDateString(i18n.language === 'zh' ? 'zh-CN' : 'en-US')}
+          </p>
+          <p className="text-sm text-muted-foreground mt-1">
+            {t('recovery.industryAverage')}: {plan.templateRecoveryLevel}
+          </p>
+        </div>
+        <Button
+          onClick={() => onToggle(plan.planId)}
+          className="bg-gradient-to-r from-orange-500 to-pink-500 text-white"
+        >
+          {isExpanded ? t('common.cancel') : t('recovery.saveRecovery')}
+        </Button>
+      </div>
+
+      {/* 展开的输入框 */}
+      {isExpanded && (
+        <div className="mt-4 pt-4 border-t border-orange-100 space-y-4">
+          <div>
+            <label className="block text-sm font-medium mb-1 text-foreground">{t('recovery.recoveryLevel')}</label>
+            <Input
+              type="number"
+              step="0.1"
+              min="0"
+              max="100"
+              value={recoveryLevel}
+              onChange={(e) => setRecoveryLevel(e.target.value)}
+              placeholder="e.g. 75.5"
+              className="bg-background border-gray-200 text-foreground"
+            />
+            <p className="text-xs text-muted-foreground mt-1">{t('recovery.recoveryLevelDesc')}</p>
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1 text-foreground">{t('recovery.notes')}</label>
+            <textarea
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              rows={3}
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
+              placeholder={t('recovery.notesPlaceholder')}
+            />
+          </div>
+          <div className="flex gap-2">
+            <Button
+              onClick={handleSave}
+              disabled={isSaving || !recoveryLevel}
+              className="bg-gradient-to-r from-orange-500 to-pink-500 text-white"
+            >
+              {isSaving ? t('common.saving') : t('common.save')}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => onToggle(plan.planId)}
+            >
+              {t('common.cancel')}
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// 使用 React.memo 避免不必要的重渲染
+const MemoizedPendingPlanCard = React.memo(PendingPlanCard)
+
+// 独立的表单卡片组件 - 已完成对比历史
+interface CompletedPlanCardProps {
+  item: {
+    planId: string
+    nameZh: string
+    nameEn?: string | null
+    completedAt: string
+    totalWeeks: number
+    userRecoveryLevel: number | null
+    templateRecoveryLevel: number
+    difference: number | null
+    recoveryGrade: string
+    gradeIcon: string
+  }
+  isExpanded: boolean
+  isSaving: boolean
+  onSave: (planId: string, recoveryLevel: string, notes: string) => Promise<void>
+  onToggle: (planId: string) => void
+  initialRecoveryLevel: string
+  t: (key: string) => string
+  i18n: { language: string }
+}
+
+const CompletedPlanCard = ({
+  item,
+  isExpanded,
+  isSaving,
+  onSave,
+  onToggle,
+  initialRecoveryLevel,
+  t,
+  i18n,
+}: CompletedPlanCardProps) => {
+  // 每个卡片内部管理自己的表单状态
+  const [recoveryLevel, setRecoveryLevel] = useState(initialRecoveryLevel)
+  const [notes, setNotes] = useState('')
+
+  // 同步初始值变化
+  React.useEffect(() => {
+    if (!isExpanded) {
+      setRecoveryLevel(initialRecoveryLevel)
+      setNotes('')
+    }
+  }, [isExpanded, initialRecoveryLevel])
+
+  const handleSave = useCallback(() => {
+    onSave(item.planId, recoveryLevel, notes)
+  }, [item.planId, recoveryLevel, notes, onSave])
+
+  return (
+    <Card className="bg-white border-gray-200 card-hover">
+      <CardContent className="pt-6">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex-1">
+            <h3 className="font-medium text-lg text-foreground">{getExerciseName(item, i18n.language)}</h3>
+            <p className="text-sm text-muted-foreground">
+              {t('recovery.completedAt')} {new Date(item.completedAt).toLocaleDateString(i18n.language === 'zh' ? 'zh-CN' : 'en-US')} | {item.totalWeeks} {t('planDetail.weeks')}
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => onToggle(item.planId)}
+          >
+            {isExpanded ? t('common.cancel') : t('common.edit')}
+          </Button>
+        </div>
+
+        {/* 展开的编辑框 */}
+        {isExpanded && (
+          <div className="mt-4 pt-4 border-t space-y-4 mb-4">
+            <div>
+              <label className="block text-sm font-medium mb-1 text-foreground">{t('recovery.recoveryLevel')}</label>
+              <Input
+                type="number"
+                step="0.1"
+                min="0"
+                max="100"
+                value={recoveryLevel}
+                onChange={(e) => setRecoveryLevel(e.target.value)}
+                placeholder="e.g. 75.5"
+                className="bg-background border-gray-200 text-foreground"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1 text-foreground">{t('recovery.notes')}</label>
+              <textarea
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                rows={3}
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
+                placeholder={t('recovery.notesPlaceholder')}
+              />
+            </div>
+            <div className="flex gap-2">
+              <Button
+                onClick={handleSave}
+                disabled={isSaving || !recoveryLevel}
+                className="bg-gradient-to-r from-orange-500 to-pink-500 text-white"
+              >
+                {isSaving ? t('common.saving') : t('common.save')}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => onToggle(item.planId)}
+              >
+                {t('common.cancel')}
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {/* 进度条对比 */}
+        <div className="grid grid-cols-2 gap-4">
+          <div className="text-center p-3 bg-purple-50 dark:bg-purple-900/20 rounded-lg">
+            <p className="text-xs text-muted-foreground mb-2">{t('recovery.yourRecovery')}</p>
+            <p className={`text-2xl font-bold ${item.userRecoveryLevel !== null ? 'text-purple-600 dark:text-purple-400' : 'text-muted-foreground'}`}>
+              {item.userRecoveryLevel !== null ? item.userRecoveryLevel.toFixed(1) : '-'}
+            </p>
+            <div className="mt-2 h-2 bg-muted rounded-full overflow-hidden">
+              <div
+                className="h-full bg-gradient-to-r from-purple-500 to-purple-600 transition-all"
+                style={{ width: `${item.userRecoveryLevel !== null ? item.userRecoveryLevel : 0}%` }}
+              />
+            </div>
+          </div>
+          <div className="text-center p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+            <p className="text-xs text-muted-foreground mb-2">{t('recovery.industryAverage')}</p>
+            <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">{item.templateRecoveryLevel.toFixed(1)}</p>
+            <div className="mt-2 h-2 bg-muted rounded-full overflow-hidden">
+              <div
+                className="h-full bg-gradient-to-r from-blue-500 to-blue-600 transition-all"
+                style={{ width: `${(item.templateRecoveryLevel / 100) * 100}%` }}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* 等级和差异 */}
+        <div className="flex items-center justify-between mt-4">
+          <div>
+            <span className="text-sm">{item.gradeIcon}</span>
+            <span className="ml-2 text-sm font-medium text-foreground">{item.recoveryGrade}</span>
+          </div>
+          <div className={`text-lg font-bold ${
+            item.difference === null ? 'text-muted-foreground' :
+            item.difference > 0 ? 'text-green-600 dark:text-green-400' :
+            item.difference < 0 ? 'text-red-600 dark:text-red-400' : 'text-foreground'
+          }`}>
+            {item.difference === null ? '-' :
+              item.difference > 0 ? `+${item.difference.toFixed(1)} ${t('recovery.higherThanAverage')}` :
+              item.difference < 0 ? `${item.difference.toFixed(1)} ${t('recovery.lowerThanAverage')}` :
+              `±0.0 ${t('recovery.equalAverage')}`
+            }
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
+
+// 使用 React.memo 避免不必要的重渲染
+const MemoizedCompletedPlanCard = React.memo(CompletedPlanCard)
 
 export default function RecoveryEffectPage() {
   const { t, i18n } = useTranslation()
@@ -18,7 +297,28 @@ export default function RecoveryEffectPage() {
   const [activeTab, setActiveTab] = useState<'pending' | 'history'>('pending')
   const [savingRecovery, setSavingRecovery] = useState<string | null>(null)
   const [expandedPlanId, setExpandedPlanId] = useState<string | null>(null)
-  const [recoveryForms, setRecoveryForms] = useState<Record<string, { recoveryLevel: string; notes: string }>>({})
+
+  // 统一的保存处理函数
+  const handleSaveRecovery = useCallback(async (planId: string, recoveryLevel: string, notes: string) => {
+    setSavingRecovery(planId)
+    try {
+      await createOrUpdateRecoveryLevel.mutateAsync({
+        userRehabPlanId: planId,
+        recoveryLevel: parseFloat(recoveryLevel),
+        notes: notes || undefined,
+      })
+      alert(t('recovery.recoveryLevelSaved'))
+      setExpandedPlanId(null)
+    } catch (err) {
+      alert(err instanceof Error ? err.message : t('common.saveFailed'))
+    } finally {
+      setSavingRecovery(null)
+    }
+  }, [createOrUpdateRecoveryLevel, t])
+
+  const handleToggleExpanded = useCallback((planId: string) => {
+    setExpandedPlanId(prev => prev === planId ? null : planId)
+  }, [])
 
   if (isLoading) {
     return (
@@ -45,25 +345,6 @@ export default function RecoveryEffectPage() {
         </main>
       </div>
     )
-  }
-
-  const handleSaveRecovery = async (planId: string) => {
-    setSavingRecovery(planId)
-    try {
-      const form = recoveryForms[planId] || { recoveryLevel: '', notes: '' }
-      await createOrUpdateRecoveryLevel.mutateAsync({
-        userRehabPlanId: planId,
-        recoveryLevel: parseFloat(form.recoveryLevel),
-        notes: form.notes || undefined,
-      })
-      alert(t('recovery.recoveryLevelSaved'))
-      setRecoveryForms(prev => ({ ...prev, [planId]: { recoveryLevel: '', notes: '' } }))
-      setExpandedPlanId(null)
-    } catch (err) {
-      alert(err instanceof Error ? err.message : t('common.saveFailed'))
-    } finally {
-      setSavingRecovery(null)
-    }
   }
 
   if (!overview) {
@@ -199,27 +480,27 @@ export default function RecoveryEffectPage() {
             </Card>
           )}
 
-          {/* Tab 切换器 - 待输入和已完成历史 */}
+          {/* Tab 切换器 - 使用 useMemo 缓存 className */}
           {(overview.status === 'HAS_PENDING' || (overview.status === 'ALL_COMPLETED' && overview.pendingPlans.length > 0) || overview.completedWithRecovery.length > 0) && (
             <div className="mb-6">
               <div className="flex p-1 bg-gray-200 rounded-xl shadow-inner">
                 <button
                   onClick={() => setActiveTab('pending')}
-                  className={`flex-1 py-3 rounded-lg text-sm font-medium transition-all duration-200 shadow-sm ${
+                  className={useMemo(() => `flex-1 py-3 rounded-lg text-sm font-medium transition-all duration-200 shadow-sm ${
                     activeTab === 'pending'
                       ? 'bg-orange-600 text-white shadow-md'
                       : 'text-gray-600 hover:text-gray-900 hover:bg-gray-300/50'
-                  }`}
+                  }`, [activeTab])}
                 >
                   ✏️ 待输入恢复等级
                 </button>
                 <button
                   onClick={() => setActiveTab('history')}
-                  className={`flex-1 py-3 rounded-lg text-sm font-medium transition-all duration-200 shadow-sm ${
+                  className={useMemo(() => `flex-1 py-3 rounded-lg text-sm font-medium transition-all duration-200 shadow-sm ${
                     activeTab === 'history'
                       ? 'bg-purple-600 text-white shadow-md'
                       : 'text-gray-600 hover:text-gray-900 hover:bg-gray-300/50'
-                  }`}
+                  }`, [activeTab])}
                 >
                   📊 已完成对比历史
                 </button>
@@ -243,85 +524,18 @@ export default function RecoveryEffectPage() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  {overview.pendingPlans.map((plan) => {
-                    const isExpanded = expandedPlanId === plan.planId
-                    const form = recoveryForms[plan.planId] || { recoveryLevel: '', notes: '' }
-                    return (
-                      <div key={plan.planId} className="bg-background rounded-lg p-4 border border-gray-200">
-                        <div className="flex items-center justify-between mb-2">
-                          <div className="flex-1">
-                            <h3 className="font-medium text-lg text-foreground">{getExerciseName(plan, i18n.language)}</h3>
-                            <p className="text-sm text-muted-foreground">
-                              {t('recovery.completedAt')}: {plan.completedAt ? new Date(plan.completedAt).toLocaleDateString(i18n.language === 'zh' ? 'zh-CN' : 'en-US') : t('common.error')}
-                            </p>
-                            <p className="text-sm text-muted-foreground mt-1">
-                              {t('recovery.industryAverage')}: {plan.templateRecoveryLevel}
-                            </p>
-                          </div>
-                          <Button
-                            onClick={() => {
-                              if (isExpanded) {
-                                setExpandedPlanId(null)
-                              } else {
-                                setExpandedPlanId(plan.planId)
-                                if (!recoveryForms[plan.planId]) {
-                                  setRecoveryForms(prev => ({ ...prev, [plan.planId]: { recoveryLevel: '', notes: '' } }))
-                                }
-                              }
-                            }}
-                            className="bg-gradient-to-r from-orange-500 to-pink-500 text-white"
-                          >
-                            {isExpanded ? t('common.cancel') : t('recovery.saveRecovery')}
-                          </Button>
-                        </div>
-
-                        {/* 展开的输入框 */}
-                        {isExpanded && (
-                          <div className="mt-4 pt-4 border-t border-orange-100 space-y-4">
-                            <div>
-                              <label className="block text-sm font-medium mb-1 text-foreground">{t('recovery.recoveryLevel')}</label>
-                              <Input
-                                type="number"
-                                step="0.1"
-                                min="0"
-                                max="100"
-                                value={form.recoveryLevel}
-                                onChange={(e) => setRecoveryForms(prev => ({ ...prev, [plan.planId]: { ...form, recoveryLevel: e.target.value } }))}
-                                placeholder="e.g. 75.5"
-                                className="bg-background border-gray-200 text-foreground"
-                              />
-                              <p className="text-xs text-muted-foreground mt-1">{t('recovery.recoveryLevelDesc')}</p>
-                            </div>
-                            <div>
-                              <label className="block text-sm font-medium mb-1 text-foreground">{t('recovery.notes')}</label>
-                              <textarea
-                                value={form.notes}
-                                onChange={(e) => setRecoveryForms(prev => ({ ...prev, [plan.planId]: { ...form, notes: e.target.value } }))}
-                                rows={3}
-                                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
-                                placeholder={t('recovery.notesPlaceholder')}
-                              />
-                            </div>
-                            <div className="flex gap-2">
-                              <Button
-                                onClick={() => handleSaveRecovery(plan.planId)}
-                                disabled={savingRecovery === plan.planId || !form.recoveryLevel || createOrUpdateRecoveryLevel.isPending}
-                                className="bg-gradient-to-r from-orange-500 to-pink-500 text-white"
-                              >
-                                {savingRecovery === plan.planId || createOrUpdateRecoveryLevel.isPending ? t('common.saving') : t('common.save')}
-                              </Button>
-                              <Button
-                                variant="outline"
-                                onClick={() => setExpandedPlanId(null)}
-                              >
-                                {t('common.cancel')}
-                              </Button>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    )
-                  })}
+                  {overview.pendingPlans.map((plan) => (
+                    <MemoizedPendingPlanCard
+                      key={plan.planId}
+                      plan={plan}
+                      isExpanded={expandedPlanId === plan.planId}
+                      isSaving={savingRecovery === plan.planId}
+                      onSave={handleSaveRecovery}
+                      onToggle={handleToggleExpanded}
+                      t={t}
+                      i18n={i18n}
+                    />
+                  ))}
                 </div>
               </CardContent>
             </Card>
@@ -348,127 +562,19 @@ export default function RecoveryEffectPage() {
               </div>
 
               <div className="space-y-4">
-                {overview.completedWithRecovery.map((item) => {
-                  const isExpanded = expandedPlanId === item.planId
-                  const form = recoveryForms[item.planId] || { recoveryLevel: item.userRecoveryLevel?.toString() || '', notes: '' }
-                  return (
-                    <Card key={item.planId} className="bg-white border-gray-200 card-hover">
-                      <CardContent className="pt-6">
-                        <div className="flex items-center justify-between mb-4">
-                          <div className="flex-1">
-                            <h3 className="font-medium text-lg text-foreground">{getExerciseName(item, i18n.language)}</h3>
-                            <p className="text-sm text-muted-foreground">
-                              {t('recovery.completedAt')} {new Date(item.completedAt).toLocaleDateString(i18n.language === 'zh' ? 'zh-CN' : 'en-US')} | {item.totalWeeks} {t('planDetail.weeks')}
-                            </p>
-                          </div>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                              if (isExpanded) {
-                                setExpandedPlanId(null)
-                              } else {
-                                setExpandedPlanId(item.planId)
-                                setRecoveryForms(prev => ({ ...prev, [item.planId]: { recoveryLevel: item.userRecoveryLevel?.toString() || '', notes: '' } }))
-                              }
-                            }}
-                          >
-                            {isExpanded ? t('common.cancel') : t('common.edit')}
-                          </Button>
-                        </div>
-
-                        {/* 展开的编辑框 */}
-                        {isExpanded && (
-                          <div className="mt-4 pt-4 border-t space-y-4 mb-4">
-                            <div>
-                              <label className="block text-sm font-medium mb-1 text-foreground">{t('recovery.recoveryLevel')}</label>
-                              <Input
-                                type="number"
-                                step="0.1"
-                                min="0"
-                                max="100"
-                                value={form.recoveryLevel}
-                                onChange={(e) => setRecoveryForms(prev => ({ ...prev, [item.planId]: { ...form, recoveryLevel: e.target.value } }))}
-                                placeholder="e.g. 75.5"
-                                className="bg-background border-gray-200 text-foreground"
-                              />
-                            </div>
-                            <div>
-                              <label className="block text-sm font-medium mb-1 text-foreground">{t('recovery.notes')}</label>
-                              <textarea
-                                value={form.notes}
-                                onChange={(e) => setRecoveryForms(prev => ({ ...prev, [item.planId]: { ...form, notes: e.target.value } }))}
-                                rows={3}
-                                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
-                                placeholder={t('recovery.notesPlaceholder')}
-                              />
-                            </div>
-                            <div className="flex gap-2">
-                              <Button
-                                onClick={() => handleSaveRecovery(item.planId)}
-                                disabled={savingRecovery === item.planId || !form.recoveryLevel || createOrUpdateRecoveryLevel.isPending}
-                                className="bg-gradient-to-r from-orange-500 to-pink-500 text-white"
-                              >
-                                {savingRecovery === item.planId || createOrUpdateRecoveryLevel.isPending ? t('common.saving') : t('common.save')}
-                              </Button>
-                              <Button
-                                variant="outline"
-                                onClick={() => setExpandedPlanId(null)}
-                              >
-                                {t('common.cancel')}
-                              </Button>
-                            </div>
-                          </div>
-                        )}
-
-                        {/* 进度条对比 */}
-                        <div className="grid grid-cols-2 gap-4">
-                          <div className="text-center p-3 bg-purple-50 dark:bg-purple-900/20 rounded-lg">
-                            <p className="text-xs text-muted-foreground mb-2">{t('recovery.yourRecovery')}</p>
-                            <p className={`text-2xl font-bold ${item.userRecoveryLevel !== null ? 'text-purple-600 dark:text-purple-400' : 'text-muted-foreground'}`}>
-                              {item.userRecoveryLevel !== null ? item.userRecoveryLevel.toFixed(1) : '-'}
-                            </p>
-                            <div className="mt-2 h-2 bg-muted rounded-full overflow-hidden">
-                              <div
-                                className="h-full bg-gradient-to-r from-purple-500 to-purple-600 transition-all"
-                                style={{ width: `${item.userRecoveryLevel !== null ? item.userRecoveryLevel : 0}%` }}
-                              />
-                            </div>
-                          </div>
-                          <div className="text-center p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
-                            <p className="text-xs text-muted-foreground mb-2">{t('recovery.industryAverage')}</p>
-                            <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">{item.templateRecoveryLevel.toFixed(1)}</p>
-                            <div className="mt-2 h-2 bg-muted rounded-full overflow-hidden">
-                              <div
-                                className="h-full bg-gradient-to-r from-blue-500 to-blue-600 transition-all"
-                                style={{ width: `${(item.templateRecoveryLevel / 100) * 100}%` }}
-                              />
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* 等级和差异 */}
-                        <div className="flex items-center justify-between mt-4">
-                          <div>
-                            <span className="text-sm">{item.gradeIcon}</span>
-                            <span className="ml-2 text-sm font-medium text-foreground">{item.recoveryGrade}</span>
-                          </div>
-                          <div className={`text-lg font-bold ${
-                            item.difference === null ? 'text-muted-foreground' :
-                            item.difference > 0 ? 'text-green-600 dark:text-green-400' :
-                            item.difference < 0 ? 'text-red-600 dark:text-red-400' : 'text-foreground'
-                          }`}>
-                            {item.difference === null ? '-' :
-                              item.difference > 0 ? `+${item.difference.toFixed(1)} ${t('recovery.higherThanAverage')}` :
-                              item.difference < 0 ? `${item.difference.toFixed(1)} ${t('recovery.lowerThanAverage')}` :
-                              `±0.0 ${t('recovery.equalAverage')}`
-                            }
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )
-                })}
+                {overview.completedWithRecovery.map((item) => (
+                  <MemoizedCompletedPlanCard
+                    key={item.planId}
+                    item={item}
+                    isExpanded={expandedPlanId === item.planId}
+                    isSaving={savingRecovery === item.planId}
+                    onSave={handleSaveRecovery}
+                    onToggle={handleToggleExpanded}
+                    initialRecoveryLevel={item.userRecoveryLevel?.toString() || ''}
+                    t={t}
+                    i18n={i18n}
+                  />
+                ))}
               </div>
             </div>
           )}
