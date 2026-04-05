@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button'
 import { DetailPageSkeleton } from '@/components/skeletons'
 import { getExerciseName } from '@/lib/localization'
 import { useFitnessPlanDetail, useFitnessPlanCheckins, useCreateFitnessCheckin, type CheckinFormData } from '@/hooks/useFitnessPlanDetail'
+import { useToast } from '@/components/ui/Toast'
 
 const API_BASE_URL = import.meta.env.DEV ? '' : import.meta.env.VITE_API_URL || 'https://rehab-app-production.up.railway.app'
 
@@ -156,6 +157,7 @@ export default function FitnessPlanDetailPage() {
   const { t, i18n } = useTranslation()
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const { showToast, ToastComponent } = useToast()
 
   // React Query hooks
   const { data: plan, isLoading } = useFitnessPlanDetail(id || null)
@@ -191,7 +193,7 @@ export default function FitnessPlanDetailPage() {
     const existingStatus = checkinStatus[scheduledDate]
 
     if (existingStatus === 'COMPLETED') {
-      alert(t('planDetail.alreadyCheckedIn'))
+      showToast(t('planDetail.alreadyCheckedIn'), 'info')
       return
     }
 
@@ -205,9 +207,9 @@ export default function FitnessPlanDetailPage() {
       }
 
       await createCheckinMutation.mutateAsync(data)
-      alert(t('planDetail.checkinSuccess'))
+      showToast(t('planDetail.checkinSuccess'), 'success')
     } catch (err) {
-      alert(err instanceof Error ? err.message : t('planDetail.checkinFailed'))
+      showToast(err instanceof Error ? err.message : t('planDetail.checkinFailed'), 'error')
     }
   }
 
@@ -600,6 +602,9 @@ export default function FitnessPlanDetailPage() {
             t={t}
           />
         )}
+
+        {/* Toast 通知 */}
+        {ToastComponent}
       </div>
     </div>
   )

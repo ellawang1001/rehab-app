@@ -18,15 +18,21 @@ const queryKeys = {
   },
 }
 
+interface UsePlanOptions {
+  enabled?: boolean
+}
+
 /**
  * 获取用户的康复计划列表
  */
-export function useUserRehabPlans(filters?: { status?: string }) {
+export function useUserRehabPlans(filters?: { status?: string }, options?: UsePlanOptions) {
   return useQuery({
     queryKey: queryKeys.rehabPlans.list(filters || {}),
     queryFn: getUserRehabPlans,
     select: (data) => data.plans,
-    staleTime: 5 * 60 * 1000, // 5 分钟
+    staleTime: 15 * 60 * 1000, // 15 分钟
+    gcTime: 30 * 60 * 1000, // 30 分钟
+    enabled: options?.enabled ?? true,
   })
 }
 

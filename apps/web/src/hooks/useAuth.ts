@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import i18n from '../i18n'
 import {
   login as loginApi,
@@ -7,6 +7,7 @@ import {
   getMe,
   setAuthToken,
   getAuthToken,
+  decodeTokenInfo,
   type LoginData,
   type RegisterData,
 } from '../lib/api'
@@ -33,6 +34,7 @@ interface UseAuthReturn {
 // 认证初始化完成标志
 let authInitialized = false
 let authUser: User | null = null
+let authVerifyInProgress = false
 
 // 多 Tab 状态同步 - BroadcastChannel
 let authChannel: BroadcastChannel | null = null
@@ -47,6 +49,7 @@ if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
       localStorage.removeItem('auth_token')
       authInitialized = false
       authUser = null
+      authVerifyInProgress = false
       // 触发状态更新事件
       window.dispatchEvent(new Event('auth-logout'))
     }
@@ -55,31 +58,53 @@ if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
 
 /**
  * 认证 Hook - 管理用户认证状态
+ * 优化：非阻塞式验证，优先使用 token 解码显示用户信息
  */
 export function useAuth(): UseAuthReturn {
-  const [user, setUser] = useState<User | null>(() => authUser)
-  const [loading, setLoading] = useState(!authInitialized)
+  const initAttempted = useRef(false)
+
+  // 优先从 token 解码获取用户信息（非阻塞）
+  const [user, setUser] = useState<User | null>(() => {
+    if (authUser) return authUser
+    const token = getAuthToken()
+    if (token) {
+      try {
+        const decoded = decodeTokenInfo(token)
+        // 确保返回正确的 User 类型
+        if (decoded && 'id' in decoded && 'languagePreference' in decoded) {
+          return decoded as User
+        }
+      } catch {
+        return null
+      }
+    }
+    return null
+  })
+
+  // 初始状态设为不阻塞（优化：不等待 API 验证）
+  const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  // 初始化时检查登录状态
+  // 初始化时后台验证 token（非阻塞）
   useEffect(() => {
-    // 如果已经初始化过，直接返回
-    if (authInitialized) {
-      setLoading(false)
+    if (authInitialized || initAttempted.current || authVerifyInProgress) {
       return
     }
+
+    initAttempted.current = true
+    authVerifyInProgress = true
 
     const initAuth = async () => {
       const token = getAuthToken()
       if (token) {
         try {
-          const { user } = await getMe()
-          setUser(user)
-          authUser = user
+          const { user: serverUser } = await getMe()
+          setUser(serverUser)
+          authUser = serverUser
           // 根据用户语言偏好设置界面语言
-          if (user.languagePreference === 'EN') {
+          if (serverUser.languagePreference === 'EN') {
             i18n.changeLanguage('en')
-          } else if (user.languagePreference === 'ZH') {
+          } else if (serverUser.languagePreference === 'ZH') {
             i18n.changeLanguage('zh')
           }
         } catch (err) {
@@ -89,16 +114,19 @@ export function useAuth(): UseAuthReturn {
               errorMessage.includes('Token') || errorMessage.includes('Unauthorized')) {
             logoutApi()
             authUser = null
+            setUser(null)
           } else {
-            // 网络错误等其他问题，仍然认为用户已登录
-            console.warn('验证用户信息失败，但保留登录状态:', err)
+            // 网络错误等其他问题，保留从 token 解码的用户信息
+            console.warn('验证用户信息失败，使用缓存数据:', err)
           }
         }
       }
       authInitialized = true
+      authVerifyInProgress = false
       setLoading(false)
     }
 
+    // 后台验证，不阻塞 UI
     initAuth()
 
     // 监听其他 Tab 的登出事件
@@ -106,6 +134,7 @@ export function useAuth(): UseAuthReturn {
       setUser(null)
       authUser = null
       authInitialized = false
+      authVerifyInProgress = false
       setLoading(false)
     }
 

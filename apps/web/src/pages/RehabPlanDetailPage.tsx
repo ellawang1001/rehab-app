@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button'
 import { DetailPageSkeleton } from '@/components/skeletons'
 import { getExerciseName } from '@/lib/localization'
 import { useRehabPlanDetail, useRehabPlanCheckins, useCreateRehabCheckin, useUpdateRehabPlanStatus, type CheckinFormData } from '@/hooks/useRehabPlanDetail'
+import { useToast } from '@/components/ui/Toast'
 
 const API_BASE_URL = import.meta.env.DEV ? '' : import.meta.env.VITE_API_URL || 'https://rehab-app-production.up.railway.app'
 
@@ -156,6 +157,7 @@ export default function RehabPlanDetailPage() {
   const { t, i18n } = useTranslation()
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const { showToast, ToastComponent } = useToast()
 
   // React Query hooks
   const { data: plan, isLoading } = useRehabPlanDetail(id || null)
@@ -192,7 +194,7 @@ export default function RehabPlanDetailPage() {
     const existingStatus = checkinStatus[scheduledDate]
 
     if (existingStatus === 'COMPLETED') {
-      alert(t('planDetail.alreadyCheckedIn'))
+      showToast(t('planDetail.alreadyCheckedIn'), 'info')
       return
     }
 
@@ -206,19 +208,20 @@ export default function RehabPlanDetailPage() {
       }
 
       await createCheckinMutation.mutateAsync(data)
-      alert(t('planDetail.checkinSuccess'))
+      showToast(t('planDetail.checkinSuccess'), 'success')
     } catch (err) {
-      alert(err instanceof Error ? err.message : t('planDetail.checkinFailed'))
+      showToast(err instanceof Error ? err.message : t('planDetail.checkinFailed'), 'error')
     }
   }
 
   const handleComplete = async () => {
     if (!plan) return
-    if (!confirm(t('planDetail.confirmComplete'))) return
     try {
       await updatePlanStatusMutation.mutateAsync({ id: plan.id, data: { status: 'COMPLETED' } })
+      showToast(t('planDetail.planCompleted'), 'success')
+      navigate('/my-plans')
     } catch (err) {
-      alert(err instanceof Error ? err.message : t('planDetail.operationFailed'))
+      showToast(err instanceof Error ? err.message : t('planDetail.operationFailed'), 'error')
     }
   }
 
@@ -611,6 +614,9 @@ export default function RehabPlanDetailPage() {
             t={t}
           />
         )}
+
+        {/* Toast 通知 */}
+        {ToastComponent}
       </div>
     </div>
   )

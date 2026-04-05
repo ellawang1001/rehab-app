@@ -8,9 +8,11 @@ import { Input } from '@/components/ui/Input'
 import { FormPageSkeleton } from '@/components/skeletons'
 import { useNotificationPreferences, useUpdateNotificationPreferences } from '@/hooks/useNotificationSettings'
 import type { NotificationPreferenceFormData } from '@/lib/notifications.api'
+import { useToast } from '@/components/ui/Toast'
 
 export default function NotificationSettingsPage() {
   const { t } = useTranslation()
+  const { showToast, ToastComponent } = useToast()
 
   // React Query hooks
   const { data: preferences, isLoading } = useNotificationPreferences()
@@ -36,9 +38,9 @@ export default function NotificationSettingsPage() {
     if (!formData) return
     try {
       await updateMutation.mutateAsync(formData)
-      alert(t('profile.saveSuccess'))
+      showToast(t('profile.saveSuccess'), 'success')
     } catch (err) {
-      alert(err instanceof Error ? err.message : t('profile.saveFailed'))
+      showToast(err instanceof Error ? err.message : t('profile.saveFailed'), 'error')
     }
   }
 
@@ -177,6 +179,9 @@ export default function NotificationSettingsPage() {
           </Card>
         </div>
       </main>
+
+      {/* Toast 通知 */}
+      {ToastComponent}
     </div>
   )
 }

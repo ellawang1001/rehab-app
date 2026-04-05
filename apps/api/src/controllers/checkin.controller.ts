@@ -2,6 +2,241 @@ import { Request, Response } from 'express'
 import { prisma } from '../lib/prisma.js'
 
 /**
+ * 获取 Dashboard 概览数据（合并今日打卡和康复效果统计）
+ * GET /api/user/dashboard/overview
+ */
+export async function getDashboardOverview(req: Request, res: Response): Promise<void> {
+  try {
+    const userId = (req as any).user?.userId
+
+    // 获取今日打卡数据
+    const now = new Date()
+    const todayStr = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Shanghai' })
+    const today = new Date(todayStr + 'T00:00:00')
+    const tomorrow = new Date(today)
+    tomorrow.setDate(tomorrow.getDate() + 1)
+
+    // 并行获取打卡数据和康复效果数据
+    const [activeRehabPlans, activeFitnessPlans, completedCheckins, allRehabPlans] = await Promise.all([
+      // 今日待打卡的康复计划
+      prisma.userRehabPlan.findMany({
+        where: {
+          userId,
+          status: 'ACTIVE',
+        },
+        include: {
+          template: {
+            select: {
+              id: true,
+              nameZh: true,
+              nameEn: true,
+              rehabType: true,
+            },
+          },
+          planExercises: {
+            where: {
+              isActive: true,
+            },
+            select: {
+              exerciseId: true,
+              scheduledDays: true,
+              startWeek: true,
+              endWeek: true,
+            },
+          },
+        },
+        take: 20,
+      }),
+      // 今日待打卡的健身计划
+      prisma.userFitnessPlan.findMany({
+        where: {
+          userId,
+          status: 'ACTIVE',
+        },
+        include: {
+          template: {
+            select: {
+              id: true,
+              nameZh: true,
+              nameEn: true,
+              rehabType: true,
+            },
+          },
+          planExercises: {
+            where: {
+              isActive: true,
+            },
+            select: {
+              exerciseId: true,
+              scheduledDays: true,
+              startWeek: true,
+              endWeek: true,
+            },
+          },
+        },
+        take: 20,
+      }),
+      // 今日已完成打卡
+      prisma.dailyCheckin.findMany({
+        where: {
+          userId,
+          scheduledDate: {
+            gte: today,
+            lt: tomorrow,
+          },
+          status: 'COMPLETED',
+        },
+        select: {
+          rehabPlanId: true,
+          fitnessPlanId: true,
+        },
+      }),
+      // 康复计划（用于计算康复效果统计）
+      prisma.userRehabPlan.findMany({
+        where: { userId },
+        include: {
+          template: {
+            select: {
+              id: true,
+              nameZh: true,
+              nameEn: true,
+              totalWeeks: true,
+              recoveryLevel: true,
+            },
+          },
+          recoveryLevels: {
+            orderBy: { createdAt: 'desc' },
+            take: 1,
+          },
+        },
+        orderBy: { completedAt: 'desc' },
+      }),
+    ])
+
+    // 构建今日打卡数据
+    const getDayInPlan = (startDate: Date) => {
+      const start = new Date(startDate)
+      const diffTime = now.getTime() - start.getTime()
+      const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24))
+      return Math.max(0, diffDays)
+    }
+
+    const checkIsScheduledToday = (plan: any, dayInPlan: number) => {
+      const scheduledDays = plan.planExercises?.[0]?.scheduledDays
+      if (!scheduledDays || scheduledDays.length === 0) return false
+      const dayOfWeek = dayInPlan % 7
+      return scheduledDays.includes(dayOfWeek)
+    }
+
+    const pendingTasks: any[] = []
+    const completedTaskPlanIds = new Set<string>()
+
+    completedCheckins.forEach((checkin: any) => {
+      if (checkin.rehabPlanId) completedTaskPlanIds.add(checkin.rehabPlanId)
+      if (checkin.fitnessPlanId) completedTaskPlanIds.add(checkin.fitnessPlanId)
+    })
+
+    activeRehabPlans.forEach((plan: any) => {
+      const dayInPlan = getDayInPlan(plan.surgeryDate || plan.startDate)
+      const isScheduledToday = checkIsScheduledToday(plan, dayInPlan)
+      if (isScheduledToday && !completedTaskPlanIds.has(plan.id)) {
+        pendingTasks.push({
+          planId: plan.id,
+          planType: 'REHAB' as const,
+          planName: plan.template.nameZh,
+          nameZh: plan.template.nameZh,
+          nameEn: plan.template.nameEn,
+        })
+      }
+      if (isScheduledToday && completedTaskPlanIds.has(plan.id)) {
+        completedTaskPlanIds.add(plan.id)
+      }
+    })
+
+    activeFitnessPlans.forEach((plan: any) => {
+      const dayInPlan = getDayInPlan(plan.startDate)
+      const scheduledDays = plan.planExercises?.[0]?.scheduledDays
+      if (!scheduledDays || scheduledDays.length === 0) return
+      const dayOfWeek = dayInPlan % 7
+      const isScheduledToday = scheduledDays.includes(dayOfWeek)
+      if (isScheduledToday && !completedTaskPlanIds.has(plan.id)) {
+        pendingTasks.push({
+          planId: plan.id,
+          planType: 'FITNESS' as const,
+          planName: plan.template.nameZh,
+          nameZh: plan.template.nameZh,
+          nameEn: plan.template.nameEn,
+        })
+      }
+    })
+
+    const completedTasks: any[] = []
+    activeRehabPlans.forEach((plan: any) => {
+      if (completedTaskPlanIds.has(plan.id)) {
+        completedTasks.push({
+          planId: plan.id,
+          planType: 'REHAB' as const,
+          planName: plan.template.nameZh,
+          nameZh: plan.template.nameZh,
+          nameEn: plan.template.nameEn,
+        })
+      }
+    })
+    activeFitnessPlans.forEach((plan: any) => {
+      if (completedTaskPlanIds.has(plan.id)) {
+        completedTasks.push({
+          planId: plan.id,
+          planType: 'FITNESS' as const,
+          planName: plan.template.nameZh,
+          nameZh: plan.template.nameZh,
+          nameEn: plan.template.nameEn,
+        })
+      }
+    })
+
+    // 构建康复效果统计数据
+    const completedWithRecovery = allRehabPlans.filter(
+      p => p.status === 'COMPLETED' && p.recoveryLevels.length > 0
+    )
+
+    const recoveryData = completedWithRecovery.map((plan) => {
+      const userRecovery = plan.recoveryLevels[0]?.recoveryLevel || null
+      const templateRecovery = plan.template.recoveryLevel || 0
+      return {
+        userRecoveryLevel: userRecovery,
+        templateRecoveryLevel: templateRecovery,
+        difference: userRecovery !== null ? userRecovery - templateRecovery : null,
+      }
+    })
+
+    const avgDifference = recoveryData.length > 0
+      ? recoveryData.reduce((sum, item) => sum + (item.difference || 0), 0) / recoveryData.length
+      : 0
+
+    res.json({
+      todayCheckins: {
+        date: todayStr,
+        pendingTasks,
+        completedTasks,
+        total: pendingTasks.length,
+      },
+      recoveryOverview: {
+        stats: {
+          totalRecorded: completedWithRecovery.length,
+          avgDifference: parseFloat(avgDifference.toFixed(1)),
+        },
+      },
+    })
+  } catch (error) {
+    console.error('获取 Dashboard 概览失败:', {
+      message: error instanceof Error ? error.message : '未知错误',
+      stack: error instanceof Error ? error.stack : undefined,
+    })
+    res.status(500).json({ error: '获取 Dashboard 概览失败' })
+  }
+}
+
+/**
  * 获取今日打卡任务（合并 pending 和 completed）
  * GET /api/user/checkins/today/all
  */

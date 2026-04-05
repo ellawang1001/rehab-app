@@ -1,13 +1,11 @@
-import { useEffect, useRef, useMemo } from 'react'
+import { useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { useAuth } from '@/hooks/useAuth'
 import { getAuthToken, decodeTokenInfo, logout } from '@/lib/api'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { useTodayCheckinsAll } from '@/hooks/useCheckins'
-import { useRecoveryOverview } from '@/hooks/useRecoveryLevels'
+import { useDashboardOverview } from '@/hooks/useDashboardOverview'
 
 // 格式化日期
 function formatDateWithWeekday(date: Date, lang: string): string {
@@ -25,65 +23,44 @@ function formatDateWithWeekday(date: Date, lang: string): string {
   }
 }
 
-// 从 token 中解码用户信息（不验证签名，仅用于显示）
-// 已移至 @/lib/api 中的 decodeTokenInfo 函数
-
 export default function DashboardPage() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
-  const { user } = useAuth()
 
-  // 防止重复重定向
-  const hasRedirected = useRef(false)
-
-  // 页面加载时重置滚动位置
-  useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [])
-
-  // 同步检查 token，避免 useAuth 异步初始化延迟
+  // 同步检查 token
   const token = getAuthToken()
   const hasToken = token !== null
 
-  // 直接从 token 派生 loading 状态，避免 useState 导致的额外渲染和闪烁
-  const isChecking = !hasToken && !hasRedirected.current
+  // Dashboard 专用 hook - 只需一次请求获取所有数据
+  const { data: dashboardData, isLoading: isDashboardLoading } = useDashboardOverview()
 
-  // React Query hooks
-  const { data: todayData, isLoading: isTodayLoading } = useTodayCheckinsAll()
-  const { data: recoveryData } = useRecoveryOverview()
-
-  const pendingPlans = todayData?.pendingTasks?.length ?? 0
-  const totalRecorded = recoveryData?.stats?.totalRecorded ?? 0
-  const avgDifference = recoveryData?.stats?.avgDifference ?? 0
-
-  // 从 token 或 useAuth 获取用户信息（优先使用 token 解码，避免等待 getMe 请求）
+  // 从 token 解码用户邮箱
   const userEmail = useMemo(() => {
-    if (user?.email) return user.email
     if (token) {
       const tokenInfo = decodeTokenInfo(token)
       if (tokenInfo?.email) return tokenInfo.email
     }
     return ''
-  }, [user, token])
+  }, [token])
+
+  // 从 dashboard 数据派生
+  const pendingPlans = dashboardData?.todayCheckins.pendingTasks?.length ?? 0
 
   const handleLogout = () => {
     logout()
     window.location.href = '/login'
   }
 
-  // 无 token 时重定向到登录页（仅执行一次）
-  useEffect(() => {
-    if (!hasToken && !hasRedirected.current) {
-      hasRedirected.current = true
-      navigate('/login', { replace: true })
-    }
-  }, [hasToken, navigate])
+  // 无 token 时重定向
+  if (!hasToken) {
+    window.location.href = '/login'
+    return null
+  }
 
-  // token 检查中或数据加载中显示骨架屏（移除闪烁：有 token 时直接显示内容，不等待 React Query）
-  if (isChecking) {
+  // 加载中显示骨架屏
+  if (isDashboardLoading) {
     return (
       <div className="min-h-screen gradient-bg">
-        {/* Header */}
         <header className="glass border-b sticky top-0 z-50">
           <div className="container mx-auto px-4 py-3">
             <div className="flex items-center justify-between">
@@ -97,14 +74,12 @@ export default function DashboardPage() {
             </div>
           </div>
         </header>
-        {/* 欢迎卡片骨架屏 */}
         <main className="container mx-auto px-4 py-6">
           <div className="mb-6">
             <div className="rounded-2xl p-6 shadow-lg bg-white border-gray-200">
               <Skeleton variant="text" className="h-6 w-3/4" />
             </div>
           </div>
-          {/* 统计卡片骨架屏 */}
           <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 mb-6">
             <Card className="bg-white border-gray-200">
               <CardHeader>
@@ -116,9 +91,8 @@ export default function DashboardPage() {
               </CardHeader>
             </Card>
           </div>
-          {/* 功能卡片骨架屏 */}
-          <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-            {[1, 2, 3, 4].map((i) => (
+          <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 mb-6">
+            {[1, 2, 3, 4, 5].map((i) => (
               <Card key={i} className="bg-white border-gray-200">
                 <CardHeader>
                   <div className="flex items-center gap-3">
@@ -137,14 +111,8 @@ export default function DashboardPage() {
     )
   }
 
-  // 无 token 时显示 loading（等待 useEffect 重定向）
-  if (!hasToken) {
-    return null
-  }
-
   return (
     <div className="min-h-screen gradient-bg">
-      {/* Header */}
       <header className="glass border-b sticky top-0 z-50">
         <div className="container mx-auto px-4 py-3">
           <div className="flex items-center justify-between">
@@ -172,16 +140,15 @@ export default function DashboardPage() {
         </div>
       </header>
 
-      {/* Main Content */}
       <main className="container mx-auto px-4 py-6">
-        {/* 欢迎卡片 */}
         <div className="mb-6">
           <div className="rounded-2xl p-6 shadow-lg bg-white border-gray-200">
-            <p className="text-lg text-gray-900">{t('dashboard.welcome')}, {user?.name || userEmail?.split('@')[0] || '用户'}! {t('dashboard.today')} {formatDateWithWeekday(new Date(), i18n.language)}</p>
+            <p className="text-lg text-gray-900">
+              {t('dashboard.welcome')}, {userEmail?.split('@')[0] || '用户'}! {t('dashboard.today')} {formatDateWithWeekday(new Date(), i18n.language)}
+            </p>
           </div>
         </div>
 
-        {/* 统计卡片 */}
         <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 mb-6">
           <Card className="bg-white border-gray-200 border-l-4 border-l-orange-500 shadow-md">
             <CardHeader className="pb-3">
@@ -204,9 +171,7 @@ export default function DashboardPage() {
           </Card>
         </div>
 
-        {/* 主要功能入口 */}
         <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 mb-6">
-          {/* 我的锻炼计划 */}
           <Card className="bg-white border-gray-200">
             <CardHeader>
               <div className="flex items-center gap-3">
@@ -225,7 +190,6 @@ export default function DashboardPage() {
             </CardContent>
           </Card>
 
-          {/* 锻炼资源 */}
           <Card className="bg-white border-gray-200">
             <CardHeader>
               <div className="flex items-center gap-3">
@@ -244,7 +208,6 @@ export default function DashboardPage() {
             </CardContent>
           </Card>
 
-          {/* 康复效果对比 */}
           <Card className="bg-white border-gray-200">
             <CardHeader>
               <div className="flex items-center gap-3">
@@ -263,7 +226,6 @@ export default function DashboardPage() {
             </CardContent>
           </Card>
 
-          {/* 打卡统计 */}
           <Card className="bg-white border-gray-200">
             <CardHeader>
               <div className="flex items-center gap-3">
@@ -282,7 +244,6 @@ export default function DashboardPage() {
             </CardContent>
           </Card>
 
-          {/* 通知设置 */}
           <Card className="bg-white border-gray-200">
             <CardHeader>
               <div className="flex items-center gap-3">
@@ -303,7 +264,6 @@ export default function DashboardPage() {
         </div>
       </main>
 
-      {/* Footer */}
       <footer className="border-t py-6 mt-8 bg-white/50 backdrop-blur">
         <div className="container text-center text-xs text-muted-foreground">
           <p>© 2026 {t('app.name')}. All rights reserved.</p>

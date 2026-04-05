@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/Input'
 import { useRecoveryOverview, useCreateOrUpdateRecoveryLevel } from '@/hooks/useRecoveryLevels'
 import { StatsCardSkeleton, CardListSkeleton } from '@/components/skeletons'
 import { getExerciseName } from '@/lib/localization'
+import { useToast } from '@/components/ui/Toast'
 
 // 独立的表单卡片组件 - 待输入恢复等级
 interface PendingPlanCardProps {
@@ -289,6 +290,7 @@ const MemoizedCompletedPlanCard = React.memo(CompletedPlanCard)
 
 export default function RecoveryEffectPage() {
   const { t, i18n } = useTranslation()
+  const { showToast, ToastComponent } = useToast()
 
   // React Query hooks
   const { data: overview, isLoading } = useRecoveryOverview()
@@ -307,14 +309,14 @@ export default function RecoveryEffectPage() {
         recoveryLevel: parseFloat(recoveryLevel),
         notes: notes || undefined,
       })
-      alert(t('recovery.recoveryLevelSaved'))
+      showToast(t('recovery.recoveryLevelSaved'), 'success')
       setExpandedPlanId(null)
     } catch (err) {
-      alert(err instanceof Error ? err.message : t('common.saveFailed'))
+      showToast(err instanceof Error ? err.message : t('common.saveFailed'), 'error')
     } finally {
       setSavingRecovery(null)
     }
-  }, [createOrUpdateRecoveryLevel, t])
+  }, [createOrUpdateRecoveryLevel, t, showToast])
 
   const handleToggleExpanded = useCallback((planId: string) => {
     setExpandedPlanId(prev => prev === planId ? null : planId)
@@ -580,6 +582,9 @@ export default function RecoveryEffectPage() {
           )}
         </div>
       </main>
+
+      {/* Toast 通知 */}
+      {ToastComponent}
     </div>
   )
 }

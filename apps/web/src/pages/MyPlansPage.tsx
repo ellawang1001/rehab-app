@@ -22,12 +22,19 @@ export default function MyPlansPage() {
   const token = getAuthToken()
   const hasToken = token !== null
 
-  // React Query hooks - 只在需要时加载对应类型的数据
-  const { data: rehabPlans = [], isLoading: rehabLoading } = useUserRehabPlans()
-  const { data: fitnessPlans = [], isLoading: fitnessLoading } = useUserFitnessPlans()
-
+  // Tab 状态
   const [statusFilter, setStatusFilter] = useState<string>('ACTIVE')
   const [activeTab, setActiveTab] = useState<'rehab' | 'fitness'>('rehab')
+
+  // React Query hooks - 按需加载对应类型的数据
+  const { data: rehabPlans = [], isLoading: rehabLoading } = useUserRehabPlans(
+    undefined,
+    { enabled: activeTab === 'rehab' }
+  )
+  const { data: fitnessPlans = [], isLoading: fitnessLoading } = useUserFitnessPlans(
+    undefined,
+    { enabled: activeTab === 'fitness' }
+  )
 
   // 预取计划详情（鼠标悬停时）
   const handleMouseEnterCard = (planId: string) => {
@@ -36,6 +43,16 @@ export default function MyPlansPage() {
 
   // 数据加载中（只检查当前 Tab 的数据）
   const isDataLoading = activeTab === 'rehab' ? rehabLoading : fitnessLoading
+
+  // 使用 useMemo 缓存过滤逻辑（移到 early return 之前）
+  const filteredRehabPlans = useMemo(() =>
+    rehabPlans.filter(p => p.status === statusFilter),
+    [rehabPlans, statusFilter]
+  )
+  const filteredFitnessPlans = useMemo(() =>
+    fitnessPlans.filter(p => p.status === statusFilter),
+    [fitnessPlans, statusFilter]
+  )
 
   // 认证加载中显示全局 loading（使用同步 token 检查，避免异步状态不同步）
   const isLoading = authLoading || (!hasToken && authIsAuthenticated === false)
@@ -125,15 +142,6 @@ export default function MyPlansPage() {
       </div>
     )
   }
-
-  const filteredRehabPlans = useMemo(() =>
-    rehabPlans.filter(p => p.status === statusFilter),
-    [rehabPlans, statusFilter]
-  )
-  const filteredFitnessPlans = useMemo(() =>
-    fitnessPlans.filter(p => p.status === statusFilter),
-    [fitnessPlans, statusFilter]
-  )
 
   const statusTabs = [
     { value: 'ACTIVE', label: t('common.active') },

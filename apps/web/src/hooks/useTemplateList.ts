@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient, UseQueryOptions } from '@tanstack/react-query'
 import {
   getRehabTemplates,
   getFitnessTemplates,
@@ -18,27 +18,35 @@ const queryKeys = {
   },
 }
 
+interface UseTemplateOptions {
+  enabled?: boolean
+}
+
 /**
  * 获取康复训练模板列表
  */
-export function useRehabTemplates() {
+export function useRehabTemplates(options?: UseTemplateOptions) {
   return useQuery({
     queryKey: queryKeys.templates.rehab(),
     queryFn: getRehabTemplates,
     select: (data) => data.templates,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 15 * 60 * 1000, // 15 分钟
+    gcTime: 30 * 60 * 1000, // 30 分钟
+    enabled: options?.enabled ?? true,
   })
 }
 
 /**
  * 获取锻炼模板列表
  */
-export function useFitnessTemplates() {
+export function useFitnessTemplates(options?: UseTemplateOptions) {
   return useQuery({
     queryKey: queryKeys.templates.fitness(),
     queryFn: getFitnessTemplates,
     select: (data) => data.templates,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 15 * 60 * 1000, // 15 分钟
+    gcTime: 30 * 60 * 1000, // 30 分钟
+    enabled: options?.enabled ?? true,
   })
 }
 

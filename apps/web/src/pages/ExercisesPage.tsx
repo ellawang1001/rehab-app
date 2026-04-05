@@ -10,20 +10,27 @@ import { PlanListSkeleton } from '@/components/skeletons'
 import { getTemplateName } from '@/lib/localization'
 import { DatePickerComponent } from '@/components/ui/DatePicker'
 import { useQueryClient } from '@tanstack/react-query'
+import { useToast } from '@/components/ui/Toast'
 
 export default function ExercisesPage() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const { showToast, ToastComponent } = useToast()
 
-  // React Query hooks - 只在需要时加载对应类型的数据
-  const { data: rehabTemplates = [], isLoading: rehabLoading } = useRehabTemplates()
-  const { data: fitnessTemplates = [], isLoading: fitnessLoading } = useFitnessTemplates()
-  const generateRehabPlan = useGenerateRehabPlan()
-  const createFitnessPlan = useCreateFitnessPlan()
-
+  // Tab 状态
   const [activeTab, setActiveTab] = useState<'rehab' | 'fitness'>('rehab')
   const [creatingId, setCreatingId] = useState<string | null>(null)
+
+  // React Query hooks - 按需加载对应类型的数据
+  const { data: rehabTemplates = [], isLoading: rehabLoading } = useRehabTemplates({
+    enabled: activeTab === 'rehab'
+  })
+  const { data: fitnessTemplates = [], isLoading: fitnessLoading } = useFitnessTemplates({
+    enabled: activeTab === 'fitness'
+  })
+  const generateRehabPlan = useGenerateRehabPlan()
+  const createFitnessPlan = useCreateFitnessPlan()
 
   // 手术日期模态框状态
   const [showSurgeryModal, setShowSurgeryModal] = useState(false)
@@ -48,14 +55,14 @@ export default function ExercisesPage() {
     setCreatingId(template.id)
     try {
       await createFitnessPlan.mutateAsync({ templateId: template.id })
-      alert(t('exercises.planAdded', { name: templateName }))
+      showToast(t('exercises.planAdded', { name: templateName }), 'success')
       navigate('/my-plans')
     } catch (err: any) {
       const errorCode = err.error?.error || err.errorCode
       if (errorCode === 'DUPLICATE_REHAB_PLAN') {
-        alert(t('errors.rehabPlanDuplicate'))
+        showToast(t('errors.rehabPlanDuplicate'), 'error')
       } else {
-        alert(err.message || t('errors.generic'))
+        showToast(err.message || t('errors.generic'), 'error')
       }
     } finally {
       setCreatingId(null)
@@ -71,14 +78,14 @@ export default function ExercisesPage() {
   // 确认手术日期，生成康复计划
   const handleConfirmSurgery = async () => {
     if (!surgeryDate) {
-      alert(t('exercises.surgeryDateRequired'))
+      showToast(t('exercises.surgeryDateRequired'), 'error')
       return
     }
 
     // 验证日期不能超过今天
     const today = new Date().toISOString().split('T')[0]
     if (surgeryDate > today) {
-      alert(t('exercises.surgeryDateFuture'))
+      showToast(t('exercises.surgeryDateFuture'), 'error')
       return
     }
 
@@ -92,7 +99,7 @@ export default function ExercisesPage() {
 
       const template = rehabTemplates.find(t => t.id === selectedTemplate)
       const templateName = template ? getTemplateName(template, i18n.language) : 'Unknown'
-      alert(t('exercises.planAdded', { name: templateName }))
+      showToast(t('exercises.planAdded', { name: templateName }), 'success')
       setShowSurgeryModal(false)
       setSurgeryDate('')
       setSelectedTemplate(null)
@@ -101,15 +108,15 @@ export default function ExercisesPage() {
       console.error('创建康复计划失败:', err)
       const errorCode = err.error?.error || err.errorCode
       if (errorCode === 'DUPLICATE_REHAB_PLAN') {
-        alert(t('errors.rehabPlanDuplicate'))
+        showToast(t('errors.rehabPlanDuplicate'), 'error')
       } else if (errorCode === 'SURGERY_DATE_TOO_EARLY') {
         const details = err.error?.details || {}
-        alert(t('errors.surgeryDateTooEarly', {
+        showToast(t('errors.surgeryDateTooEarly', {
           weeks: details.maxEndWeek,
           date: details.maxStartDate
-        }))
+        }), 'error')
       } else {
-        alert(err.message || t('errors.generic'))
+        showToast(err.message || t('errors.generic'), 'error')
       }
     }
   }
@@ -366,6 +373,9 @@ export default function ExercisesPage() {
           </div>
         </div>
       )}
+
+      {/* Toast 通知 */}
+      {ToastComponent}
     </div>
   )
 }

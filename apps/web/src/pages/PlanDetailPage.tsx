@@ -7,6 +7,7 @@ import { DetailPageSkeleton } from '@/components/skeletons'
 import { ConfirmModal } from '@/components/ConfirmModal'
 import { getExerciseName, getSetsReps } from '@/lib/localization'
 import { usePlanDetail, usePlanCheckins, useUpdatePlanStatus, useCreateCheckin } from '@/hooks/usePlanDetail'
+import { useToast } from '@/components/ui/Toast'
 import {
   Select,
   SelectContent,
@@ -292,6 +293,7 @@ export default function PlanDetailPage() {
   const { t, i18n } = useTranslation()
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const { showToast, ToastComponent } = useToast()
 
   // React Query hooks
   const { data: planData, isLoading } = usePlanDetail(id || null)
@@ -351,10 +353,10 @@ export default function PlanDetailPage() {
     if (!id || !planType) return
     try {
       await updatePlanStatusMutation.mutateAsync({ id, planType, data: { status: 'COMPLETED' } })
-      alert(t('planDetail.planCompleted'))
+      showToast(t('planDetail.planCompleted'), 'success')
       navigate('/my-plans')
     } catch (err) {
-      alert(err instanceof Error ? err.message : t('common.operationFailed'))
+      showToast(err instanceof Error ? err.message : t('common.operationFailed'), 'error')
     }
   }
 
@@ -362,7 +364,7 @@ export default function PlanDetailPage() {
     if (!id || !planType) return
 
     if (checkinStatus[exerciseDate] === 'COMPLETED') {
-      alert(t('planDetail.alreadyCheckedIn'))
+      showToast(t('planDetail.alreadyCheckedIn'), 'info')
       return
     }
 
@@ -374,9 +376,9 @@ export default function PlanDetailPage() {
         status: 'COMPLETED',
         rating: 5,
       })
-      alert(t('planDetail.checkinSuccess'))
+      showToast(t('planDetail.checkinSuccess'), 'success')
     } catch (err) {
-      alert(err instanceof Error ? err.message : t('planDetail.checkinFailed'))
+      showToast(err instanceof Error ? err.message : t('planDetail.checkinFailed'), 'error')
     }
   }
 
@@ -435,10 +437,7 @@ export default function PlanDetailPage() {
                 <circle cx="12" cy="12" r="10" className="text-green-500 opacity-30" />
                 <path d="M22 12h-4l-3 9L9 3l-3 9H2" className="text-blue-500" />
               </svg>
-              <div>
-                <h1 className="text-xl font-bold text-primary">{t('app.name')}</h1>
-                <p className="text-sm text-muted-foreground">{getExerciseName(plan.template, i18n.language)}</p>
-              </div>
+              <h1 className="text-xl font-bold text-primary">{t('app.name')}</h1>
             </div>
             <nav className="flex items-center gap-2">
               <Button variant="outline" size="sm" onClick={() => navigate('/dashboard')}>
@@ -628,6 +627,9 @@ export default function PlanDetailPage() {
           setConfirmAction(null)
         }}
       />
+
+      {/* Toast 通知 */}
+      {ToastComponent}
     </div>
   )
 }

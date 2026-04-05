@@ -9,6 +9,7 @@ import {
   getTodayCompletedCheckins,
   getPlanCheckins,
   getTodayCheckinsAll,
+  getDashboardOverview,
 } from '../controllers/checkin.controller.js'
 import { authMiddleware } from '../middleware/auth.middleware.js'
 
@@ -16,6 +17,13 @@ const router = Router()
 
 // 所有端点都需要认证
 router.use(authMiddleware)
+
+/**
+ * @route   GET /api/user/dashboard/overview
+ * @desc    获取 Dashboard 概览数据（今日打卡 + 康复效果统计）
+ * @access  Private
+ */
+router.get('/dashboard/overview', getDashboardOverview)
 
 /**
  * @route   GET /api/user/checkins/plan/:planId

@@ -201,7 +201,14 @@
       "Bash(D:/claude/rehab-project/node_modules/.bin/prisma db:*)",
       "Bash(findstr :3005)",
       "Bash(findstr 15064)",
-      "Bash(findstr 45360)"
+      "Bash(findstr 45360)",
+      "Bash(gh api:*)",
+      "WebFetch(domain:github.com)",
+      "Bash(git fetch:*)",
+      "Bash(cat dist/assets/DashboardPage-*.js)",
+      "Bash(git config:*)",
+      "Bash(git remote:*)",
+      "Bash(du -sh dist/assets/*.js)"
     ]
   }
 }
