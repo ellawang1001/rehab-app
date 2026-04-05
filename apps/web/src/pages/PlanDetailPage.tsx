@@ -417,20 +417,43 @@ export default function PlanDetailPage() {
   }
 
   return (
-    <div className="min-h-screen gradient-bg py-8">
-      <div className="container mx-auto max-w-4xl px-4">
-        {/* 返回按钮 */}
-        <div className="mb-6 fade-in">
-          <button
-            onClick={() => navigate('/my-plans')}
-            className="text-blue-600 hover:underline inline-flex items-center gap-1"
-          >
-            ← {t('myPlans.title')}
-          </button>
+    <div className="min-h-screen gradient-bg">
+      {/* Header - 玻璃态导航栏 */}
+      <header className="glass border-b sticky top-0 z-50">
+        <div className="container mx-auto px-4 py-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <svg
+                className="h-8 w-8"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="12" cy="12" r="10" className="text-green-500 opacity-30" />
+                <path d="M22 12h-4l-3 9L9 3l-3 9H2" className="text-blue-500" />
+              </svg>
+              <div>
+                <h1 className="text-xl font-bold text-primary">{t('app.name')}</h1>
+                <p className="text-sm text-muted-foreground">{getExerciseName(plan.template, i18n.language)}</p>
+              </div>
+            </div>
+            <nav className="flex items-center gap-2">
+              <Button variant="outline" size="sm" onClick={() => navigate('/dashboard')}>
+                {t('common.backToHome')}
+              </Button>
+            </nav>
+          </div>
         </div>
+      </header>
 
-        {/* 计划概览 */}
-        <Card className="mb-6 bg-gradient-to-r from-blue-50 to-purple-50 border-0 text-gray-800 shadow-lg fade-in">
+      {/* Main Content */}
+      <main className="container mx-auto px-4 py-6">
+        <div className="max-w-4xl mx-auto">
+          {/* 计划概览卡片 */}
+        <Card className="mb-6 bg-gradient-to-r from-blue-50 to-purple-50 border-0 text-gray-800 shadow-lg slide-up">
           <CardHeader>
             <div className="flex items-center justify-between">
               <div>
@@ -548,7 +571,8 @@ export default function PlanDetailPage() {
             </CardContent>
           </Card>
         )}
-      </div>
+        </div> {/* close max-w-4xl */}
+      </main> {/* close main */}
 
       {/* 实时监测模态框 */}
       {monitoringExercise && (
