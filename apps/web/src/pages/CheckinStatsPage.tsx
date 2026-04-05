@@ -193,9 +193,8 @@ export default function CheckinStatsPage() {
                     <Select
                       value={selectedPlanId}
                       onValueChange={setSelectedPlanId}
-                      className="flex-1"
                     >
-                      <SelectTrigger className="bg-white border-gray-200">
+                      <SelectTrigger className="flex-1 bg-white border-gray-200">
                         <SelectValue placeholder={t('checkins.statsPage.selectPlan')} />
                       </SelectTrigger>
                       <SelectContent>
