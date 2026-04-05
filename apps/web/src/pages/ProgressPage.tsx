@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { StatsCardSkeleton, CardListSkeleton } from '@/components/skeletons'
 import { getExerciseName } from '@/lib/localization'
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001'
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://rehab-app-production.up.railway.app'
 
 function getOptions(includeAuth = false): RequestInit {
   const options: RequestInit = {
