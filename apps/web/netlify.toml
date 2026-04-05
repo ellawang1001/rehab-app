@@ -1,0 +1,22 @@
+[build]
+  base = "apps/web"
+  command = "npm run build"
+  publish = "dist"
+
+# 环境变量（也可以在 Netlify Dashboard 中设置）
+[build.environment]
+  NODE_VERSION = "20"
+
+# 重定向规则 - SPA 路由支持
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# 安全头
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
