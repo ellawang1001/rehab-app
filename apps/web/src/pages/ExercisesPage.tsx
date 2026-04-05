@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, lazy, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
@@ -8,9 +8,13 @@ import { useGenerateRehabPlan } from '@/hooks/useRehabPlans'
 import { useCreateFitnessPlan } from '@/hooks/useFitnessPlans'
 import { PlanListSkeleton } from '@/components/skeletons'
 import { getTemplateName } from '@/lib/localization'
-import { DatePickerComponent } from '@/components/ui/DatePicker'
 import { useQueryClient } from '@tanstack/react-query'
 import { useToast } from '@/components/ui/Toast'
+
+// Lazy load 手术日期选择器
+const DatePickerComponent = lazy(() => import('@/components/ui/DatePicker').then(module => ({
+  default: module.DatePickerComponent
+})))
 
 export default function ExercisesPage() {
   const { t, i18n } = useTranslation()
@@ -341,15 +345,17 @@ export default function ExercisesPage() {
             <p className="text-sm text-muted-foreground mb-4">
               {t('exercises.surgeryDateDescription')}
             </p>
-            <DatePickerComponent
-              value={surgeryDate}
-              onChange={setSurgeryDate}
-              maxDate={new Date()}
-              minDate={new Date('1950-01-01')}
-              language={i18n.language === 'zh' ? 'zh' : 'en'}
-              placeholder={i18n.language === 'zh' ? '选择手术日期' : 'Select surgery date'}
-              className="mb-4"
-            />
+            <Suspense fallback={<div className="h-32 flex items-center justify-center">{t('common.loading')}...</div>}>
+              <DatePickerComponent
+                value={surgeryDate}
+                onChange={setSurgeryDate}
+                maxDate={new Date()}
+                minDate={new Date('1950-01-01')}
+                language={i18n.language === 'zh' ? 'zh' : 'en'}
+                placeholder={i18n.language === 'zh' ? '选择手术日期' : 'Select surgery date'}
+                className="mb-4"
+              />
+            </Suspense>
             <div className="flex gap-2 justify-end">
               <Button
                 variant="outline"
