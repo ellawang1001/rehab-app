@@ -2,7 +2,7 @@ import { useEffect, useRef, useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/hooks/useAuth'
-import { getAuthToken, decodeTokenInfo } from '@/lib/api'
+import { getAuthToken, decodeTokenInfo, logout } from '@/lib/api'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Skeleton } from '@/components/ui/Skeleton'
@@ -65,6 +65,11 @@ export default function DashboardPage() {
     }
     return ''
   }, [user, token])
+
+  const handleLogout = () => {
+    logout()
+    window.location.href = '/login'
+  }
 
   // 无 token 时重定向到登录页（仅执行一次）
   useEffect(() => {
@@ -159,9 +164,9 @@ export default function DashboardPage() {
               <h1 className="text-xl font-bold text-primary">{t('app.name')}</h1>
             </div>
             <nav className="flex items-center gap-2">
-              <Link to="/profile" className="text-sm font-medium text-primary hover:text-gray-900">
-                {t('nav.profile')}
-              </Link>
+              <Button variant="outline" onClick={handleLogout} className="text-sm">
+                {t('common.logout')}
+              </Button>
             </nav>
           </div>
         </div>
