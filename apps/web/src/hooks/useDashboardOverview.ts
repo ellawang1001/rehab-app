@@ -19,7 +19,6 @@ export function useDashboardOverview() {
   return useQuery({
     queryKey: queryKeys.dashboard.overview(),
     queryFn: getDashboardOverview,
-    staleTime: 15 * 60 * 1000, // 15 分钟
-    gcTime: 30 * 60 * 1000, // 30 分钟 (v5 改用 gcTime)
+    staleTime: 5 * 60 * 1000, // 5 分钟（Dashboard 数据变化较频繁）
   })
 }

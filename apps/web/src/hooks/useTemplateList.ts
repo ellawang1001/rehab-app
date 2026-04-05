@@ -30,8 +30,7 @@ export function useRehabTemplates(options?: UseTemplateOptions) {
     queryKey: queryKeys.templates.rehab(),
     queryFn: getRehabTemplates,
     select: (data) => data.templates,
-    staleTime: 15 * 60 * 1000, // 15 分钟
-    gcTime: 30 * 60 * 1000, // 30 分钟
+    staleTime: 30 * 60 * 1000, // 30 分钟（模板数据变化少）
     enabled: options?.enabled ?? true,
   })
 }
@@ -44,8 +43,7 @@ export function useFitnessTemplates(options?: UseTemplateOptions) {
     queryKey: queryKeys.templates.fitness(),
     queryFn: getFitnessTemplates,
     select: (data) => data.templates,
-    staleTime: 15 * 60 * 1000, // 15 分钟
-    gcTime: 30 * 60 * 1000, // 30 分钟
+    staleTime: 30 * 60 * 1000, // 30 分钟
     enabled: options?.enabled ?? true,
   })
 }
@@ -58,7 +56,7 @@ export function useTemplateDetail(id: string | null) {
     queryKey: queryKeys.templates.detailId(id!),
     queryFn: () => getTemplateDetail(id!),
     select: (data) => data.template,
-    staleTime: 10 * 60 * 1000, // 模板数据变化少，延长缓存时间
+    staleTime: 30 * 60 * 1000, // 模板数据变化少，延长缓存时间
     enabled: !!id,
     placeholderData: (previousData) => previousData, // 保持上一页数据
   })
@@ -71,6 +69,6 @@ export function prefetchTemplateDetail(queryClient: any, id: string) {
   return queryClient.prefetchQuery({
     queryKey: queryKeys.templates.detailId(id),
     queryFn: () => getTemplateDetail(id),
-    staleTime: 10 * 60 * 1000,
+    staleTime: 30 * 60 * 1000,
   })
 }

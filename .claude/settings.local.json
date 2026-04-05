@@ -208,7 +208,8 @@
       "Bash(cat dist/assets/DashboardPage-*.js)",
       "Bash(git config:*)",
       "Bash(git remote:*)",
-      "Bash(du -sh dist/assets/*.js)"
+      "Bash(du -sh dist/assets/*.js)",
+      "Bash(npm search:*)"
     ]
   }
 }

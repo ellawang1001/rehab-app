@@ -30,8 +30,7 @@ export function useUserRehabPlans(filters?: { status?: string }, options?: UsePl
     queryKey: queryKeys.rehabPlans.list(filters || {}),
     queryFn: getUserRehabPlans,
     select: (data) => data.plans,
-    staleTime: 15 * 60 * 1000, // 15 分钟
-    gcTime: 30 * 60 * 1000, // 30 分钟
+    staleTime: 10 * 60 * 1000, // 10 分钟
     enabled: options?.enabled ?? true,
   })
 }

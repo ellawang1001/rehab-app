@@ -29,8 +29,7 @@ export function useUserFitnessPlans(filters?: { status?: string }, options?: Use
     queryKey: queryKeys.fitnessPlans.list(filters || {}),
     queryFn: getUserFitnessPlans,
     select: (data) => data.plans,
-    staleTime: 15 * 60 * 1000, // 15 分钟
-    gcTime: 30 * 60 * 1000, // 30 分钟
+    staleTime: 10 * 60 * 1000, // 10 分钟
     enabled: options?.enabled ?? true,
   })
 }

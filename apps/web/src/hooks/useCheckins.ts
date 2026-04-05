@@ -32,8 +32,7 @@ export function useTodayCheckinsAll(options?: UseCheckinOptions) {
   return useQuery({
     queryKey: queryKeys.checkins.today(),
     queryFn: getTodayCheckinsAll,
-    staleTime: 10 * 60 * 1000, // 10 分钟
-    gcTime: 20 * 60 * 1000, // 20 分钟
+    staleTime: 5 * 60 * 1000, // 5 分钟（打卡数据变化频繁）
     enabled: options?.enabled ?? true,
   })
 }
@@ -46,7 +45,7 @@ export function useCheckinStats(params?: { startDate?: string; endDate?: string 
     queryKey: queryKeys.checkins.stats(),
     queryFn: () => getCheckinStats(params),
     select: (data) => data.stats,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 10 * 60 * 1000, // 10 分钟
   })
 }
 
@@ -58,7 +57,7 @@ export function useCheckinStatsByPlan(planId: string | null, planType: 'REHAB' |
     queryKey: queryKeys.checkins.stats(),
     queryFn: () => getCheckinStats({ planId: planId || undefined, planType: planType || undefined }),
     select: (data) => data.stats,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 10 * 60 * 1000,
     enabled: !!planId && !!planType,
   })
 }
@@ -71,7 +70,7 @@ export function useCheckinHistory(filters?: { planId?: string; startDate?: strin
     queryKey: queryKeys.checkins.historyWithFilters(filters || {}),
     queryFn: () => getUserCheckins(filters),
     select: (data) => data.checkins,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 5 * 60 * 1000, // 5 分钟
   })
 }
 
