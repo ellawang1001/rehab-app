@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
@@ -23,14 +23,15 @@ export default function CheckinStatsPage() {
   const currentPlans = activeTab === 'rehab' ? rehabPlans : fitnessPlans
   const planType = activeTab === 'rehab' ? 'REHAB' : 'FITNESS'
 
-  // 按创建时间排序，最新的排在最前面
+  // 按创建时间排序，最新的排在最前面 - 直接使用原始数据避免额外依赖
   const sortedPlans = useMemo(() => {
-    return [...currentPlans].sort((a, b) => {
+    const plans = activeTab === 'rehab' ? rehabPlans : fitnessPlans
+    return [...plans].sort((a, b) => {
       const dateA = new Date(a.createdAt).getTime()
       const dateB = new Date(b.createdAt).getTime()
       return dateB - dateA
     })
-  }, [currentPlans])
+  }, [activeTab, rehabPlans, fitnessPlans])
 
   // 默认选中第一个计划（最近创建的）
   useEffect(() => {
@@ -50,23 +51,13 @@ export default function CheckinStatsPage() {
     return sortedPlans.find(p => p.id === selectedPlanId)
   }, [sortedPlans, selectedPlanId])
 
-  // 格式化日期
-  const formatDate = (dateString: string) => {
+  // 格式化日期 - 使用 useCallback 缓存函数引用
+  const formatDate = useCallback((dateString: string) => {
     const date = new Date(dateString)
-    if (i18n.language === 'zh') {
-      return date.toLocaleDateString('zh-CN', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-      })
-    } else {
-      return date.toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-      })
-    }
-  }
+    return i18n.language === 'zh'
+      ? date.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' })
+      : date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+  }, [i18n.language])
 
   const isLoading = (activeTab === 'rehab' ? rehabLoading : fitnessLoading) || statsLoading
 

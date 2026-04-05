@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/hooks/useAuth'
@@ -90,19 +90,17 @@ export default function CheckinsPage() {
     )
   }
 
-  // 格式化日期显示
-  const formatDate = () => {
+  // 格式化日期显示 - 使用 useMemo 缓存结果
+  const formattedDate = useMemo(() => {
     const today = new Date()
     const weekdaysZH = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
     const weekdaysEN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
     const monthsEN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
-    if (i18n.language === 'zh') {
-      return `${today.getFullYear()}年${today.getMonth() + 1}月${today.getDate()}日，${weekdaysZH[today.getDay()]}`
-    } else {
-      return `${monthsEN[today.getMonth()]} ${today.getDate()}, ${today.getFullYear()}, ${weekdaysEN[today.getDay()]}`
-    }
-  }
+    return i18n.language === 'zh'
+      ? `${today.getFullYear()}年${today.getMonth() + 1}月${today.getDate()}日，${weekdaysZH[today.getDay()]}`
+      : `${monthsEN[today.getMonth()]} ${today.getDate()}, ${today.getFullYear()}, ${weekdaysEN[today.getDay()]}`
+  }, [i18n.language])
 
   return (
     <div className="min-h-screen gradient-bg">
@@ -140,7 +138,7 @@ export default function CheckinsPage() {
         <div className="mb-6">
           <div className="bg-gradient-to-r from-orange-500 to-pink-500 rounded-2xl p-6 text-white shadow-lg">
             <h2 className="text-2xl font-bold mb-1">📅 {t('checkins.title')}</h2>
-            <p className="text-sm opacity-90">{formatDate()}</p>
+            <p className="text-sm opacity-90">{formattedDate}</p>
           </div>
         </div>
 

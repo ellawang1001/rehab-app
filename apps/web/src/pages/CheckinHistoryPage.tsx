@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Card, CardContent } from '@/components/ui/Card'
@@ -12,31 +12,34 @@ export default function CheckinHistoryPage() {
   const deleteCheckin = useDeleteCheckin()
   const [filter, setFilter] = useState<string>('all')
 
-  const formatDate = (dateString: string) => {
+  // 格式化日期 - 使用 useCallback 缓存函数引用
+  const formatDate = useCallback((dateString: string) => {
     return new Date(dateString).toLocaleDateString(i18n.language === 'zh' ? 'zh-CN' : 'en-US', {
       month: 'long',
       day: 'numeric',
       weekday: 'short',
     })
-  }
+  }, [i18n.language])
 
-  const getStatusLabel = (status: string) => {
+  const getStatusLabel = useCallback((status: string) => {
     const labels: Record<string, string> = {
       COMPLETED: t('checkins.stats.completed'),
       SKIPPED: t('checkins.stats.skipped'),
       MISSED: t('checkins.stats.missed'),
     }
     return labels[status] || status
-  }
+  }, [t])
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = useCallback(async (id: string) => {
     if (!confirm(t('checkinHistory.confirmDelete'))) return
     await deleteCheckin.mutateAsync(id)
-  }
+  }, [deleteCheckin, t])
 
-  const filteredCheckins = filter === 'all'
-    ? checkins
-    : checkins.filter(c => c.status === filter)
+  // 过滤打卡记录 - 使用 useMemo 避免每次渲染重新计算
+  const filteredCheckins = useMemo(() =>
+    filter === 'all' ? checkins : checkins.filter(c => c.status === filter),
+    [checkins, filter]
+  )
 
   if (isLoading) {
     return (

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
@@ -126,8 +126,14 @@ export default function MyPlansPage() {
     )
   }
 
-  const filteredRehabPlans = rehabPlans.filter(p => p.status === statusFilter)
-  const filteredFitnessPlans = fitnessPlans.filter(p => p.status === statusFilter)
+  const filteredRehabPlans = useMemo(() =>
+    rehabPlans.filter(p => p.status === statusFilter),
+    [rehabPlans, statusFilter]
+  )
+  const filteredFitnessPlans = useMemo(() =>
+    fitnessPlans.filter(p => p.status === statusFilter),
+    [fitnessPlans, statusFilter]
+  )
 
   const statusTabs = [
     { value: 'ACTIVE', label: t('common.active') },
