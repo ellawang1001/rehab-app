@@ -1,35 +1,5 @@
 // 用户 API 客户端
-
-const API_BASE_URL = import.meta.env.DEV
-  ? '' // 开发环境使用相对路径，通过 Vite 代理转发
-  : import.meta.env.VITE_API_URL || 'https://rehab-app-production.up.railway.app'
-
-function getOptions(includeAuth = false): RequestInit {
-  const options: RequestInit = {
-    headers: {
-      'Content-Type': 'application/json',
-    },
-  }
-
-  if (includeAuth) {
-    const token = localStorage.getItem('auth_token')
-    if (token) {
-      (options.headers as Record<string, string>)['Authorization'] = `Bearer ${token}`
-    }
-  }
-
-  return options
-}
-
-async function handleResponse<T>(response: Response): Promise<T> {
-  const data = await response.json()
-
-  if (!response.ok) {
-    throw new Error(data.error || '请求失败')
-  }
-
-  return data
-}
+import { API_BASE_URL, getApiOptions, handleApiResponse } from './api-config'
 
 export interface UserRehabPlan {
   id: string
@@ -94,9 +64,9 @@ export interface UserFitnessPlan {
  */
 export async function getUserRehabPlans(): Promise<{ plans: UserRehabPlan[] }> {
   const response = await fetch(`${API_BASE_URL}/api/rehab-plans`, {
-    ...getOptions(true),
+    ...getApiOptions(true),
   })
-  return handleResponse<{ plans: UserRehabPlan[] }>(response)
+  return handleApiResponse<{ plans: UserRehabPlan[] }>(response)
 }
 
 /**
@@ -104,7 +74,7 @@ export async function getUserRehabPlans(): Promise<{ plans: UserRehabPlan[] }> {
  */
 export async function getUserFitnessPlans(): Promise<{ plans: UserFitnessPlan[] }> {
   const response = await fetch(`${API_BASE_URL}/api/fitness-plans`, {
-    ...getOptions(true),
+    ...getApiOptions(true),
   })
-  return handleResponse<{ plans: UserFitnessPlan[] }>(response)
+  return handleApiResponse<{ plans: UserFitnessPlan[] }>(response)
 }

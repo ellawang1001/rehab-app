@@ -17,8 +17,7 @@ import {
   type TemplateDescription,
 } from '@/lib/admin.api'
 import { DetailPageSkeleton, FormPageSkeleton } from '@/components/skeletons'
-
-const API_BASE_URL = import.meta.env.DEV ? '' : import.meta.env.VITE_API_URL || 'https://rehab-app-production.up.railway.app'
+import { API_BASE_URL, getApiOptions } from '@/lib/api-config'
 
 export default function RehabTemplateDetailPage() {
   const { t } = useTranslation()

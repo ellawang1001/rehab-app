@@ -1,35 +1,5 @@
 // 打卡 API 客户端（按天打卡）
-
-const API_BASE_URL = import.meta.env.DEV
-  ? '' // 开发环境使用相对路径
-  : import.meta.env.VITE_API_URL || 'https://rehab-app-production.up.railway.app'
-
-function getOptions(includeAuth = false): RequestInit {
-  const options: RequestInit = {
-    headers: {
-      'Content-Type': 'application/json',
-    },
-  }
-
-  if (includeAuth) {
-    const token = localStorage.getItem('auth_token')
-    if (token) {
-      (options.headers as Record<string, string>)['Authorization'] = `Bearer ${token}`
-    }
-  }
-
-  return options
-}
-
-async function handleResponse<T>(response: Response): Promise<T> {
-  const data = await response.json()
-
-  if (!response.ok) {
-    throw new Error(data.error || '请求失败')
-  }
-
-  return data
-}
+import { API_BASE_URL, getApiOptions, handleApiResponse } from './api-config'
 
 export interface DailyCheckin {
   id: string
@@ -87,9 +57,9 @@ export async function getTodayCheckinsAll(): Promise<{
   total: number
 }> {
   const response = await fetch(`${API_BASE_URL}/api/user/checkins/today/all`, {
-    ...getOptions(true),
+    ...getApiOptions(true),
   })
-  return handleResponse<{ date: string; pendingTasks: TodayTask[]; completedTasks: TodayTask[]; total: number }>(response)
+  return handleApiResponse<{ date: string; pendingTasks: TodayTask[]; completedTasks: TodayTask[]; total: number }>(response)
 }
 
 /**
@@ -101,9 +71,9 @@ export async function getTodayCheckins(): Promise<{
   total: number
 }> {
   const response = await fetch(`${API_BASE_URL}/api/user/checkins/today`, {
-    ...getOptions(true),
+    ...getApiOptions(true),
   })
-  return handleResponse<{ date: string; tasks: TodayTask[]; total: number }>(response)
+  return handleApiResponse<{ date: string; tasks: TodayTask[]; total: number }>(response)
 }
 
 /**
@@ -115,9 +85,9 @@ export async function getTodayCompletedCheckins(): Promise<{
   total: number
 }> {
   const response = await fetch(`${API_BASE_URL}/api/user/checkins/today/completed`, {
-    ...getOptions(true),
+    ...getApiOptions(true),
   })
-  return handleResponse<{ date: string; tasks: TodayTask[]; total: number }>(response)
+  return handleApiResponse<{ date: string; tasks: TodayTask[]; total: number }>(response)
 }
 
 /**
@@ -138,10 +108,10 @@ export async function getCheckinStats(params?: {
   const response = await fetch(
     `${API_BASE_URL}/api/user/checkins/stats?${queryParams}`,
     {
-      ...getOptions(true),
+      ...getApiOptions(true),
     }
   )
-  return handleResponse<{ stats: CheckinStats }>(response)
+  return handleApiResponse<{ stats: CheckinStats }>(response)
 }
 
 /**
@@ -160,10 +130,10 @@ export async function getUserCheckins(params?: {
   const response = await fetch(
     `${API_BASE_URL}/api/user/checkins?${queryParams}`,
     {
-      ...getOptions(true),
+      ...getApiOptions(true),
     }
   )
-  return handleResponse<{ checkins: DailyCheckin[] }>(response)
+  return handleApiResponse<{ checkins: DailyCheckin[] }>(response)
 }
 
 /**
@@ -172,10 +142,10 @@ export async function getUserCheckins(params?: {
 export async function createCheckin(data: CheckinFormData): Promise<{ checkin: DailyCheckin; message: string }> {
   const response = await fetch(`${API_BASE_URL}/api/user/checkins`, {
     method: 'POST',
-    ...getOptions(true),
+    ...getApiOptions(true),
     body: JSON.stringify(data),
   })
-  return handleResponse<{ checkin: DailyCheckin; message: string }>(response)
+  return handleApiResponse<{ checkin: DailyCheckin; message: string }>(response)
 }
 
 /**
@@ -187,10 +157,10 @@ export async function updateCheckin(
 ): Promise<{ checkin: DailyCheckin; message: string }> {
   const response = await fetch(`${API_BASE_URL}/api/user/checkins/${id}`, {
     method: 'PUT',
-    ...getOptions(true),
+    ...getApiOptions(true),
     body: JSON.stringify(data),
   })
-  return handleResponse<{ checkin: DailyCheckin; message: string }>(response)
+  return handleApiResponse<{ checkin: DailyCheckin; message: string }>(response)
 }
 
 /**
@@ -199,9 +169,9 @@ export async function updateCheckin(
 export async function deleteCheckin(id: string): Promise<{ message: string }> {
   const response = await fetch(`${API_BASE_URL}/api/user/checkins/${id}`, {
     method: 'DELETE',
-    ...getOptions(true),
+    ...getApiOptions(true),
   })
-  return handleResponse<{ message: string }>(response)
+  return handleApiResponse<{ message: string }>(response)
 }
 
 /**
@@ -209,7 +179,7 @@ export async function deleteCheckin(id: string): Promise<{ message: string }> {
  */
 export async function getPlanCheckins(planId: string): Promise<{ checkins: Record<string, string> }> {
   const response = await fetch(`${API_BASE_URL}/api/user/checkins/plan/${planId}`, {
-    ...getOptions(true),
+    ...getApiOptions(true),
   })
-  return handleResponse<{ checkins: Record<string, string> }>(response)
+  return handleApiResponse<{ checkins: Record<string, string> }>(response)
 }

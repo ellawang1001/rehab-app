@@ -1,35 +1,5 @@
 // 康复计划模板管理 API 客户端
-
-const API_BASE_URL = import.meta.env.DEV
-  ? '' // 开发环境使用相对路径，通过 Vite 代理转发
-  : import.meta.env.VITE_API_URL || 'https://rehab-app-production.up.railway.app'
-
-function getOptions(includeAuth = false): RequestInit {
-  const options: RequestInit = {
-    headers: {
-      'Content-Type': 'application/json',
-    },
-  }
-
-  if (includeAuth) {
-    const token = localStorage.getItem('auth_token')
-    if (token) {
-      (options.headers as Record<string, string>)['Authorization'] = `Bearer ${token}`
-    }
-  }
-
-  return options
-}
-
-async function handleResponse<T>(response: Response): Promise<T> {
-  const data = await response.json()
-
-  if (!response.ok) {
-    throw new Error(data.error || '请求失败')
-  }
-
-  return data
-}
+import { API_BASE_URL, getApiOptions, handleApiResponse } from './api-config'
 
 export interface RehabTemplate {
   id: string
@@ -81,9 +51,9 @@ export interface Exercise {
 // 康复阶段
 export async function getRehabPhases(): Promise<{ phases: RehabPhase[] }> {
   const response = await fetch(`${API_BASE_URL}/api/admin/rehab-phases`, {
-    ...getOptions(true),
+    ...getApiOptions(true),
   })
-  return handleResponse<{ phases: RehabPhase[] }>(response)
+  return handleApiResponse<{ phases: RehabPhase[] }>(response)
 }
 
 export async function createRehabPhase(data: {
@@ -94,33 +64,33 @@ export async function createRehabPhase(data: {
 }): Promise<{ phase: RehabPhase }> {
   const response = await fetch(`${API_BASE_URL}/api/admin/rehab-phases`, {
     method: 'POST',
-    ...getOptions(true),
+    ...getApiOptions(true),
     body: JSON.stringify(data),
   })
-  return handleResponse<{ phase: RehabPhase }>(response)
+  return handleApiResponse<{ phase: RehabPhase }>(response)
 }
 
 export async function deleteRehabPhase(id: string): Promise<{ message: string }> {
   const response = await fetch(`${API_BASE_URL}/api/admin/rehab-phases/${id}`, {
     method: 'DELETE',
-    ...getOptions(true),
+    ...getApiOptions(true),
   })
-  return handleResponse<{ message: string }>(response)
+  return handleApiResponse<{ message: string }>(response)
 }
 
 // 康复计划模板
 export async function getRehabTemplates(): Promise<{ templates: RehabTemplate[] }> {
   const response = await fetch(`${API_BASE_URL}/api/admin/rehab-templates`, {
-    ...getOptions(true),
+    ...getApiOptions(true),
   })
-  return handleResponse<{ templates: RehabTemplate[] }>(response)
+  return handleApiResponse<{ templates: RehabTemplate[] }>(response)
 }
 
 export async function getRehabTemplate(id: string): Promise<{ template: RehabTemplate }> {
   const response = await fetch(`${API_BASE_URL}/api/admin/rehab-templates/${id}`, {
-    ...getOptions(true),
+    ...getApiOptions(true),
   })
-  return handleResponse<{ template: RehabTemplate }>(response)
+  return handleApiResponse<{ template: RehabTemplate }>(response)
 }
 
 export async function createRehabTemplate(data: {
@@ -132,18 +102,18 @@ export async function createRehabTemplate(data: {
 }): Promise<{ template: RehabTemplate }> {
   const response = await fetch(`${API_BASE_URL}/api/admin/rehab-templates`, {
     method: 'POST',
-    ...getOptions(true),
+    ...getApiOptions(true),
     body: JSON.stringify(data),
   })
-  return handleResponse<{ template: RehabTemplate }>(response)
+  return handleApiResponse<{ template: RehabTemplate }>(response)
 }
 
 export async function deleteRehabTemplate(id: string): Promise<{ message: string }> {
   const response = await fetch(`${API_BASE_URL}/api/admin/rehab-templates/${id}`, {
     method: 'DELETE',
-    ...getOptions(true),
+    ...getApiOptions(true),
   })
-  return handleResponse<{ message: string }>(response)
+  return handleApiResponse<{ message: string }>(response)
 }
 
 export async function addExerciseToTemplate(
@@ -161,10 +131,10 @@ export async function addExerciseToTemplate(
 ): Promise<{ templateExercise: TemplateExercise }> {
   const response = await fetch(`${API_BASE_URL}/api/admin/rehab-templates/${templateId}/exercises`, {
     method: 'POST',
-    ...getOptions(true),
+    ...getApiOptions(true),
     body: JSON.stringify(data),
   })
-  return handleResponse<{ templateExercise: TemplateExercise }>(response)
+  return handleApiResponse<{ templateExercise: TemplateExercise }>(response)
 }
 
 export async function removeExerciseFromTemplate(
@@ -175,18 +145,18 @@ export async function removeExerciseFromTemplate(
     `${API_BASE_URL}/api/admin/rehab-templates/${templateId}/exercises/${exerciseId}`,
     {
       method: 'DELETE',
-      ...getOptions(true),
+      ...getApiOptions(true),
     }
   )
-  return handleResponse<{ message: string }>(response)
+  return handleApiResponse<{ message: string }>(response)
 }
 
 // 动作列表（用于选择）
 export async function getExercises(): Promise<{ exercises: Exercise[] }> {
   const response = await fetch(`${API_BASE_URL}/api/admin/exercises`, {
-    ...getOptions(true),
+    ...getApiOptions(true),
   })
-  return handleResponse<{ exercises: Exercise[] }>(response)
+  return handleApiResponse<{ exercises: Exercise[] }>(response)
 }
 
 // 康复计划模板描述
@@ -220,11 +190,11 @@ export async function addDescriptionToTemplate(
     `${API_BASE_URL}/api/admin/rehab-templates/${templateId}/descriptions`,
     {
       method: 'POST',
-      ...getOptions(true),
+      ...getApiOptions(true),
       body: JSON.stringify(data),
     }
   )
-  return handleResponse<{ description: TemplateDescription }>(response)
+  return handleApiResponse<{ description: TemplateDescription }>(response)
 }
 
 export async function updateTemplateDescription(
@@ -243,11 +213,11 @@ export async function updateTemplateDescription(
     `${API_BASE_URL}/api/rehab-plans/admin/templates/descriptions/${id}`,
     {
       method: 'PUT',
-      ...getOptions(true),
+      ...getApiOptions(true),
       body: JSON.stringify(data),
     }
   )
-  return handleResponse<{ description: TemplateDescription }>(response)
+  return handleApiResponse<{ description: TemplateDescription }>(response)
 }
 
 export async function deleteTemplateDescription(
@@ -257,8 +227,8 @@ export async function deleteTemplateDescription(
     `${API_BASE_URL}/api/rehab-plans/admin/templates/descriptions/${id}`,
     {
       method: 'DELETE',
-      ...getOptions(true),
+      ...getApiOptions(true),
     }
   )
-  return handleResponse<{ message: string }>(response)
+  return handleApiResponse<{ message: string }>(response)
 }

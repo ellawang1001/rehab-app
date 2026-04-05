@@ -8,7 +8,7 @@ import { getExerciseName } from '@/lib/localization'
 import { useRehabPlanDetail, useRehabPlanCheckins, useCreateRehabCheckin, useUpdateRehabPlanStatus, type CheckinFormData } from '@/hooks/useRehabPlanDetail'
 import { useToast } from '@/components/ui/Toast'
 
-const API_BASE_URL = import.meta.env.DEV ? '' : import.meta.env.VITE_API_URL || 'https://rehab-app-production.up.railway.app'
+import { API_BASE_URL } from '@/lib/api-config'
 
 /**
  * 根据日期字符串获取星期几

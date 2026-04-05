@@ -1,35 +1,5 @@
 // 用户端 - 康复/锻炼资源 API 客户端
-
-const API_BASE_URL = import.meta.env.DEV
-  ? '' // 开发环境使用相对路径
-  : import.meta.env.VITE_API_URL || 'https://rehab-app-production.up.railway.app'
-
-function getOptions(includeAuth = false): RequestInit {
-  const options: RequestInit = {
-    headers: {
-      'Content-Type': 'application/json',
-    },
-  }
-
-  if (includeAuth) {
-    const token = localStorage.getItem('auth_token')
-    if (token) {
-      (options.headers as Record<string, string>)['Authorization'] = `Bearer ${token}`
-    }
-  }
-
-  return options
-}
-
-async function handleResponse<T>(response: Response): Promise<T> {
-  const data = await response.json()
-
-  if (!response.ok) {
-    throw new Error(data.error || '请求失败')
-  }
-
-  return data
-}
+import { API_BASE_URL, getApiOptions, handleApiResponse } from './api-config'
 
 export interface TemplateExercise {
   id: string
@@ -87,9 +57,9 @@ export interface RehabTemplate {
  */
 export async function getRehabTemplates(): Promise<{ templates: RehabTemplate[] }> {
   const response = await fetch(`${API_BASE_URL}/api/rehab-plans/user-templates`, {
-    ...getOptions(true),
+    ...getApiOptions(true),
   })
-  return handleResponse<{ templates: RehabTemplate[] }>(response)
+  return handleApiResponse<{ templates: RehabTemplate[] }>(response)
 }
 
 /**
@@ -97,9 +67,9 @@ export async function getRehabTemplates(): Promise<{ templates: RehabTemplate[] 
  */
 export async function getFitnessTemplates(): Promise<{ templates: RehabTemplate[] }> {
   const response = await fetch(`${API_BASE_URL}/api/rehab-plans/fitness-templates`, {
-    ...getOptions(true),
+    ...getApiOptions(true),
   })
-  return handleResponse<{ templates: RehabTemplate[] }>(response)
+  return handleApiResponse<{ templates: RehabTemplate[] }>(response)
 }
 
 /**
@@ -107,7 +77,7 @@ export async function getFitnessTemplates(): Promise<{ templates: RehabTemplate[
  */
 export async function getTemplateDetail(id: string): Promise<{ template: RehabTemplate }> {
   const response = await fetch(`${API_BASE_URL}/api/rehab-plans/templates/${id}`, {
-    ...getOptions(true),
+    ...getApiOptions(true),
   })
-  return handleResponse<{ template: RehabTemplate }>(response)
+  return handleApiResponse<{ template: RehabTemplate }>(response)
 }

@@ -1,35 +1,5 @@
 // 康复计划 API 客户端
-
-const API_BASE_URL = import.meta.env.DEV
-  ? '' // 开发环境使用相对路径，通过 Vite 代理转发
-  : import.meta.env.VITE_API_URL || 'https://rehab-app-production.up.railway.app'
-
-function getOptions(includeAuth = false): RequestInit {
-  const options: RequestInit = {
-    headers: {
-      'Content-Type': 'application/json',
-    },
-  }
-
-  if (includeAuth) {
-    const token = localStorage.getItem('auth_token')
-    if (token) {
-      (options.headers as Record<string, string>)['Authorization'] = `Bearer ${token}`
-    }
-  }
-
-  return options
-}
-
-async function handleResponse<T>(response: Response): Promise<T> {
-  const data = await response.json()
-
-  if (!response.ok) {
-    throw new Error(data.error || '请求失败')
-  }
-
-  return data
-}
+import { API_BASE_URL, getApiOptions, handleApiResponse } from './api-config'
 
 export interface RehabTemplate {
   id: string
@@ -111,9 +81,9 @@ export interface MatchedPlan {
  */
 export async function getAvailableRehabPlans(): Promise<{ plans: MatchedPlan[] }> {
   const response = await fetch(`${API_BASE_URL}/api/rehab-plans/available`, {
-    ...getOptions(true),
+    ...getApiOptions(true),
   })
-  return handleResponse<{ plans: MatchedPlan[] }>(response)
+  return handleApiResponse<{ plans: MatchedPlan[] }>(response)
 }
 
 /**
@@ -125,7 +95,7 @@ export async function generateRehabPlan(data: {
 }): Promise<{ plan: RehabPlan; message: string }> {
   const response = await fetch(`${API_BASE_URL}/api/rehab-plans/generate`, {
     method: 'POST',
-    ...getOptions(true),
+    ...getApiOptions(true),
     body: JSON.stringify(data),
   })
 
@@ -143,9 +113,9 @@ export async function generateRehabPlan(data: {
  */
 export async function getUserRehabPlans(): Promise<{ plans: RehabPlan[] }> {
   const response = await fetch(`${API_BASE_URL}/api/rehab-plans`, {
-    ...getOptions(true),
+    ...getApiOptions(true),
   })
-  return handleResponse<{ plans: RehabPlan[] }>(response)
+  return handleApiResponse<{ plans: RehabPlan[] }>(response)
 }
 
 /**
@@ -153,9 +123,9 @@ export async function getUserRehabPlans(): Promise<{ plans: RehabPlan[] }> {
  */
 export async function getUserRehabPlan(id: string): Promise<{ plan: RehabPlan }> {
   const response = await fetch(`${API_BASE_URL}/api/rehab-plans/${id}`, {
-    ...getOptions(true),
+    ...getApiOptions(true),
   })
-  return handleResponse<{ plan: RehabPlan }>(response)
+  return handleApiResponse<{ plan: RehabPlan }>(response)
 }
 
 /**
@@ -169,7 +139,7 @@ export async function getPlanDetail(id: string): Promise<{
   // 先尝试康复计划
   try {
     const response = await fetch(`${API_BASE_URL}/api/rehab-plans/${id}`, {
-      ...getOptions(true),
+      ...getApiOptions(true),
     })
     if (response.ok) {
       const data = await response.json()
@@ -182,7 +152,7 @@ export async function getPlanDetail(id: string): Promise<{
   // 尝试健身计划
   try {
     const response = await fetch(`${API_BASE_URL}/api/fitness-plans/${id}`, {
-      ...getOptions(true),
+      ...getApiOptions(true),
     })
     if (response.ok) {
       const data = await response.json()
@@ -204,10 +174,10 @@ export async function updateRehabPlanStatus(
 ): Promise<{ plan: RehabPlan; message: string }> {
   const response = await fetch(`${API_BASE_URL}/api/rehab-plans/${id}/status`, {
     method: 'PUT',
-    ...getOptions(true),
+    ...getApiOptions(true),
     body: JSON.stringify(data),
   })
-  return handleResponse<{ plan: RehabPlan; message: string }>(response)
+  return handleApiResponse<{ plan: RehabPlan; message: string }>(response)
 }
 
 // 管理员功能
@@ -216,9 +186,9 @@ export async function updateRehabPlanStatus(
  */
 export async function getRehabTemplates(): Promise<{ templates: RehabTemplate[] }> {
   const response = await fetch(`${API_BASE_URL}/api/rehab-plans/admin/templates`, {
-    ...getOptions(true),
+    ...getApiOptions(true),
   })
-  return handleResponse<{ templates: RehabTemplate[] }>(response)
+  return handleApiResponse<{ templates: RehabTemplate[] }>(response)
 }
 
 /**
@@ -234,8 +204,8 @@ export async function createRehabTemplate(data: {
 }): Promise<{ template: RehabTemplate; message: string }> {
   const response = await fetch(`${API_BASE_URL}/api/rehab-plans/admin/templates`, {
     method: 'POST',
-    ...getOptions(true),
+    ...getApiOptions(true),
     body: JSON.stringify(data),
   })
-  return handleResponse<{ template: RehabTemplate; message: string }>(response)
+  return handleApiResponse<{ template: RehabTemplate; message: string }>(response)
 }

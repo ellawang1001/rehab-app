@@ -26,26 +26,7 @@ interface AnalyticsData {
   }
 }
 
-const API_BASE_URL = import.meta.env.DEV
-  ? '' // 开发环境使用相对路径
-  : import.meta.env.VITE_API_URL || 'https://rehab-app-production.up.railway.app'
-
-function getOptions(includeAuth = false): RequestInit {
-  const options: RequestInit = {
-    headers: {
-      'Content-Type': 'application/json',
-    },
-  }
-
-  if (includeAuth) {
-    const token = localStorage.getItem('auth_token')
-    if (token) {
-      (options.headers as Record<string, string>)['Authorization'] = `Bearer ${token}`
-    }
-  }
-
-  return options
-}
+import { API_BASE_URL, getApiOptions } from '@/lib/api-config'
 
 export default function AnalyticsPage() {
   const { t } = useTranslation()
@@ -58,7 +39,7 @@ export default function AnalyticsPage() {
     setLoading(true)
     setError(null)
     try {
-      const response = await fetch(`${API_BASE_URL}/api/admin/analytics`, getOptions(true))
+      const response = await fetch(`${API_BASE_URL}/api/admin/analytics`, getApiOptions(true))
 
       if (!response.ok) {
         const errorData = await response.json()

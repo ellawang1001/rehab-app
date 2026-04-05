@@ -1,37 +1,5 @@
 // 通知与提醒 API 客户端
-
-// API 客户端配置
-// 开发环境：如果配置了 VITE_API_URL 则使用，否则使用相对路径（通过 Vite 代理）
-// 生产环境：使用 VITE_API_URL 或默认 Railway 地址
-const API_BASE_URL = import.meta.env.VITE_API_URL ||
-  (import.meta.env.DEV ? '' : 'https://rehab-app-production.up.railway.app')
-
-function getOptions(includeAuth = false): RequestInit {
-  const options: RequestInit = {
-    headers: {
-      'Content-Type': 'application/json',
-    },
-  }
-
-  if (includeAuth) {
-    const token = localStorage.getItem('auth_token')
-    if (token) {
-      (options.headers as Record<string, string>)['Authorization'] = `Bearer ${token}`
-    }
-  }
-
-  return options
-}
-
-async function handleResponse<T>(response: Response): Promise<T> {
-  const data = await response.json()
-
-  if (!response.ok) {
-    throw new Error(data.error || '请求失败')
-  }
-
-  return data
-}
+import { API_BASE_URL, getApiOptions, handleApiResponse } from './api-config'
 
 export interface NotificationPreference {
   id: string
@@ -67,8 +35,8 @@ export interface NotificationPreferenceFormData {
 
 // 获取通知配置
 export async function getNotificationPreferences(): Promise<{ preferences: NotificationPreference }> {
-  const response = await fetch(`${API_BASE_URL}/api/user/notifications/preferences`, getOptions(true))
-  return handleResponse<{ preferences: NotificationPreference }>(response)
+  const response = await fetch(`${API_BASE_URL}/api/user/notifications/preferences`, getApiOptions(true))
+  return handleApiResponse<{ preferences: NotificationPreference }>(response)
 }
 
 // 更新通知配置
@@ -77,19 +45,19 @@ export async function updateNotificationPreferences(
 ): Promise<{ preferences: NotificationPreference }> {
   const response = await fetch(`${API_BASE_URL}/api/user/notifications/preferences`, {
     method: 'PUT',
-    ...getOptions(true),
+    ...getApiOptions(true),
     body: JSON.stringify(data),
   })
-  return handleResponse<{ preferences: NotificationPreference }>(response)
+  return handleApiResponse<{ preferences: NotificationPreference }>(response)
 }
 
 // 检查缺失打卡
 export async function checkMissedCheckins(): Promise<{ message: string; checkedPlans: number }> {
   const response = await fetch(`${API_BASE_URL}/api/user/notifications/check-missed`, {
     method: 'POST',
-    ...getOptions(true),
+    ...getApiOptions(true),
   })
-  return handleResponse<{ message: string; checkedPlans: number }>(response)
+  return handleApiResponse<{ message: string; checkedPlans: number }>(response)
 }
 
 // 获取通知列表
@@ -103,15 +71,15 @@ export async function getNotifications(
     url.searchParams.set('status', status)
   }
 
-  const response = await fetch(url.toString(), getOptions(true))
-  return handleResponse<{ notifications: Notification[] }>(response)
+  const response = await fetch(url.toString(), getApiOptions(true))
+  return handleApiResponse<{ notifications: Notification[] }>(response)
 }
 
 // 标记通知为已读
 export async function markNotificationAsRead(id: string): Promise<{ message: string }> {
   const response = await fetch(`${API_BASE_URL}/api/user/notifications/${id}/read`, {
     method: 'PUT',
-    ...getOptions(true),
+    ...getApiOptions(true),
   })
-  return handleResponse<{ message: string }>(response)
+  return handleApiResponse<{ message: string }>(response)
 }

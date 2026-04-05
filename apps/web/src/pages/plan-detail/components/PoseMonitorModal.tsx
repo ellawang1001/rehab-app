@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { Button } from '@/components/ui/Button'
-
-const API_BASE_URL = import.meta.env.DEV ? '' : import.meta.env.VITE_API_URL || 'https://rehab-app-production.up.railway.app'
+import { API_BASE_URL } from '@/lib/api-config'
 
 interface PoseMonitorModalProps {
   exerciseName: string

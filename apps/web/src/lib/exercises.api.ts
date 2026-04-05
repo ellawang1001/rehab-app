@@ -1,35 +1,5 @@
 // 动作管理 API 客户端
-
-const API_BASE_URL = import.meta.env.DEV
-  ? '' // 开发环境使用相对路径，通过 Vite 代理转发
-  : import.meta.env.VITE_API_URL || 'https://rehab-app-production.up.railway.app'
-
-function getOptions(includeAuth = false): RequestInit {
-  const options: RequestInit = {
-    headers: {
-      'Content-Type': 'application/json',
-    },
-  }
-
-  if (includeAuth) {
-    const token = localStorage.getItem('auth_token')
-    if (token) {
-      (options.headers as Record<string, string>)['Authorization'] = `Bearer ${token}`
-    }
-  }
-
-  return options
-}
-
-async function handleResponse<T>(response: Response): Promise<T> {
-  const data = await response.json()
-
-  if (!response.ok) {
-    throw new Error(data.error || '请求失败')
-  }
-
-  return data
-}
+import { API_BASE_URL, getApiOptions, handleApiResponse } from './api-config'
 
 export interface Exercise {
   id: string
@@ -76,9 +46,9 @@ export async function getExercises(params?: {
   if (params?.search) queryParams.append('search', params.search)
 
   const response = await fetch(`${API_BASE_URL}/api/admin/exercises?${queryParams}`, {
-    ...getOptions(true),
+    ...getApiOptions(true),
   })
-  return handleResponse<{ exercises: Exercise[] }>(response)
+  return handleApiResponse<{ exercises: Exercise[] }>(response)
 }
 
 /**
@@ -86,9 +56,9 @@ export async function getExercises(params?: {
  */
 export async function getExercise(id: string): Promise<{ exercise: Exercise }> {
   const response = await fetch(`${API_BASE_URL}/api/admin/exercises/${id}`, {
-    ...getOptions(true),
+    ...getApiOptions(true),
   })
-  return handleResponse<{ exercise: Exercise }>(response)
+  return handleApiResponse<{ exercise: Exercise }>(response)
 }
 
 /**
@@ -97,10 +67,10 @@ export async function getExercise(id: string): Promise<{ exercise: Exercise }> {
 export async function createExercise(data: ExerciseFormData): Promise<{ exercise: Exercise; message: string }> {
   const response = await fetch(`${API_BASE_URL}/api/admin/exercises`, {
     method: 'POST',
-    ...getOptions(true),
+    ...getApiOptions(true),
     body: JSON.stringify(data),
   })
-  return handleResponse<{ exercise: Exercise; message: string }>(response)
+  return handleApiResponse<{ exercise: Exercise; message: string }>(response)
 }
 
 /**
@@ -109,10 +79,10 @@ export async function createExercise(data: ExerciseFormData): Promise<{ exercise
 export async function updateExercise(id: string, data: ExerciseFormData): Promise<{ exercise: Exercise; message: string }> {
   const response = await fetch(`${API_BASE_URL}/api/admin/exercises/${id}`, {
     method: 'PUT',
-    ...getOptions(true),
+    ...getApiOptions(true),
     body: JSON.stringify(data),
   })
-  return handleResponse<{ exercise: Exercise; message: string }>(response)
+  return handleApiResponse<{ exercise: Exercise; message: string }>(response)
 }
 
 /**
@@ -121,9 +91,9 @@ export async function updateExercise(id: string, data: ExerciseFormData): Promis
 export async function deleteExercise(id: string): Promise<{ message: string }> {
   const response = await fetch(`${API_BASE_URL}/api/admin/exercises/${id}`, {
     method: 'DELETE',
-    ...getOptions(true),
+    ...getApiOptions(true),
   })
-  return handleResponse<{ message: string }>(response)
+  return handleApiResponse<{ message: string }>(response)
 }
 
 /**
@@ -132,10 +102,10 @@ export async function deleteExercise(id: string): Promise<{ message: string }> {
 export async function batchDeleteExercises(ids: string[]): Promise<{ message: string }> {
   const response = await fetch(`${API_BASE_URL}/api/admin/exercises`, {
     method: 'DELETE',
-    ...getOptions(true),
+    ...getApiOptions(true),
     body: JSON.stringify({ ids }),
   })
-  return handleResponse<{ message: string }>(response)
+  return handleApiResponse<{ message: string }>(response)
 }
 
 /**

@@ -4,25 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/Button'
 import { StatsCardSkeleton, CardListSkeleton } from '@/components/skeletons'
 import { getExerciseName } from '@/lib/localization'
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://rehab-app-production.up.railway.app'
-
-function getOptions(includeAuth = false): RequestInit {
-  const options: RequestInit = {
-    headers: {
-      'Content-Type': 'application/json',
-    },
-  }
-
-  if (includeAuth) {
-    const token = localStorage.getItem('auth_token')
-    if (token) {
-      (options.headers as Record<string, string>)['Authorization'] = `Bearer ${token}`
-    }
-  }
-
-  return options
-}
+import { API_BASE_URL, getApiOptions } from '@/lib/api-config'
 
 interface CheckinStats {
   totalCheckins: number
@@ -63,8 +45,8 @@ export default function ProgressPage() {
     setLoading(true)
     try {
       const [checkinsRes, plansRes] = await Promise.all([
-        fetch(`${API_BASE_URL}/api/user/checkins/stats`, getOptions(true)),
-        fetch(`${API_BASE_URL}/api/rehab-plans`, getOptions(true)),
+        fetch(`${API_BASE_URL}/api/user/checkins/stats`, getApiOptions(true)),
+        fetch(`${API_BASE_URL}/api/rehab-plans`, getApiOptions(true)),
       ])
 
       const checkinsData = await checkinsRes.json()

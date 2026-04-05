@@ -6,7 +6,7 @@ import { useTemplateDetail } from '@/hooks/useTemplateList'
 import { DetailPageSkeleton } from '@/components/skeletons'
 import { getTemplateName, getExerciseName, getDailyFrequency, getSetsReps } from '@/lib/localization'
 
-const API_BASE_URL = import.meta.env.DEV ? '' : import.meta.env.VITE_API_URL || 'https://rehab-app-production.up.railway.app'
+import { API_BASE_URL } from '@/lib/api-config'
 
 export default function UserRehabTemplateDetailPage() {
   const { t, i18n } = useTranslation()

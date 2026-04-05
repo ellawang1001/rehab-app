@@ -1,35 +1,5 @@
 // 康复效果 API 客户端
-
-const API_BASE_URL = import.meta.env.DEV
-  ? '' // 开发环境使用相对路径
-  : import.meta.env.VITE_API_URL || 'https://rehab-app-production.up.railway.app'
-
-function getOptions(includeAuth = false): RequestInit {
-  const options: RequestInit = {
-    headers: {
-      'Content-Type': 'application/json',
-    },
-  }
-
-  if (includeAuth) {
-    const token = localStorage.getItem('auth_token')
-    if (token) {
-      (options.headers as Record<string, string>)['Authorization'] = `Bearer ${token}`
-    }
-  }
-
-  return options
-}
-
-async function handleResponse<T>(response: Response): Promise<T> {
-  const data = await response.json()
-
-  if (!response.ok) {
-    throw new Error(data.error || '请求失败')
-  }
-
-  return data
-}
+import { API_BASE_URL, getApiOptions, handleApiResponse } from './api-config'
 
 export interface RecoveryLevel {
   id: string
@@ -107,8 +77,8 @@ export interface RecoveryOverview {
  * 获取康复效果概览数据
  */
 export async function getRecoveryOverview(): Promise<RecoveryOverview> {
-  const response = await fetch(`${API_BASE_URL}/api/user/recovery-levels/overview`, getOptions(true))
-  return handleResponse<RecoveryOverview>(response)
+  const response = await fetch(`${API_BASE_URL}/api/user/recovery-levels/overview`, getApiOptions(true))
+  return handleApiResponse<RecoveryOverview>(response)
 }
 
 /**
@@ -117,10 +87,10 @@ export async function getRecoveryOverview(): Promise<RecoveryOverview> {
 export async function createOrUpdateRecoveryLevel(data: RecoveryLevelFormData): Promise<{ recoveryLevel: RecoveryLevel; message: string }> {
   const response = await fetch(`${API_BASE_URL}/api/user/recovery-levels`, {
     method: 'POST',
-    ...getOptions(true),
+    ...getApiOptions(true),
     body: JSON.stringify(data),
   })
-  return handleResponse<{ recoveryLevel: RecoveryLevel; message: string }>(response)
+  return handleApiResponse<{ recoveryLevel: RecoveryLevel; message: string }>(response)
 }
 
 /**
@@ -129,15 +99,15 @@ export async function createOrUpdateRecoveryLevel(data: RecoveryLevelFormData): 
 export async function deleteRecoveryLevel(id: string): Promise<{ message: string }> {
   const response = await fetch(`${API_BASE_URL}/api/user/recovery-levels/${id}`, {
     method: 'DELETE',
-    ...getOptions(true),
+    ...getApiOptions(true),
   })
-  return handleResponse<{ message: string }>(response)
+  return handleApiResponse<{ message: string }>(response)
 }
 
 /**
  * 获取用户恢复程度对比数据
  */
 export async function getRecoveryLevelCompare(): Promise<{ compareData: RecoveryLevelCompare[] }> {
-  const response = await fetch(`${API_BASE_URL}/api/user/recovery-levels/compare`, getOptions(true))
-  return handleResponse<{ compareData: RecoveryLevelCompare[] }>(response)
+  const response = await fetch(`${API_BASE_URL}/api/user/recovery-levels/compare`, getApiOptions(true))
+  return handleApiResponse<{ compareData: RecoveryLevelCompare[] }>(response)
 }

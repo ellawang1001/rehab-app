@@ -1,35 +1,5 @@
 // 锻炼计划 API 客户端
-
-const API_BASE_URL = import.meta.env.DEV
-  ? '' // 开发环境使用相对路径，通过 Vite 代理转发
-  : import.meta.env.VITE_API_URL || 'https://rehab-app-production.up.railway.app'
-
-function getOptions(includeAuth = false): RequestInit {
-  const options: RequestInit = {
-    headers: {
-      'Content-Type': 'application/json',
-    },
-  }
-
-  if (includeAuth) {
-    const token = localStorage.getItem('auth_token')
-    if (token) {
-      (options.headers as Record<string, string>)['Authorization'] = `Bearer ${token}`
-    }
-  }
-
-  return options
-}
-
-async function handleResponse<T>(response: Response): Promise<T> {
-  const data = await response.json()
-
-  if (!response.ok) {
-    throw new Error(data.error || '请求失败')
-  }
-
-  return data
-}
+import { API_BASE_URL, getApiOptions, handleApiResponse } from './api-config'
 
 export interface FitnessPlan {
   id: string
@@ -91,9 +61,9 @@ export interface PlanExercise {
  */
 export async function getUserFitnessPlans(): Promise<{ plans: FitnessPlan[] }> {
   const response = await fetch(`${API_BASE_URL}/api/fitness-plans`, {
-    ...getOptions(true),
+    ...getApiOptions(true),
   })
-  return handleResponse<{ plans: FitnessPlan[] }>(response)
+  return handleApiResponse<{ plans: FitnessPlan[] }>(response)
 }
 
 /**
@@ -101,9 +71,9 @@ export async function getUserFitnessPlans(): Promise<{ plans: FitnessPlan[] }> {
  */
 export async function getUserFitnessPlan(id: string): Promise<{ plan: FitnessPlan }> {
   const response = await fetch(`${API_BASE_URL}/api/fitness-plans/${id}`, {
-    ...getOptions(true),
+    ...getApiOptions(true),
   })
-  return handleResponse<{ plan: FitnessPlan }>(response)
+  return handleApiResponse<{ plan: FitnessPlan }>(response)
 }
 
 /**
@@ -115,10 +85,10 @@ export async function updateFitnessPlanStatus(
 ): Promise<{ plan: FitnessPlan; message: string }> {
   const response = await fetch(`${API_BASE_URL}/api/fitness-plans/${id}/status`, {
     method: 'PUT',
-    ...getOptions(true),
+    ...getApiOptions(true),
     body: JSON.stringify(data),
   })
-  return handleResponse<{ plan: FitnessPlan; message: string }>(response)
+  return handleApiResponse<{ plan: FitnessPlan; message: string }>(response)
 }
 
 /**
@@ -130,8 +100,8 @@ export async function createFitnessPlan(data: {
 }): Promise<{ plan: FitnessPlan; message: string }> {
   const response = await fetch(`${API_BASE_URL}/api/fitness-plans/generate`, {
     method: 'POST',
-    ...getOptions(true),
+    ...getApiOptions(true),
     body: JSON.stringify(data),
   })
-  return handleResponse<{ plan: FitnessPlan; message: string }>(response)
+  return handleApiResponse<{ plan: FitnessPlan; message: string }>(response)
 }

@@ -23,7 +23,7 @@ const ExerciseGuideModal = lazy(() => import('./plan-detail/components/ExerciseG
 const TodayPlanView = lazy(() => import('./plan-detail/components/TodayPlanView'))
 const AllTrainingView = lazy(() => import('./plan-detail/components/AllTrainingView'))
 
-const API_BASE_URL = import.meta.env.DEV ? '' : import.meta.env.VITE_API_URL || 'https://rehab-app-production.up.railway.app'
+import { API_BASE_URL } from '@/lib/api-config'
 
 /**
  * 训练日数据结构
