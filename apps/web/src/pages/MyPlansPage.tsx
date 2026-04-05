@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
 import { getAuthToken } from '@/lib/api'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
@@ -16,15 +16,18 @@ import { prefetchPlanDetail } from '@/hooks/usePlanDetail'
 
 export default function MyPlansPage() {
   const { t, i18n } = useTranslation()
+  const [searchParams] = useSearchParams()
   const { user, isAuthenticated: authIsAuthenticated, loading: authLoading } = useAuth()
   const queryClient = useQueryClient()
   // 使用同步 token 检查，避免 useAuth 异步初始化导致的误判
   const token = getAuthToken()
   const hasToken = token !== null
 
-  // Tab 状态
+  // Tab 状态 - 支持 URL 参数设置默认激活的 Tab
   const [statusFilter, setStatusFilter] = useState<string>('ACTIVE')
-  const [activeTab, setActiveTab] = useState<'rehab' | 'fitness'>('rehab')
+  const [activeTab, setActiveTab] = useState<'rehab' | 'fitness'>(
+    (searchParams.get('tab') as 'rehab' | 'fitness') || 'rehab'
+  )
 
   // React Query hooks - 按需加载对应类型的数据
   const { data: rehabPlans = [], isLoading: rehabLoading } = useUserRehabPlans(
@@ -280,7 +283,7 @@ export default function MyPlansPage() {
                       <div className="text-sm text-muted-foreground mb-4">
                         {t('myPlans.expectedEnd')}: {formatDate(plan.expectedEndDate)}
                       </div>
-                      <Link to={`/my-plans/${plan.id}`} className="block">
+                      <Link to={`/my-plans/${plan.id}?tab=rehab`} className="block">
                         <Button className="w-full bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white shadow-md">{t('myPlans.viewDetails')}</Button>
                       </Link>
                     </CardContent>
@@ -338,7 +341,7 @@ export default function MyPlansPage() {
                       <div className="text-sm text-muted-foreground mb-4">
                         {t('myPlans.expectedEnd')}: {formatDate(plan.expectedEndDate)}
                       </div>
-                      <Link to={`/my-plans/${plan.id}`} className="block">
+                      <Link to={`/my-plans/${plan.id}?tab=fitness`} className="block">
                         <Button className="w-full bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 text-white">{t('myPlans.viewDetails')}</Button>
                       </Link>
                     </CardContent>

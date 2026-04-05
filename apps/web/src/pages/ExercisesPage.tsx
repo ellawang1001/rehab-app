@@ -1,6 +1,6 @@
 import { useState, lazy, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { useRehabTemplates, useFitnessTemplates, prefetchTemplateDetail } from '@/hooks/useTemplateList'
@@ -19,11 +19,14 @@ const DatePickerComponent = lazy(() => import('@/components/ui/DatePicker').then
 export default function ExercisesPage() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const queryClient = useQueryClient()
   const { showToast, ToastComponent } = useToast()
 
-  // Tab 状态
-  const [activeTab, setActiveTab] = useState<'rehab' | 'fitness'>('rehab')
+  // Tab 状态 - 支持 URL 参数设置默认激活的 Tab
+  const [activeTab, setActiveTab] = useState<'rehab' | 'fitness'>(
+    (searchParams.get('tab') as 'rehab' | 'fitness') || 'rehab'
+  )
   const [creatingId, setCreatingId] = useState<string | null>(null)
 
   // React Query hooks - 按需加载对应类型的数据
@@ -257,7 +260,7 @@ export default function ExercisesPage() {
                         </p>
                       )}
                       <div className="flex gap-2">
-                        <Link to={`/exercises/${template.id}`} className="flex-1">
+                        <Link to={`/exercises/${template.id}?from=rehab`} className="flex-1">
                           <Button variant="outline" size="sm" className="w-full">
                             {t('exercises.viewDetails')}
                           </Button>
@@ -314,7 +317,7 @@ export default function ExercisesPage() {
                         </p>
                       )}
                       <div className="flex gap-2">
-                        <Link to={`/exercises/${template.id}`} className="flex-1">
+                        <Link to={`/exercises/${template.id}?from=fitness`} className="flex-1">
                           <Button variant="outline" size="sm" className="w-full">
                             {t('exercises.viewDetails')}
                           </Button>

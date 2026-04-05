@@ -1,4 +1,4 @@
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
@@ -11,7 +11,12 @@ import { API_BASE_URL } from '@/lib/api-config'
 export default function UserRehabTemplateDetailPage() {
   const { t, i18n } = useTranslation()
   const { id } = useParams<{ id: string }>()
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const { data: template, isLoading } = useTemplateDetail(id || null)
+
+  // 读取来源 Tab 参数
+  const fromTab = (searchParams.get('from') as 'rehab' | 'fitness') || 'rehab'
 
   if (isLoading) {
     return (
@@ -37,7 +42,7 @@ export default function UserRehabTemplateDetailPage() {
             <CardDescription>{t('templateDetail.templateNotExist')}</CardDescription>
           </CardHeader>
           <CardContent>
-            <Button onClick={() => window.history.back()}>
+            <Button onClick={() => navigate(`/exercises?tab=${fromTab}`)}>
               {t('templateDetail.back')}
             </Button>
           </CardContent>
@@ -58,7 +63,8 @@ export default function UserRehabTemplateDetailPage() {
   })
 
   const isRehab = template.rehabType === 'REHAB'
-  const listPath = isRehab ? '/rehab-resources' : '/fitness-resources'
+  // 根据 from 参数决定返回列表的路径
+  const listPath = `/exercises?tab=${fromTab}`
 
   return (
     <div className="min-h-screen bg-gray-50">

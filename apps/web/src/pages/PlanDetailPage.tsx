@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, lazy, Suspense } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
@@ -293,7 +293,11 @@ export default function PlanDetailPage() {
   const { t, i18n } = useTranslation()
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const { showToast, ToastComponent } = useToast()
+
+  // 读取来源 Tab 参数
+  const fromTab = (searchParams.get('tab') as 'rehab' | 'fitness') || 'rehab'
 
   // React Query hooks
   const { data: planData, isLoading } = usePlanDetail(id || null)
@@ -354,7 +358,7 @@ export default function PlanDetailPage() {
     try {
       await updatePlanStatusMutation.mutateAsync({ id, planType, data: { status: 'COMPLETED' } })
       showToast(t('planDetail.planCompleted'), 'success')
-      navigate('/my-plans')
+      navigate(`/my-plans?tab=${fromTab}`)
     } catch (err) {
       showToast(err instanceof Error ? err.message : t('common.operationFailed'), 'error')
     }
@@ -407,7 +411,7 @@ export default function PlanDetailPage() {
           </CardHeader>
           <CardContent>
             <button
-              onClick={() => navigate('/my-plans')}
+              onClick={() => navigate(`/my-plans?tab=${fromTab}`)}
               className="text-blue-600 hover:underline"
             >
               {t('myPlans.viewActivePlans')}
@@ -440,8 +444,8 @@ export default function PlanDetailPage() {
               <h1 className="text-xl font-bold text-primary">{t('app.name')}</h1>
             </div>
             <nav className="flex items-center gap-2">
-              <Button variant="outline" size="sm" onClick={() => navigate('/dashboard')}>
-                {t('common.backToHome')}
+              <Button variant="outline" size="sm" onClick={() => navigate(`/my-plans?tab=${fromTab}`)}>
+                {t('common.backToList')}
               </Button>
             </nav>
           </div>
