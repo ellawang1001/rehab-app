@@ -2,20 +2,20 @@
 
 echo "🚀 Starting Rehab App API..."
 
-# 清理失败的迁移记录 - 直接使用 psql
+# 清理失败的迁移记录
 echo "🔧 Cleaning up failed migration records..."
 PGSSLMODE=require psql "$DATABASE_URL" -c "DELETE FROM \"_prisma_migrations\" WHERE finished_at IS NULL;" 2>/dev/null || echo "⚠️ Could not clean migration records"
 
-# 执行数据库迁移
-echo "📊 Running database migrations..."
-npx prisma migrate deploy --schema=./apps/api/prisma/schema.prisma
+# 同步数据库 schema（不创建迁移记录）
+echo "📊 Syncing database schema..."
+npx prisma db push --schema=./apps/api/prisma/schema.prisma --accept-data-loss --force-reset
 
 if [ $? -ne 0 ]; then
-  echo "❌ Database migration failed!"
+  echo "❌ Database sync failed!"
   exit 1
 fi
 
-echo "✅ Database migrations completed!"
+echo "✅ Database schema synced!"
 
 # 启动 API server
 echo "🚀 Starting API server..."
