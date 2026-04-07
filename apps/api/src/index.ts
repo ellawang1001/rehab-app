@@ -26,7 +26,7 @@ const CORS_ORIGIN = isDev
   ? [/^http:\/\/localhost:\d+$/] // 开发环境允许所有 localhost 端口
   : process.env.FRONTEND_URL
     ? process.env.FRONTEND_URL.split(',').map((url) => url.trim())
-    : ['http://localhost:3001', 'http://localhost:3003']
+    : ['http://localhost:3001', 'http://localhost:3003', 'https://rehab-plan.netlify.app', 'https://rehab-app.vercel.app']
 
 // Middleware
 app.use(helmet())
