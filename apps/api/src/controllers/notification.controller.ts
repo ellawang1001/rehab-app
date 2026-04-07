@@ -89,8 +89,8 @@ export async function checkMissedCheckins(req: Request, res: Response): Promise<
   try {
     const userId = (req as any).user?.userId
 
-    // 获取用户所有进行中的康复计划
-    const activePlans = await prisma.userRehabPlan.findMany({
+    // 获取用户所有进行中的计划
+    const activePlans = await prisma.userPlan.findMany({
       where: {
         userId,
         status: 'ACTIVE',
@@ -113,7 +113,7 @@ export async function checkMissedCheckins(req: Request, res: Response): Promise<
       const todayCheckins = await prisma.userCheckin.findMany({
         where: {
           userId,
-          rehabPlanId: plan.id,
+          userPlanId: plan.id,
           scheduledDate: {
             gte: today,
             lt: tomorrow,
@@ -131,8 +131,8 @@ export async function checkMissedCheckins(req: Request, res: Response): Promise<
             await prisma.userCheckin.create({
               data: {
                 userId,
-                rehabPlanId: plan.id,
-                planType: 'REHAB',
+                userPlanId: plan.id,
+                planType: plan.planType,
                 exerciseId: exercise.exerciseId,
                 scheduledDate: today,
                 status: 'MISSED',

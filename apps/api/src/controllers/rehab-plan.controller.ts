@@ -234,26 +234,14 @@ export async function deleteRehabTemplate(req: Request, res: Response): Promise<
       return
     }
 
-    // 检查是否有用户康复计划正在使用该模板
-    const userRehabPlansCount = await prisma.userRehabPlan.count({
+    // 检查是否有用户计划正在使用该模板
+    const userPlansCount = await prisma.userPlan.count({
       where: { templateId: id },
     })
 
-    if (userRehabPlansCount > 0) {
+    if (userPlansCount > 0) {
       res.status(400).json({
-        error: `无法删除模板：已有 ${userRehabPlansCount} 个用户康复计划正在使用此模板。请先删除或转移这些用户计划。`
-      })
-      return
-    }
-
-    // 检查是否有用户健身计划正在使用该模板
-    const userFitnessPlansCount = await prisma.userFitnessPlan.count({
-      where: { templateId: id },
-    })
-
-    if (userFitnessPlansCount > 0) {
-      res.status(400).json({
-        error: `无法删除模板：已有 ${userFitnessPlansCount} 个用户健身计划正在使用此模板。请先删除或转移这些用户计划。`
+        error: `无法删除模板：已有 ${userPlansCount} 个用户计划正在使用此模板。请先删除或转移这些用户计划。`
       })
       return
     }
@@ -301,8 +289,52 @@ export async function updateRehabTemplateStatus(req: Request, res: Response): Pr
 }
 
 /**
+ * 获取所有活跃的模板列表（用户端 - 统一接口，支持筛选）
+ * GET /api/rehab-plans/templates
+ */
+export async function getUserTemplates(req: Request, res: Response): Promise<void> {
+  try {
+    const { type } = req.query as { type?: 'all' | 'REHAB' | 'FITNESS' }
+
+    // 构建 where 条件
+    const where: any = { isActive: true }
+    if (type && type !== 'all') {
+      where.rehabType = type
+    }
+
+    // 优化查询：只返回前端实际需要的字段
+    const templates = await prisma.rehabTemplate.findMany({
+      where,
+      select: {
+        id: true,
+        nameZh: true,
+        nameEn: true,
+        descriptionZh: true,
+        rehabType: true,
+        // createdAt 用于排序（不返回给前端）
+      },
+      orderBy: [
+        // 锻炼计划优先（FITNESS > REHAB 字母顺序，降序）
+        { rehabType: 'desc' },
+        // 同类型内，创建时间新的在前
+        { createdAt: 'desc' },
+      ],
+    })
+
+    res.json({ templates })
+  } catch (error) {
+    console.error('获取模板列表失败:', {
+      message: error instanceof Error ? error.message : '未知错误',
+      stack: error instanceof Error ? error.stack : undefined,
+    })
+    res.status(500).json({ error: '获取模板列表失败' })
+  }
+}
+
+/**
  * 获取所有活跃的康复计划模板（用户端）
  * GET /api/user/rehab-templates
+ * @deprecated 使用 getUserTemplates 替代
  */
 export async function getUserRehabTemplates(req: Request, res: Response): Promise<void> {
   try {
@@ -417,24 +449,12 @@ export async function getUserTemplateDetail(req: Request, res: Response): Promis
 }
 
 /**
- * 根据手术类型获取可用的康复计划模板
+ * 获取可用的康复计划模板列表
  * GET /api/user/rehab-plans/available
  */
 export async function getAvailableRehabPlans(req: Request, res: Response): Promise<void> {
   try {
-    const userId = (req as any).user?.userId
-
-    // 获取用户的手术记录
-    const surgeries = await prisma.surgery.findMany({
-      where: { userId },
-      select: {
-        id: true,
-        surgeryType: true,
-        surgeryDate: true,
-      },
-    })
-
-    // 获取所有活跃的康复计划模板
+    // 直接返回所有活跃的康复计划模板
     const templates = await prisma.rehabTemplate.findMany({
       where: { isActive: true },
       include: {
@@ -447,31 +467,13 @@ export async function getAvailableRehabPlans(req: Request, res: Response): Promi
       },
     })
 
-    // 返回所有模板（手术匹配逻辑已移除，因为 RehabTemplate 没有 surgeryType 字段）
-    const matchedPlans = surgeries.map((surgery) => {
-      // 使用模板名称匹配手术类型（名称中包含手术类型关键词）
-      const template = templates.find(
-        (t: any) => t.nameZh.toLowerCase().includes(surgery.surgeryType.toLowerCase())
-      )
-      if (template) {
-        return {
-          surgery: surgery,
-          template: template,
-          daysSinceSurgery: Math.floor(
-            (Date.now() - new Date(surgery.surgeryDate).getTime()) / (1000 * 60 * 60 * 24)
-          ),
-        }
-      }
-      return null
-    }).filter(Boolean)
-
-    res.json({ plans: matchedPlans })
+    res.json({ templates })
   } catch (error) {
-    console.error('获取可用康复计划失败:', {
+    console.error('获取康复计划模板失败:', {
       message: error instanceof Error ? error.message : '未知错误',
       stack: error instanceof Error ? error.stack : undefined,
     })
-    res.status(500).json({ error: '获取可用康复计划失败' })
+    res.status(500).json({ error: '获取康复计划模板失败' })
   }
 }
 
@@ -608,9 +610,10 @@ export async function generateRehabPlan(req: Request, res: Response): Promise<vo
     }
 
     // 检查用户是否已有进行中的同一模板的康复计划
-    const existingPlan = await prisma.userRehabPlan.findFirst({
+    const existingPlan = await prisma.userPlan.findFirst({
       where: {
         userId,
+        planType: 'REHAB',
         templateId,
         status: 'ACTIVE',
       },
@@ -660,10 +663,10 @@ export async function generateRehabPlan(req: Request, res: Response): Promise<vo
     expectedEndDate.setDate(expectedEndDate.getDate() + (maxEndWeek * 7))
 
     // 创建用户康复计划（不依赖 Surgery 记录）
-    const userPlan = await prisma.userRehabPlan.create({
+    const userPlan = await prisma.userPlan.create({
       data: {
         userId,
-        surgeryId: null, // 不关联 Surgery 记录
+        planType: 'REHAB',
         surgeryDate: surgeryDateObj, // 仅存储手术日期
         templateId,
         startDate: start, // 使用手术日期作为计划开始日期
@@ -694,10 +697,18 @@ export async function generateRehabPlan(req: Request, res: Response): Promise<vo
     // 为每个动作创建 UserPlanExercise 记录，包含完整的周数和频率信息
     for (const te of allTemplateExercises) {
       // 解析每周频率，转换为数字
-      const weeklyFreq = te.dailyFrequencyZh ? parseInt(te.dailyFrequencyZh.replace(/[^0-9]/g, '')) : null
+      let weeklyFreq: number | null = null
+      if (te.dailyFrequencyZh) {
+        const numStr = te.dailyFrequencyZh.replace(/[^0-9]/g, '')
+        const parsed = parseInt(numStr)
+        weeklyFreq = isNaN(parsed) ? null : parsed
+      }
 
       // 根据每周频率计算需要执行的日期（0=计划第 1 天，1=第 2 天，...，6=第 7 天）
-      const scheduledDays = weeklyFreq ? calculateScheduledDays(weeklyFreq) : null
+      let scheduledDays: number[] | undefined = undefined
+      if (weeklyFreq !== null && weeklyFreq > 0) {
+        scheduledDays = calculateScheduledDays(weeklyFreq)
+      }
 
       // 根据用户语言偏好选择存储的字段
       const reps = isEnglish ? (te.setsRepsEn || te.setsRepsZh) : te.setsRepsZh
@@ -714,16 +725,16 @@ export async function generateRehabPlan(req: Request, res: Response): Promise<vo
 
       await prisma.userPlanExercise.create({
         data: {
-          rehabPlanId: userPlan.id,
+          userPlanId: userPlan.id,
           planType: 'REHAB',
           exerciseId: te.exerciseId,
           reps,
           frequency,
-          notes: null, // te.phase 关系已移除，使用 null
+          notes: null,
           startWeek: te.startWeek,
           endWeek: te.endWeek,
-          weeklyFrequency: weeklyFreq,
-          scheduledDays: scheduledDays ? scheduledDays : undefined, // 使用 undefined 而不是 null
+          weeklyFrequency: weeklyFreq ?? undefined,
+          scheduledDays: scheduledDays ?? undefined,
         },
       })
     }
@@ -784,58 +795,34 @@ export async function getUserRehabPlans(req: Request, res: Response): Promise<vo
   try {
     const userId = (req as any).user?.userId
 
-    const plans = await prisma.userRehabPlan.findMany({
+    const plans = await prisma.userPlan.findMany({
       where: {
         userId,
-        status: 'ACTIVE', // 只返回进行中的计划
+        planType: 'REHAB',
+        status: 'ACTIVE',
       },
-      include: {
+      select: {
+        id: true,
+        planType: true,
+        status: true,
+        startDate: true,
+        surgeryDate: true,
+        expectedEndDate: true,
+        createdAt: true,
         template: {
           select: {
-            id: true,
             nameZh: true,
             nameEn: true,
-            rehabType: true,
-            totalWeeks: true,
           },
-        },
-        planExercises: {
-          where: {
-            isActive: true,
-          },
-          select: {
-            id: true,
-            exerciseId: true,
-            startWeek: true,
-            endWeek: true,
-            scheduledDays: true,
-            weeklyFrequency: true,
-          },
-          take: 50, // 限制每个计划最多 50 个动作
         },
       },
-      take: 10, // 最多 10 个计划
+      take: 10,
       orderBy: {
         createdAt: 'desc',
       },
     })
 
-    // 动态计算每个计划的当前周数（基于 surgeryDate）
-    const now = new Date()
-    const plansWithCalculatedWeek = plans.map((plan: any) => {
-      const startDate = new Date(plan.surgeryDate || plan.startDate)
-      const diffDays = Math.floor((now.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24))
-      const calculatedCurrentWeek = Math.max(1, Math.floor(diffDays / 7) + 1)
-      const totalWeeks = Math.round((new Date(plan.expectedEndDate).getTime() - startDate.getTime()) / (7 * 24 * 60 * 60 * 1000))
-
-      return {
-        ...plan,
-        currentWeek: calculatedCurrentWeek,
-        totalWeeks,
-      }
-    })
-
-    res.json({ plans: plansWithCalculatedWeek })
+    res.json({ plans })
   } catch (error) {
     console.error('获取康复计划列表失败:', {
       message: error instanceof Error ? error.message : '未知错误',
@@ -854,8 +841,8 @@ export async function getUserRehabPlan(req: Request, res: Response): Promise<voi
     const { id } = req.params
     const userId = (req as any).user?.userId
 
-    const plan = await prisma.userRehabPlan.findFirst({
-      where: { id, userId },
+    const plan = await prisma.userPlan.findFirst({
+      where: { id, userId, planType: 'REHAB' },
       include: {
         template: true,
         planExercises: {
@@ -975,8 +962,8 @@ export async function updateRehabPlanStatus(req: Request, res: Response): Promis
     const userId = (req as any).user?.userId
     const { status, currentWeek } = req.body
 
-    const plan = await prisma.userRehabPlan.findFirst({
-      where: { id, userId },
+    const plan = await prisma.userPlan.findFirst({
+      where: { id, userId, planType: 'REHAB' },
     })
 
     if (!plan) {
@@ -1004,7 +991,7 @@ export async function updateRehabPlanStatus(req: Request, res: Response): Promis
       updateData.currentWeek = currentWeek
     }
 
-    const updatedPlan = await prisma.userRehabPlan.update({
+    const updatedPlan = await prisma.userPlan.update({
       where: { id },
       data: updateData,
     })

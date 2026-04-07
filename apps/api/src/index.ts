@@ -5,15 +5,14 @@ import dotenv from 'dotenv'
 import path from 'path'
 import authRoutes from './routes/auth.routes.js'
 import exerciseRoutes from './routes/exercises.routes.js'
-import surgeryRoutes from './routes/surgeries.routes.js'
 import rehabPlanRoutes from './routes/rehab-plans.routes.js'
 import checkinRoutes from './routes/checkins.routes.js'
 import adminRoutes from './routes/admin.routes.js'
-import bodyMeasurementRoutes from './routes/body-measurements.routes.js'
 import notificationRoutes from './routes/notifications.routes.js'
 import fitnessPlanRoutes from './routes/fitness-plans.routes.js'
 import { recoveryLevelRouter } from './routes/recovery-level.routes.js'
 import uploadRoutes from './routes/upload.routes.js'
+import userPlansRoutes from './routes/user-plans.routes.js'
 import { initScheduledTasks } from './lib/scheduler.js'
 
 dotenv.config()
@@ -60,7 +59,6 @@ app.get('/', (_req, res) => {
       api: '/api',
       auth: '/api/auth',
       exercises: '/api/admin/exercises',
-      surgeries: '/api/user/surgeries',
       rehabPlans: '/api/rehab-plans',
       checkins: '/api/user/checkins',
     },
@@ -70,15 +68,14 @@ app.get('/', (_req, res) => {
 // 注册路由
 app.use('/api/auth', authRoutes)
 app.use('/api/admin/exercises', exerciseRoutes)
-app.use('/api/user/surgeries', surgeryRoutes)
 app.use('/api/rehab-plans', rehabPlanRoutes)
 app.use('/api/user/checkins', checkinRoutes)
 app.use('/api/admin', adminRoutes)
-app.use('/api/user/body-measurements', bodyMeasurementRoutes)
 app.use('/api/user/notifications', notificationRoutes)
 app.use('/api/fitness-plans', fitnessPlanRoutes)
 app.use('/api/user/recovery-levels', recoveryLevelRouter)
 app.use('/api/upload', uploadRoutes)
+app.use('/api/user-plans', userPlansRoutes)
 
 // 404 处理器
 app.use((_req, res) => {
@@ -124,7 +121,6 @@ app.listen(PORT, () => {
   console.log(`📊 Health check: http://localhost:${PORT}/health`)
   console.log(`🔐 Auth endpoints: http://localhost:${PORT}/api/auth`)
   console.log(`📋 Exercise management: http://localhost:${PORT}/api/admin/exercises`)
-  console.log(`🏥 Surgery records: http://localhost:${PORT}/api/user/surgeries`)
   console.log(`📅 Rehab plans: http://localhost:${PORT}/api/rehab-plans`)
   console.log(`✅ Check-ins: http://localhost:${PORT}/api/user/checkins`)
   console.log(`🔒 CORS allowed from: ${CORS_ORIGIN}`)

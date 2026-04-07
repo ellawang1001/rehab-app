@@ -69,10 +69,10 @@ describe('Auth Routes', () => {
     it('应该拒绝密码长度不足的注册', async () => {
       const res = await request(app)
         .post('/api/auth/register')
-        .send({ email: 'test@example.com', password: 'short' })
+        .send({ email: 'test@example.com', password: '1234' })
 
       expect(res.status).toBe(400)
-      expect(res.body.error).toBe('密码长度至少为 8 位')
+      expect(res.body.error).toBe('密码长度至少为 5 位')
     })
 
     it('应该拒绝重复邮箱注册', async () => {

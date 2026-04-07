@@ -10,15 +10,17 @@ export async function getRecoveryLevelOverview(req: Request, res: Response): Pro
     const userId = (req as any).user?.userId
 
     // 一次查询所有计划，应用层过滤（减少数据库查询次数）
-    const allPlans = await prisma.userRehabPlan.findMany({
-      where: { userId },
-      include: {
+    const allPlans = await prisma.userPlan.findMany({
+      where: { userId, planType: 'REHAB' },
+      select: {
+        id: true,
+        status: true,
+        expectedEndDate: true,
+        completedAt: true,
         template: {
           select: {
-            id: true,
             nameZh: true,
             nameEn: true,
-            totalWeeks: true,
             recoveryLevel: true,
           },
         },
@@ -39,7 +41,6 @@ export async function getRecoveryLevelOverview(req: Request, res: Response): Pro
         completedWithRecovery: [],
         stats: {
           totalRecorded: 0,
-          avgDifference: 0,
         },
       })
       return
@@ -72,7 +73,6 @@ export async function getRecoveryLevelOverview(req: Request, res: Response): Pro
         nameZh: plan.template.nameZh,
         nameEn: plan.template.nameEn,
         completedAt: plan.completedAt,
-        totalWeeks: plan.template.totalWeeks,
         templateRecoveryLevel: templateRecovery,
         userRecoveryLevel: userRecovery,
         difference: diff,
@@ -81,43 +81,42 @@ export async function getRecoveryLevelOverview(req: Request, res: Response): Pro
       }
     })
 
-    // 计算统计信息
-    const avgDifference = recoveryData.length > 0
-      ? recoveryData.reduce((sum, item) => sum + (item.difference || 0), 0) / recoveryData.length
-      : 0
+    // 构建待完成计划列表
+    const pendingPlansData = pendingPlans.map(plan => ({
+      planId: plan.id,
+      nameZh: plan.template.nameZh,
+      nameEn: plan.template.nameEn,
+      completedAt: plan.completedAt,
+      templateRecoveryLevel: plan.template.recoveryLevel || 0,
+      type: 'pending' as const,
+    }))
 
-    // 动态计算当前周数（基于 surgeryDate）
-    const now = new Date()
+    // 构建已完成计划列表
+    const completedWithRecoveryData = recoveryData.map(plan => ({
+      ...plan,
+      type: 'completed' as const,
+    }))
+
+    // 合并所有计划（后端已排序，前端直接使用）
+    const allPlansMerged = [
+      ...pendingPlansData,
+      ...completedWithRecoveryData,
+    ].sort((a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime())
+
     res.json({
       status: allPlans.length === 0 ? 'NO_PLANS' : pendingPlans.length > 0 ? 'HAS_PENDING' : activePlans.length > 0 ? 'HAS_ACTIVE' : 'ALL_COMPLETED',
       activePlans: activePlans
-        .sort((a, b) => a.currentWeek - b.currentWeek) // 按当前周数排序
-        .map(plan => {
-        const startDate = new Date(plan.surgeryDate || plan.startDate)
-        const diffDays = Math.floor((now.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24))
-        const calculatedCurrentWeek = Math.max(1, Math.floor(diffDays / 7) + 1)
-        return {
+        .map(plan => ({
           planId: plan.id,
-          planName: plan.template.nameZh,
           nameZh: plan.template.nameZh,
           nameEn: plan.template.nameEn,
-          currentWeek: calculatedCurrentWeek,
-          totalWeeks: plan.template.totalWeeks,
           expectedEndDate: plan.expectedEndDate,
-        }
-      }),
-      pendingPlans: pendingPlans.map(plan => ({
-        planId: plan.id,
-        planName: plan.template.nameZh,
-        nameZh: plan.template.nameZh,
-        nameEn: plan.template.nameEn,
-        completedAt: plan.completedAt,
-        templateRecoveryLevel: plan.template.recoveryLevel || 0,
-      })),
-      completedWithRecovery: recoveryData,
+        })),
+      pendingPlans: pendingPlansData,
+      completedWithRecovery: completedWithRecoveryData,
+      allPlans: allPlansMerged, // 新增：合并排序后的列表，前端直接使用
       stats: {
-        totalRecorded: recoveryData.length,
-        avgDifference: parseFloat(avgDifference.toFixed(1)),
+        totalRecorded: completedWithRecoveryData.length,
       },
     })
   } catch (error) {
@@ -140,7 +139,7 @@ export async function getRecoveryLevels(req: Request, res: Response): Promise<vo
     const recoveryLevels = await prisma.userRecoveryLevel.findMany({
       where: { userId },
       include: {
-        userRehabPlan: {
+        userPlan: {
           include: {
             template: true,
           },
@@ -168,9 +167,10 @@ export async function getRecoveryLevelCompare(req: Request, res: Response): Prom
     const userId = (req as any).user?.userId
 
     // 获取用户已完成的康复计划
-    const completedPlans = await prisma.userRehabPlan.findMany({
+    const completedPlans = await prisma.userPlan.findMany({
       where: {
         userId,
+        planType: 'REHAB',
         status: 'COMPLETED',
       },
       include: {
@@ -219,16 +219,16 @@ export async function getRecoveryLevelCompare(req: Request, res: Response): Prom
 export async function createOrUpdateRecoveryLevel(req: Request, res: Response): Promise<void> {
   try {
     const userId = (req as any).user?.userId
-    const { userRehabPlanId, recoveryLevel, notes } = req.body
+    const { userPlanId, recoveryLevel, notes } = req.body
 
-    if (!userRehabPlanId || recoveryLevel === undefined) {
+    if (!userPlanId || recoveryLevel === undefined) {
       res.status(400).json({ error: '缺少必填字段' })
       return
     }
 
     // 验证康复计划属于当前用户且已完成
-    const plan = await prisma.userRehabPlan.findFirst({
-      where: { id: userRehabPlanId, userId },
+    const plan = await prisma.userPlan.findFirst({
+      where: { id: userPlanId, userId, planType: 'REHAB' },
     })
 
     if (!plan) {
@@ -243,7 +243,7 @@ export async function createOrUpdateRecoveryLevel(req: Request, res: Response): 
 
     // 检查是否已存在记录，存在则更新，不存在则创建
     const existing = await prisma.userRecoveryLevel.findFirst({
-      where: { userRehabPlanId },
+      where: { userPlanId },
     })
 
     let recoveryLevelRecord
@@ -261,7 +261,7 @@ export async function createOrUpdateRecoveryLevel(req: Request, res: Response): 
       recoveryLevelRecord = await prisma.userRecoveryLevel.create({
         data: {
           userId,
-          userRehabPlanId,
+          userPlanId,
           recoveryLevel: parseFloat(recoveryLevel),
           notes: notes || null,
         },
@@ -291,8 +291,8 @@ export async function getRecoveryLevelByPlan(req: Request, res: Response): Promi
     const { planId } = req.params
 
     // 验证计划属于当前用户
-    const plan = await prisma.userRehabPlan.findFirst({
-      where: { id: planId, userId },
+    const plan = await prisma.userPlan.findFirst({
+      where: { id: planId, userId, planType: 'REHAB' },
     })
 
     if (!plan) {
@@ -302,7 +302,7 @@ export async function getRecoveryLevelByPlan(req: Request, res: Response): Promi
 
     // 获取该计划的所有恢复程度记录（历史）
     const recoveryLevels = await prisma.userRecoveryLevel.findMany({
-      where: { userRehabPlanId: planId },
+      where: { userPlanId: planId },
       orderBy: { createdAt: 'desc' },
     })
 

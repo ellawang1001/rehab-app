@@ -37,8 +37,8 @@ async function autoCompleteExpiredPlans() {
   const today = new Date()
   today.setHours(0, 0, 0, 0)
 
-  // 查询所有 ACTIVE 且 expectedEndDate < 今天 的康复计划
-  const expiredRehabPlans = await prisma.userRehabPlan.findMany({
+  // 查询所有 ACTIVE 且 expectedEndDate < 今天 的计划
+  const expiredPlans = await prisma.userPlan.findMany({
     where: {
       status: 'ACTIVE',
       expectedEndDate: { lt: today }
@@ -46,8 +46,8 @@ async function autoCompleteExpiredPlans() {
   })
 
   // 批量更新
-  for (const plan of expiredRehabPlans) {
-    await prisma.userRehabPlan.update({
+  for (const plan of expiredPlans) {
+    await prisma.userPlan.update({
       where: { id: plan.id },
       data: {
         status: 'COMPLETED',
@@ -56,25 +56,7 @@ async function autoCompleteExpiredPlans() {
     })
   }
 
-  // 同样处理健身计划
-  const expiredFitnessPlans = await prisma.userFitnessPlan.findMany({
-    where: {
-      status: 'ACTIVE',
-      expectedEndDate: { lt: today }
-    }
-  })
-
-  for (const plan of expiredFitnessPlans) {
-    await prisma.userFitnessPlan.update({
-      where: { id: plan.id },
-      data: {
-        status: 'COMPLETED',
-        completedAt: today
-      }
-    })
-  }
-
-  console.log(`✅ 自动完成 ${expiredRehabPlans.length + expiredFitnessPlans.length} 个过期计划`)
+  console.log(`✅ 自动完成 ${expiredPlans.length} 个过期计划`)
 }
 
 /**
@@ -91,16 +73,7 @@ async function sendDailyCheckinReminders() {
       include: {
         user: {
           include: {
-            rehabPlans: {
-              where: { status: 'ACTIVE' },
-              include: {
-                template: true,
-                planExercises: {
-                  where: { isActive: true },
-                },
-              },
-            },
-            fitnessPlans: {
+            userPlans: {
               where: { status: 'ACTIVE' },
               include: {
                 template: true,
@@ -121,8 +94,8 @@ async function sendDailyCheckinReminders() {
     for (const pref of preferences) {
       const plansToSend: string[] = []
 
-      // 检查康复计划
-      for (const plan of pref.user.rehabPlans) {
+      // 检查计划
+      for (const plan of pref.user.userPlans) {
         const hasTodayTask = checkHasTodayTask(plan.planExercises, dayOfWeek)
         if (!hasTodayTask) continue
 
@@ -130,31 +103,7 @@ async function sendDailyCheckinReminders() {
         const checkins = await prisma.dailyCheckin.findMany({
           where: {
             userId: pref.userId,
-            rehabPlanId: plan.id,
-            scheduledDate: {
-              gte: today,
-              lt: new Date(today.getTime() + 24 * 60 * 60 * 1000),
-            },
-            status: 'COMPLETED',
-          },
-        })
-
-        // 如果没完成打卡，加入提醒列表
-        if (checkins.length === 0) {
-          plansToSend.push(plan.template.nameZh)
-        }
-      }
-
-      // 检查锻炼计划
-      for (const plan of pref.user.fitnessPlans) {
-        const hasTodayTask = checkHasTodayTask(plan.planExercises, dayOfWeek)
-        if (!hasTodayTask) continue
-
-        // 检查是否已完成打卡
-        const checkins = await prisma.dailyCheckin.findMany({
-          where: {
-            userId: pref.userId,
-            fitnessPlanId: plan.id,
+            userPlanId: plan.id,
             scheduledDate: {
               gte: today,
               lt: new Date(today.getTime() + 24 * 60 * 60 * 1000),
@@ -210,16 +159,7 @@ async function sendWeeklySummaries() {
       include: {
         user: {
           include: {
-            rehabPlans: {
-              where: { status: 'ACTIVE' },
-              include: {
-                template: true,
-                planExercises: {
-                  where: { isActive: true },
-                },
-              },
-            },
-            fitnessPlans: {
+            userPlans: {
               where: { status: 'ACTIVE' },
               include: {
                 template: true,
@@ -249,33 +189,12 @@ async function sendWeeklySummaries() {
       let totalExpected = 0
       const planSummaries: { planName: string; completed: number; expected: number }[] = []
 
-      // 统计康复计划
-      for (const plan of pref.user.rehabPlans) {
+      // 统计计划
+      for (const plan of pref.user.userPlans) {
         const { completed, expected } = await calculatePlanCompletion(
           pref.userId,
           plan.id,
-          'REHAB',
-          lastMonday,
-          lastSunday,
-          plan.planExercises
-        )
-        totalCompleted += completed
-        totalExpected += expected
-        if (expected > 0) {
-          planSummaries.push({
-            planName: plan.template.nameZh,
-            completed,
-            expected,
-          })
-        }
-      }
-
-      // 统计锻炼计划
-      for (const plan of pref.user.fitnessPlans) {
-        const { completed, expected } = await calculatePlanCompletion(
-          pref.userId,
-          plan.id,
-          'FITNESS',
+          plan.planType,
           lastMonday,
           lastSunday,
           plan.planExercises
@@ -356,12 +275,7 @@ async function calculatePlanCompletion(
       lte: endDate,
     },
     status: 'COMPLETED',
-  }
-
-  if (planType === 'REHAB') {
-    whereClause.rehabPlanId = planId
-  } else {
-    whereClause.fitnessPlanId = planId
+    userPlanId: planId,
   }
 
   const completed = await prisma.dailyCheckin.count({
@@ -378,32 +292,19 @@ async function calculatePlanCompletion(
 export async function checkAndSendPlanCompletion(planId: string, planType: 'REHAB' | 'FITNESS'): Promise<void> {
   try {
     // 获取计划详情
-    let plan: any
-    let templateName: string
-
-    if (planType === 'REHAB') {
-      plan = await prisma.userRehabPlan.findUnique({
-        where: { id: planId },
-        include: {
-          user: true,
-          template: true,
-        },
-      })
-      templateName = plan?.template?.nameZh || '康复计划'
-    } else {
-      plan = await prisma.userFitnessPlan.findUnique({
-        where: { id: planId },
-        include: {
-          user: true,
-          template: true,
-        },
-      })
-      templateName = plan?.template?.nameZh || '锻炼计划'
-    }
+    const plan = await prisma.userPlan.findUnique({
+      where: { id: planId },
+      include: {
+        user: true,
+        template: true,
+      },
+    })
 
     if (!plan || plan.status !== 'COMPLETED') {
       return
     }
+
+    const templateName = plan.template.nameZh || (planType === 'REHAB' ? '康复计划' : '锻炼计划')
 
     // 检查用户通知配置
     const pref = await prisma.userNotificationPreference.findUnique({

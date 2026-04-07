@@ -15,13 +15,6 @@ export async function getAnalytics(_req: Request, res: Response): Promise<void> 
       where: { status: 'COMPLETED' }
     })
 
-    // 总康复计划数（所有状态）
-    const totalRehabPlansAll = await prisma.userRehabPlan.count()
-    // 总健身计划数（所有状态）
-    const totalFitnessPlansAll = await prisma.userFitnessPlan.count()
-
-    const totalSurgeries = await prisma.surgery.count()
-
     // 2. 计算活跃用户（近 7 天有打卡记录的用户）
     const sevenDaysAgo = new Date()
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7)
@@ -38,16 +31,12 @@ export async function getAnalytics(_req: Request, res: Response): Promise<void> 
     const activeUsers = activeUsersResult.length
 
     // 3. 计算完成率 - 按计划维度：(康复计划完成数 + 健身计划完成数) / (康复计划总数 + 健身计划总数)
-    const completedRehabPlans = await prisma.userRehabPlan.count({
+    const completedPlans = await prisma.userPlan.count({
       where: { status: 'COMPLETED' }
     })
 
-    const completedFitnessPlans = await prisma.userFitnessPlan.count({
-      where: { status: 'COMPLETED' }
-    })
+    const totalPlans = await prisma.userPlan.count()
 
-    const totalPlans = totalRehabPlansAll + totalFitnessPlansAll
-    const completedPlans = completedRehabPlans + completedFitnessPlans
     const completionRate = totalPlans > 0 ? Math.round((completedPlans / totalPlans) * 100) : 0
 
     // 4. 获取近 7 天打卡趋势
@@ -104,19 +93,13 @@ export async function getAnalytics(_req: Request, res: Response): Promise<void> 
     }
 
     // 6. 获取计划统计（康复计划 + 健身计划，按状态分组）
-    const rehabPlanStatusCounts = await prisma.userRehabPlan.groupBy({
-      by: ['status'],
-      _count: true,
-    })
-    const fitnessPlanStatusCounts = await prisma.userFitnessPlan.groupBy({
+    const planStatusCounts = await prisma.userPlan.groupBy({
       by: ['status'],
       _count: true,
     })
 
-    const activePlans = (rehabPlanStatusCounts.find((p) => p.status === 'ACTIVE')?._count || 0) +
-                        (fitnessPlanStatusCounts.find((p) => p.status === 'ACTIVE')?._count || 0)
-    const completedPlansCount = (rehabPlanStatusCounts.find((p) => p.status === 'COMPLETED')?._count || 0) +
-                                (fitnessPlanStatusCounts.find((p) => p.status === 'COMPLETED')?._count || 0)
+    const activePlans = planStatusCounts.find((p) => p.status === 'ACTIVE')?._count || 0
+    const completedPlansCount = planStatusCounts.find((p) => p.status === 'COMPLETED')?._count || 0
 
     // 7. 获取用户角色分布
     const userRoleCounts = await prisma.user.groupBy({
@@ -131,9 +114,8 @@ export async function getAnalytics(_req: Request, res: Response): Promise<void> 
       analytics: {
         totalUsers,
         totalCheckins,
-        totalRehabPlans: totalRehabPlansAll, // 康复计划总数（所有状态）
-        totalFitnessPlans: totalFitnessPlansAll, // 健身计划总数（所有状态）
-        totalSurgeries,
+        totalRehabPlans: await prisma.userPlan.count({ where: { planType: 'REHAB' }}),
+        totalFitnessPlans: await prisma.userPlan.count({ where: { planType: 'FITNESS' }}),
         activeUsers,
         completionRate,
         checkinTrend,

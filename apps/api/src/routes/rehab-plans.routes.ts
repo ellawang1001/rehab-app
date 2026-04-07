@@ -13,8 +13,7 @@ import {
   getUserRehabTemplates,
   getUserFitnessTemplates,
   getUserTemplateDetail,
-} from '../controllers/rehab-plan.controller.js'
-import {
+  getUserTemplates,
   getAvailableRehabPlans,
   generateRehabPlan,
   getUserRehabPlans,
@@ -112,18 +111,11 @@ router.put('/admin/templates/:id/status', updateRehabTemplateStatus)
 router.use(authMiddleware)
 
 /**
- * @route   GET /api/rehab-plans/user-templates
- * @desc    获取所有活跃的康复训练模板（用户端）
+ * @route   GET /api/rehab-plans/templates?type=all|REHAB|FITNESS
+ * @desc    获取所有活跃的模板列表（支持筛选）
  * @access  Private
  */
-router.get('/user-templates', getUserRehabTemplates)
-
-/**
- * @route   GET /api/rehab-plans/fitness-templates
- * @desc    获取所有活跃的健身锻炼模板（用户端）
- * @access  Private
- */
-router.get('/fitness-templates', getUserFitnessTemplates)
+router.get('/templates', getUserTemplates)
 
 /**
  * @route   GET /api/rehab-plans/templates/:id
@@ -131,6 +123,22 @@ router.get('/fitness-templates', getUserFitnessTemplates)
  * @access  Private
  */
 router.get('/templates/:id', getUserTemplateDetail)
+
+/**
+ * @route   GET /api/rehab-plans/user-templates
+ * @desc    获取所有活跃的康复训练模板（用户端）
+ * @access  Private
+ * @deprecated 使用 /templates?type=REHAB 替代
+ */
+router.get('/user-templates', getUserRehabTemplates)
+
+/**
+ * @route   GET /api/rehab-plans/fitness-templates
+ * @desc    获取所有活跃的健身锻炼模板（用户端）
+ * @access  Private
+ * @deprecated 使用 /templates?type=FITNESS 替代
+ */
+router.get('/fitness-templates', getUserFitnessTemplates)
 
 /**
  * @route   GET /api/rehab-plans/available

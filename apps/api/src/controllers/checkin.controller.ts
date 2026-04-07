@@ -2,8 +2,8 @@ import { Request, Response } from 'express'
 import { prisma } from '../lib/prisma.js'
 
 /**
- * 获取 Dashboard 概览数据（合并今日打卡和康复效果统计）
- * GET /api/user/dashboard/overview
+ * 获取 Dashboard 概览数据（仅今日打卡数据）
+ * GET /api/user/checkins/dashboard/overview
  */
 export async function getDashboardOverview(req: Request, res: Response): Promise<void> {
   try {
@@ -16,39 +16,10 @@ export async function getDashboardOverview(req: Request, res: Response): Promise
     const tomorrow = new Date(today)
     tomorrow.setDate(tomorrow.getDate() + 1)
 
-    // 并行获取打卡数据和康复效果数据
-    const [activeRehabPlans, activeFitnessPlans, completedCheckins, allRehabPlans] = await Promise.all([
-      // 今日待打卡的康复计划
-      prisma.userRehabPlan.findMany({
-        where: {
-          userId,
-          status: 'ACTIVE',
-        },
-        include: {
-          template: {
-            select: {
-              id: true,
-              nameZh: true,
-              nameEn: true,
-              rehabType: true,
-            },
-          },
-          planExercises: {
-            where: {
-              isActive: true,
-            },
-            select: {
-              exerciseId: true,
-              scheduledDays: true,
-              startWeek: true,
-              endWeek: true,
-            },
-          },
-        },
-        take: 20,
-      }),
-      // 今日待打卡的健身计划
-      prisma.userFitnessPlan.findMany({
+    // 并行获取打卡数据
+    const [activePlans, completedCheckins] = await Promise.all([
+      // 今日待打卡的计划（统一 UserPlan 表）
+      prisma.userPlan.findMany({
         where: {
           userId,
           status: 'ACTIVE',
@@ -87,29 +58,8 @@ export async function getDashboardOverview(req: Request, res: Response): Promise
           status: 'COMPLETED',
         },
         select: {
-          rehabPlanId: true,
-          fitnessPlanId: true,
+          userPlanId: true,
         },
-      }),
-      // 康复计划（用于计算康复效果统计）
-      prisma.userRehabPlan.findMany({
-        where: { userId },
-        include: {
-          template: {
-            select: {
-              id: true,
-              nameZh: true,
-              nameEn: true,
-              totalWeeks: true,
-              recoveryLevel: true,
-            },
-          },
-          recoveryLevels: {
-            orderBy: { createdAt: 'desc' },
-            take: 1,
-          },
-        },
-        orderBy: { completedAt: 'desc' },
       }),
     ])
 
@@ -132,17 +82,16 @@ export async function getDashboardOverview(req: Request, res: Response): Promise
     const completedTaskPlanIds = new Set<string>()
 
     completedCheckins.forEach((checkin: any) => {
-      if (checkin.rehabPlanId) completedTaskPlanIds.add(checkin.rehabPlanId)
-      if (checkin.fitnessPlanId) completedTaskPlanIds.add(checkin.fitnessPlanId)
+      if (checkin.userPlanId) completedTaskPlanIds.add(checkin.userPlanId)
     })
 
-    activeRehabPlans.forEach((plan: any) => {
+    activePlans.forEach((plan: any) => {
       const dayInPlan = getDayInPlan(plan.surgeryDate || plan.startDate)
       const isScheduledToday = checkIsScheduledToday(plan, dayInPlan)
       if (isScheduledToday && !completedTaskPlanIds.has(plan.id)) {
         pendingTasks.push({
           planId: plan.id,
-          planType: 'REHAB' as const,
+          planType: plan.planType,
           planName: plan.template.nameZh,
           nameZh: plan.template.nameZh,
           nameEn: plan.template.nameEn,
@@ -153,65 +102,18 @@ export async function getDashboardOverview(req: Request, res: Response): Promise
       }
     })
 
-    activeFitnessPlans.forEach((plan: any) => {
-      const dayInPlan = getDayInPlan(plan.startDate)
-      const scheduledDays = plan.planExercises?.[0]?.scheduledDays
-      if (!scheduledDays || scheduledDays.length === 0) return
-      const dayOfWeek = dayInPlan % 7
-      const isScheduledToday = scheduledDays.includes(dayOfWeek)
-      if (isScheduledToday && !completedTaskPlanIds.has(plan.id)) {
-        pendingTasks.push({
-          planId: plan.id,
-          planType: 'FITNESS' as const,
-          planName: plan.template.nameZh,
-          nameZh: plan.template.nameZh,
-          nameEn: plan.template.nameEn,
-        })
-      }
-    })
-
     const completedTasks: any[] = []
-    activeRehabPlans.forEach((plan: any) => {
+    activePlans.forEach((plan: any) => {
       if (completedTaskPlanIds.has(plan.id)) {
         completedTasks.push({
           planId: plan.id,
-          planType: 'REHAB' as const,
+          planType: plan.planType,
           planName: plan.template.nameZh,
           nameZh: plan.template.nameZh,
           nameEn: plan.template.nameEn,
         })
       }
     })
-    activeFitnessPlans.forEach((plan: any) => {
-      if (completedTaskPlanIds.has(plan.id)) {
-        completedTasks.push({
-          planId: plan.id,
-          planType: 'FITNESS' as const,
-          planName: plan.template.nameZh,
-          nameZh: plan.template.nameZh,
-          nameEn: plan.template.nameEn,
-        })
-      }
-    })
-
-    // 构建康复效果统计数据
-    const completedWithRecovery = allRehabPlans.filter(
-      p => p.status === 'COMPLETED' && p.recoveryLevels.length > 0
-    )
-
-    const recoveryData = completedWithRecovery.map((plan) => {
-      const userRecovery = plan.recoveryLevels[0]?.recoveryLevel || null
-      const templateRecovery = plan.template.recoveryLevel || 0
-      return {
-        userRecoveryLevel: userRecovery,
-        templateRecoveryLevel: templateRecovery,
-        difference: userRecovery !== null ? userRecovery - templateRecovery : null,
-      }
-    })
-
-    const avgDifference = recoveryData.length > 0
-      ? recoveryData.reduce((sum, item) => sum + (item.difference || 0), 0) / recoveryData.length
-      : 0
 
     res.json({
       todayCheckins: {
@@ -219,12 +121,6 @@ export async function getDashboardOverview(req: Request, res: Response): Promise
         pendingTasks,
         completedTasks,
         total: pendingTasks.length,
-      },
-      recoveryOverview: {
-        stats: {
-          totalRecorded: completedWithRecovery.length,
-          avgDifference: parseFloat(avgDifference.toFixed(1)),
-        },
       },
     })
   } catch (error) {
@@ -256,20 +152,21 @@ export async function getTodayCheckinsAll(req: Request, res: Response): Promise<
     // 获取今天是周几 (0-6, 0=周日)
     const currentDayOfWeek = today.getDay()
 
-    // 并行获取用户进行中的康复计划、健身计划和今日已完成打卡
-    const [activeRehabPlans, activeFitnessPlans, completedCheckins] = await Promise.all([
-      prisma.userRehabPlan.findMany({
+    // 并行获取用户进行中的计划和今日已完成打卡
+    const [activePlans, completedCheckins] = await Promise.all([
+      prisma.userPlan.findMany({
         where: {
           userId,
           status: 'ACTIVE',
         },
-        include: {
+        select: {
+          id: true,
+          planType: true,
+          startDate: true,
           template: {
             select: {
-              id: true,
               nameZh: true,
               nameEn: true,
-              rehabType: true,
             },
           },
           planExercises: {
@@ -277,35 +174,6 @@ export async function getTodayCheckinsAll(req: Request, res: Response): Promise<
               isActive: true,
             },
             select: {
-              exerciseId: true,
-              scheduledDays: true,
-              startWeek: true,
-              endWeek: true,
-            },
-          },
-        },
-        take: 20,
-      }),
-      prisma.userFitnessPlan.findMany({
-        where: {
-          userId,
-          status: 'ACTIVE',
-        },
-        include: {
-          template: {
-            select: {
-              id: true,
-              nameZh: true,
-              nameEn: true,
-              rehabType: true,
-            },
-          },
-          planExercises: {
-            where: {
-              isActive: true,
-            },
-            select: {
-              exerciseId: true,
               scheduledDays: true,
               startWeek: true,
               endWeek: true,
@@ -324,8 +192,7 @@ export async function getTodayCheckinsAll(req: Request, res: Response): Promise<
           status: 'COMPLETED',
         },
         select: {
-          rehabPlanId: true,
-          fitnessPlanId: true,
+          userPlanId: true,
         },
       }),
     ])
@@ -338,7 +205,7 @@ export async function getTodayCheckinsAll(req: Request, res: Response): Promise<
       return diffDays >= 0 ? diffDays : 0
     }
 
-    // 检查某个计划练习是否应该今天执行
+    // 检查某个计划练习是否应该今天执行（基于计划天数周期）
     const shouldExecuteToday = (pe: any, dayInPlan: number) => {
       if (!pe.scheduledDays) return false
 
@@ -346,55 +213,40 @@ export async function getTodayCheckinsAll(req: Request, res: Response): Promise<
         ? pe.scheduledDays
         : JSON.parse(pe.scheduledDays)
 
-      return scheduledDays.includes(currentDayOfWeek)
+      // dayInPlan 是计划的第几天（从 0 开始）
+      // scheduledDays 存储的是计划周期中的第几天（0-6）
+      // 例如：scheduledDays=[0,2,4] 表示计划的第 1、3、5 天执行
+      const dayInCycle = dayInPlan % 7
+      return scheduledDays.includes(dayInCycle)
     }
 
     // 检查计划今天是否有训练任务
-    const hasTodayTasks = (plan: any, currentWeek: number) => {
+    const hasTodayTasks = (plan: any, currentWeek: number, dayInPlan: number) => {
       return plan.planExercises.some((pe: any) => {
         if (pe.startWeek > currentWeek || pe.endWeek < currentWeek) return false
-        return shouldExecuteToday(pe, 0)
+        return shouldExecuteToday(pe, dayInPlan)
       })
     }
 
-    // 生成康复计划今日打卡任务（计划级别）
-    const rehabTasks = activeRehabPlans
+    // 生成今日打卡任务（计划级别）
+    const allTasks = activePlans
       .filter((plan) => {
         const dayInPlan = getDayInPlan(plan.startDate)
         if (dayInPlan < 0) return false
         const currentWeek = Math.floor(dayInPlan / 7) + 1
-        return hasTodayTasks(plan, currentWeek)
+        return hasTodayTasks(plan, currentWeek, dayInPlan)
       })
       .map((plan) => ({
         planId: plan.id,
-        planType: 'REHAB' as const,
+        planType: plan.planType,
         planName: plan.template.nameZh,
         nameZh: plan.template.nameZh,
         nameEn: plan.template.nameEn,
       }))
-
-    // 生成健身计划今日打卡任务（计划级别）
-    const fitnessTasks = activeFitnessPlans
-      .filter((plan) => {
-        const dayInPlan = getDayInPlan(plan.startDate)
-        if (dayInPlan < 0) return false
-        const currentWeek = Math.floor(dayInPlan / 7) + 1
-        return hasTodayTasks(plan, currentWeek)
-      })
-      .map((plan) => ({
-        planId: plan.id,
-        planType: 'FITNESS' as const,
-        planName: plan.template.nameZh,
-        nameZh: plan.template.nameZh,
-        nameEn: plan.template.nameEn,
-      }))
-
-    // 合并两种计划的任务
-    const allTasks = [...rehabTasks, ...fitnessTasks]
 
     // 构建已完成打卡的计划 ID 集合
     const completedPlanIds = new Set(
-      completedCheckins.map(c => c.rehabPlanId || c.fitnessPlanId)
+      completedCheckins.map(c => c.userPlanId)
     )
 
     // 过滤出待打卡和已完成的任务
@@ -428,11 +280,7 @@ export async function getUserCheckins(req: Request, res: Response): Promise<void
     const where: any = { userId }
 
     if (planId && planType) {
-      if (planType === 'REHAB') {
-        where.rehabPlanId = planId
-      } else {
-        where.fitnessPlanId = planId
-      }
+      where.userPlanId = planId
     }
 
     if (startDate || endDate) {
@@ -486,31 +334,20 @@ export async function createCheckin(req: Request, res: Response): Promise<void> 
       return
     }
 
-    // 验证康复计划属于当前用户
-    if (planType === 'REHAB') {
-      const plan = await prisma.userRehabPlan.findFirst({
-        where: { id: planId, userId },
-      })
-      if (!plan) {
-        res.status(404).json({ error: '康复计划不存在' })
-        return
-      }
-    } else {
-      const plan = await prisma.userFitnessPlan.findFirst({
-        where: { id: planId, userId },
-      })
-      if (!plan) {
-        res.status(404).json({ error: '锻炼计划不存在' })
-        return
-      }
+    // 验证计划属于当前用户
+    const plan = await prisma.userPlan.findFirst({
+      where: { id: planId, userId, planType: planType as 'REHAB' | 'FITNESS' },
+    })
+    if (!plan) {
+      res.status(404).json({ error: '计划不存在' })
+      return
     }
 
     // 创建按天打卡记录
     const checkin = await prisma.dailyCheckin.create({
       data: {
         userId,
-        rehabPlanId: planType === 'REHAB' ? planId : null,
-        fitnessPlanId: planType === 'FITNESS' ? planId : null,
+        userPlanId: planId,
         planType,
         scheduledDate: new Date(scheduledDate),
         status: status || 'COMPLETED',
@@ -546,15 +383,10 @@ async function checkAndAutoCompletePlan(
 ) {
   try {
     // 1. 获取计划
-    const plan = planType === 'REHAB'
-      ? await prisma.userRehabPlan.findUnique({
-          where: { id: planId },
-          include: { planExercises: { where: { isActive: true } } }
-        })
-      : await prisma.userFitnessPlan.findUnique({
-          where: { id: planId },
-          include: { planExercises: { where: { isActive: true } } }
-        })
+    const plan = await prisma.userPlan.findUnique({
+      where: { id: planId },
+      include: { planExercises: { where: { isActive: true } } }
+    })
 
     if (!plan || plan.status === 'COMPLETED') return
 
@@ -594,23 +426,13 @@ async function checkAndAutoCompletePlan(
 
     // 3. 判断是否完成最后一个打卡
     if (today >= lastCheckinDate) {
-      if (planType === 'REHAB') {
-        await prisma.userRehabPlan.update({
-          where: { id: planId },
-          data: {
-            status: 'COMPLETED',
-            completedAt: new Date()
-          }
-        })
-      } else {
-        await prisma.userFitnessPlan.update({
-          where: { id: planId },
-          data: {
-            status: 'COMPLETED',
-            completedAt: new Date()
-          }
-        })
-      }
+      await prisma.userPlan.update({
+        where: { id: planId },
+        data: {
+          status: 'COMPLETED',
+          completedAt: new Date()
+        }
+      })
     }
   } catch (error) {
     console.error('检查自动完成计划失败:', error)
@@ -704,17 +526,17 @@ export async function getCheckinStats(req: Request, res: Response): Promise<void
     const planId = req.query.planId as string | undefined
     const planType = req.query.planType as string | undefined
 
+    console.log('[STATS] userId:', userId, 'planId:', planId, 'planType:', planType)
+
     // 1. 获取实际打卡记录
     const where: any = { userId }
 
     // 如果传了 planId，则只统计该计划的数据
     if (planId && planType) {
-      if (planType === 'REHAB') {
-        where.rehabPlanId = planId
-      } else {
-        where.fitnessPlanId = planId
-      }
+      where.userPlanId = planId
     }
+
+    console.log('[STATS] where:', JSON.stringify(where))
 
     if (startDate || endDate) {
       where.scheduledDate = {}
@@ -748,32 +570,22 @@ export async function getCheckinStats(req: Request, res: Response): Promise<void
 
     if (planId && planType) {
       // 按单个计划统计
-      const plan = planType === 'REHAB'
-        ? await prisma.userRehabPlan.findFirst({
-            where: { id: planId, userId },
-            include: {
-              planExercises: {
-                where: { isActive: true },
-                select: { scheduledDays: true, startWeek: true, endWeek: true },
-              },
-            },
-          })
-        : await prisma.userFitnessPlan.findFirst({
-            where: { id: planId, userId },
-            include: {
-              planExercises: {
-                where: { isActive: true },
-                select: { scheduledDays: true, startWeek: true, endWeek: true },
-              },
-            },
-          })
+      const plan = await prisma.userPlan.findFirst({
+        where: { id: planId, userId, planType: planType as 'REHAB' | 'FITNESS' },
+        include: {
+          planExercises: {
+            where: { isActive: true },
+            select: { scheduledDays: true, startWeek: true, endWeek: true },
+          },
+        },
+      })
 
       if (plan) {
-        plansToProcess = [{ ...plan, planType }]
+        plansToProcess = [{ ...plan, planType: plan.planType }]
       }
     } else {
       // 统计所有计划
-      const activeRehabPlans = await prisma.userRehabPlan.findMany({
+      const activePlans = await prisma.userPlan.findMany({
         where: { userId },
         include: {
           planExercises: {
@@ -783,20 +595,7 @@ export async function getCheckinStats(req: Request, res: Response): Promise<void
         },
       })
 
-      const activeFitnessPlans = await prisma.userFitnessPlan.findMany({
-        where: { userId },
-        include: {
-          planExercises: {
-            where: { isActive: true },
-            select: { scheduledDays: true, startWeek: true, endWeek: true },
-          },
-        },
-      })
-
-      plansToProcess = [
-        ...activeRehabPlans.map(p => ({ ...p, planType: 'REHAB' as const })),
-        ...activeFitnessPlans.map(p => ({ ...p, planType: 'FITNESS' as const })),
-      ]
+      plansToProcess = activePlans.map(p => ({ ...p, planType: p.planType }))
     }
 
     // 确定统计日期范围（默认最近 6 个月，180 天）
@@ -806,12 +605,23 @@ export async function getCheckinStats(req: Request, res: Response): Promise<void
       : new Date(Date.now() - SIX_MONTHS_MS)
     const queryEndDate = endDate ? new Date(endDate as string) : new Date()
 
+    // 获取本地时间的日期字符串（YYYY-MM-DD 格式）
+    const toLocalDateStr = (date: Date) => {
+      const year = date.getFullYear()
+      const month = String(date.getMonth() + 1).padStart(2, '0')
+      const day = String(date.getDate()).padStart(2, '0')
+      return `${year}-${month}-${day}`
+    }
+
     // 3. 计算应该打卡的日期集合
     const expectedCheckinDates = new Set<string>()
 
     const processPlan = (plan: any, planType: 'REHAB' | 'FITNESS') => {
+      // 使用本地时间解析日期，避免时区问题
       const planStart = new Date(plan.startDate)
       planStart.setHours(0, 0, 0, 0)
+
+      console.log(`[STATS] 处理${planType}计划 ${plan.id}, startDate: ${plan.startDate}, planExercises: ${JSON.stringify(plan.planExercises.map((pe: any) => ({ scheduledDays: pe.scheduledDays, startWeek: pe.startWeek, endWeek: pe.endWeek })))}`)
 
       // 确定计划的结束日期：已完成的用 completedAt，否则用 expectedEndDate
       let planEnd: Date
@@ -823,6 +633,7 @@ export async function getCheckinStats(req: Request, res: Response): Promise<void
       planEnd.setHours(23, 59, 59, 999)
 
       // 遍历从计划开始到计划结束的每一天（受查询范围限制）
+      let addedCount = 0
       for (
         let d = new Date(planStart);
         d <= planEnd && d >= queryStartDate && d <= queryEndDate;
@@ -833,7 +644,8 @@ export async function getCheckinStats(req: Request, res: Response): Promise<void
         if (diffDays < 0) continue
 
         const currentWeek = Math.floor(diffDays / 7) + 1
-        const dayOfWeek = d.getDay() // 0-6, 0=周日
+        const dayInCycle = diffDays % 7 // 计划周期中的第几天（0-6）
+        const dateStr = toLocalDateStr(d) // 使用本地时间日期字符串
 
         // 检查这一天是否有训练任务
         const hasTaskToday = plan.planExercises.some((pe: any) => {
@@ -844,13 +656,19 @@ export async function getCheckinStats(req: Request, res: Response): Promise<void
             ? pe.scheduledDays
             : JSON.parse(pe.scheduledDays)
 
-          return scheduledDays.includes(dayOfWeek)
+          const hasToday = scheduledDays.includes(dayInCycle)
+          return hasToday
         })
 
         if (hasTaskToday) {
-          expectedCheckinDates.add(d.toISOString().split('T')[0])
+          expectedCheckinDates.add(dateStr)
+          addedCount++
+          if (addedCount <= 5) {
+            console.log(`[STATS] 添加应打卡日期：${dateStr} (dayInCycle=${dayInCycle})`)
+          }
         }
       }
+      console.log(`[STATS] 计划 ${plan.id} 添加了 ${addedCount} 个应打卡日期`)
     }
 
     plansToProcess.forEach(plan => processPlan(plan, plan.planType))
@@ -858,11 +676,7 @@ export async function getCheckinStats(req: Request, res: Response): Promise<void
     // 4. 获取实际已打卡的日期集合
     const actualCheckinsWhere: any = { userId, status: 'COMPLETED' }
     if (planId && planType) {
-      if (planType === 'REHAB') {
-        actualCheckinsWhere.rehabPlanId = planId
-      } else {
-        actualCheckinsWhere.fitnessPlanId = planId
-      }
+      actualCheckinsWhere.userPlanId = planId
     }
 
     const actualCheckins = await prisma.dailyCheckin.findMany({
@@ -871,7 +685,7 @@ export async function getCheckinStats(req: Request, res: Response): Promise<void
     })
 
     const actualCheckinDates = new Set<string>(
-      actualCheckins.map(c => new Date(c.scheduledDate).toISOString().split('T')[0])
+      actualCheckins.map(c => toLocalDateStr(new Date(c.scheduledDate)))
     )
 
     // 5. 计算 missed 天数（应该打卡但未打卡的日期）
@@ -889,11 +703,7 @@ export async function getCheckinStats(req: Request, res: Response): Promise<void
     // 6. 获取连续打卡天数
     const recentCheckinsWhere: any = { userId, status: 'COMPLETED' }
     if (planId && planType) {
-      if (planType === 'REHAB') {
-        recentCheckinsWhere.rehabPlanId = planId
-      } else {
-        recentCheckinsWhere.fitnessPlanId = planId
-      }
+      recentCheckinsWhere.userPlanId = planId
     }
 
     const recentCheckins = await prisma.dailyCheckin.findMany({
@@ -935,11 +745,7 @@ export async function getCheckinStats(req: Request, res: Response): Promise<void
     // 7. 获取最长连续打卡天数
     const allCheckinsWhere: any = { userId, status: 'COMPLETED' }
     if (planId && planType) {
-      if (planType === 'REHAB') {
-        allCheckinsWhere.rehabPlanId = planId
-      } else {
-        allCheckinsWhere.fitnessPlanId = planId
-      }
+      allCheckinsWhere.userPlanId = planId
     }
 
     const allCheckins = await prisma.dailyCheckin.findMany({
@@ -1045,13 +851,12 @@ export async function getPlanCheckins(req: Request, res: Response): Promise<void
     const { planId } = req.params
     const userId = (req as any).user?.userId
 
-    // 需要先判断 planId 对应的是康复计划还是健身计划
-    const [rehabPlan, fitnessPlan] = await Promise.all([
-      prisma.userRehabPlan.findFirst({ where: { id: planId, userId } }),
-      prisma.userFitnessPlan.findFirst({ where: { id: planId, userId } }),
-    ])
+    // 验证计划属于当前用户
+    const plan = await prisma.userPlan.findFirst({
+      where: { id: planId, userId },
+    })
 
-    if (!rehabPlan && !fitnessPlan) {
+    if (!plan) {
       res.status(404).json({ error: '计划不存在' })
       return
     }
@@ -1060,8 +865,7 @@ export async function getPlanCheckins(req: Request, res: Response): Promise<void
     const checkins = await prisma.dailyCheckin.findMany({
       where: {
         userId,
-        rehabPlanId: rehabPlan ? planId : null,
-        fitnessPlanId: fitnessPlan ? planId : null,
+        userPlanId: planId,
       },
       select: {
         scheduledDate: true,
@@ -1106,37 +910,9 @@ export async function getTodayCheckins(req: Request, res: Response): Promise<voi
     // 获取今天是周几 (0-6, 0=周日)
     const currentDayOfWeek = today.getDay()
 
-    // 并行获取用户进行中的康复计划、健身计划和今日已完成打卡
-    const [activeRehabPlans, activeFitnessPlans, completedCheckins] = await Promise.all([
-      prisma.userRehabPlan.findMany({
-        where: {
-          userId,
-          status: 'ACTIVE',
-        },
-        include: {
-          template: {
-            select: {
-              id: true,
-              nameZh: true,
-              nameEn: true,
-              rehabType: true,
-            },
-          },
-          planExercises: {
-            where: {
-              isActive: true,
-            },
-            select: {
-              exerciseId: true,
-              scheduledDays: true,
-              startWeek: true,
-              endWeek: true,
-            },
-          },
-        },
-        take: 20,
-      }),
-      prisma.userFitnessPlan.findMany({
+    // 并行获取用户进行中的计划和今日已完成打卡
+    const [activePlans, completedCheckins] = await Promise.all([
+      prisma.userPlan.findMany({
         where: {
           userId,
           status: 'ACTIVE',
@@ -1174,8 +950,7 @@ export async function getTodayCheckins(req: Request, res: Response): Promise<voi
           status: 'COMPLETED',
         },
         select: {
-          rehabPlanId: true,
-          fitnessPlanId: true,
+          userPlanId: true,
         },
       }),
     ])
@@ -1188,7 +963,7 @@ export async function getTodayCheckins(req: Request, res: Response): Promise<voi
       return diffDays >= 0 ? diffDays : 0
     }
 
-    // 检查某个计划练习是否应该今天执行
+    // 检查某个计划练习是否应该今天执行（基于计划天数周期）
     const shouldExecuteToday = (pe: any, dayInPlan: number) => {
       if (!pe.scheduledDays) return false
 
@@ -1196,55 +971,37 @@ export async function getTodayCheckins(req: Request, res: Response): Promise<voi
         ? pe.scheduledDays
         : JSON.parse(pe.scheduledDays)
 
-      return scheduledDays.includes(currentDayOfWeek)
+      const dayInCycle = dayInPlan % 7
+      return scheduledDays.includes(dayInCycle)
     }
 
     // 检查计划今天是否有训练任务
-    const hasTodayTasks = (plan: any, currentWeek: number) => {
+    const hasTodayTasks = (plan: any, currentWeek: number, dayInPlan: number) => {
       return plan.planExercises.some((pe: any) => {
         if (pe.startWeek > currentWeek || pe.endWeek < currentWeek) return false
-        return shouldExecuteToday(pe, 0)
+        return shouldExecuteToday(pe, dayInPlan)
       })
     }
 
-    // 生成康复计划今日打卡任务（计划级别）
-    const rehabTasks = activeRehabPlans
+    // 生成今日打卡任务（计划级别）
+    const todayTasks = activePlans
       .filter((plan) => {
         const dayInPlan = getDayInPlan(plan.startDate)
         if (dayInPlan < 0) return false
         const currentWeek = Math.floor(dayInPlan / 7) + 1
-        return hasTodayTasks(plan, currentWeek)
+        return hasTodayTasks(plan, currentWeek, dayInPlan)
       })
       .map((plan) => ({
         planId: plan.id,
-        planType: 'REHAB' as const,
+        planType: plan.planType,
         planName: plan.template.nameZh,
         nameZh: plan.template.nameZh,
         nameEn: plan.template.nameEn,
       }))
-
-    // 生成健身计划今日打卡任务（计划级别）
-    const fitnessTasks = activeFitnessPlans
-      .filter((plan) => {
-        const dayInPlan = getDayInPlan(plan.startDate)
-        if (dayInPlan < 0) return false
-        const currentWeek = Math.floor(dayInPlan / 7) + 1
-        return hasTodayTasks(plan, currentWeek)
-      })
-      .map((plan) => ({
-        planId: plan.id,
-        planType: 'FITNESS' as const,
-        planName: plan.template.nameZh,
-        nameZh: plan.template.nameZh,
-        nameEn: plan.template.nameEn,
-      }))
-
-    // 合并两种计划的任务
-    const todayTasks = [...rehabTasks, ...fitnessTasks]
 
     // 构建已完成打卡的计划 ID 集合
     const completedPlanIds = new Set(
-      completedCheckins.map(c => c.rehabPlanId || c.fitnessPlanId)
+      completedCheckins.map(c => c.userPlanId)
     )
 
     // 过滤掉已完成打卡的计划
@@ -1294,12 +1051,7 @@ export async function getTodayCompletedCheckins(req: Request, res: Response): Pr
         status: 'COMPLETED',
       },
       include: {
-        rehabPlan: {
-          include: {
-            template: true,
-          },
-        },
-        fitnessPlan: {
+        userPlan: {
           include: {
             template: true,
           },
@@ -1309,11 +1061,11 @@ export async function getTodayCompletedCheckins(req: Request, res: Response): Pr
 
     // 转换为任务列表
     const completedTasks = completedCheckins.map((checkin) => ({
-      planId: checkin.rehabPlanId || checkin.fitnessPlanId!,
+      planId: checkin.userPlanId!,
       planType: checkin.planType as 'REHAB' | 'FITNESS',
-      planName: checkin.rehabPlan?.template.nameZh || checkin.fitnessPlan?.template.nameZh || '未知计划',
-      nameZh: checkin.rehabPlan?.template.nameZh || checkin.fitnessPlan?.template.nameZh || '未知计划',
-      nameEn: checkin.rehabPlan?.template.nameEn || checkin.fitnessPlan?.template.nameEn,
+      planName: checkin.userPlan?.template.nameZh || '未知计划',
+      nameZh: checkin.userPlan?.template.nameZh || '未知计划',
+      nameEn: checkin.userPlan?.template.nameEn,
     }))
 
     res.json({

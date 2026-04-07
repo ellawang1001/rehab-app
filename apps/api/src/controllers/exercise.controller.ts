@@ -218,17 +218,6 @@ export async function deleteExercise(req: Request, res: Response): Promise<void>
       return
     }
 
-    // 检查是否被健身模板使用
-    const fitnessTemplateCount = await prisma.fitnessTemplateExercise.count({
-      where: { exerciseId: id },
-    })
-    if (fitnessTemplateCount > 0) {
-      res.status(400).json({
-        error: `无法删除动作：已有 ${fitnessTemplateCount} 个健身模板正在使用此动作。请先从模板中移除。`
-      })
-      return
-    }
-
     // 检查是否被用户计划使用
     const userPlanCount = await prisma.userPlanExercise.count({
       where: { exerciseId: id },

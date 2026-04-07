@@ -10,57 +10,34 @@ export async function getUserFitnessPlans(req: Request, res: Response): Promise<
   try {
     const userId = (req as any).user?.userId
 
-    const plans = await prisma.userFitnessPlan.findMany({
+    const plans = await prisma.userPlan.findMany({
       where: {
         userId,
-        status: 'ACTIVE', // 只返回进行中的计划
+        planType: 'FITNESS',
+        status: 'ACTIVE',
       },
-      include: {
+      select: {
+        id: true,
+        planType: true,
+        status: true,
+        startDate: true,
+        surgeryDate: true,
+        expectedEndDate: true,
+        createdAt: true,
         template: {
           select: {
-            id: true,
             nameZh: true,
             nameEn: true,
-            totalWeeks: true,
           },
-        },
-        planExercises: {
-          where: {
-            isActive: true,
-          },
-          select: {
-            id: true,
-            exerciseId: true,
-            startWeek: true,
-            endWeek: true,
-            scheduledDays: true,
-            weeklyFrequency: true,
-          },
-          take: 50, // 限制每个计划最多 50 个动作
         },
       },
-      take: 10, // 最多 10 个计划
+      take: 10,
       orderBy: {
         createdAt: 'desc',
       },
     })
 
-    // 动态计算每个计划的当前周数
-    const now = new Date()
-    const plansWithCalculatedWeek = plans.map(plan => {
-      const startDate = new Date(plan.startDate)
-      const diffDays = Math.floor((now.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24))
-      const calculatedCurrentWeek = Math.max(1, Math.floor(diffDays / 7) + 1)
-      const totalWeeks = Math.round((new Date(plan.expectedEndDate).getTime() - startDate.getTime()) / (7 * 24 * 60 * 60 * 1000))
-
-      return {
-        ...plan,
-        currentWeek: calculatedCurrentWeek,
-        totalWeeks,
-      }
-    })
-
-    res.json({ plans: plansWithCalculatedWeek })
+    res.json({ plans })
   } catch (error) {
     console.error('获取健身计划列表失败:', {
       message: error instanceof Error ? error.message : '未知错误',
@@ -79,7 +56,7 @@ export async function getUserFitnessPlan(req: Request, res: Response): Promise<v
     const { id } = req.params
     const userId = (req as any).user?.userId
 
-    const plan = await prisma.userFitnessPlan.findUnique({
+    const plan = await prisma.userPlan.findUnique({
       where: { id },
       include: {
         template: true,
@@ -96,7 +73,7 @@ export async function getUserFitnessPlan(req: Request, res: Response): Promise<v
       return
     }
 
-    if (plan.userId !== userId) {
+    if (plan.userId !== userId || plan.planType !== 'FITNESS') {
       res.status(403).json({ error: '无权访问此计划' })
       return
     }
@@ -204,8 +181,8 @@ export async function updateFitnessPlanStatus(req: Request, res: Response): Prom
     const userId = (req as any).user?.userId
     const { status, currentWeek } = req.body
 
-    const plan = await prisma.userFitnessPlan.findFirst({
-      where: { id, userId },
+    const plan = await prisma.userPlan.findFirst({
+      where: { id, userId, planType: 'FITNESS' },
     })
 
     if (!plan) {
@@ -233,7 +210,7 @@ export async function updateFitnessPlanStatus(req: Request, res: Response): Prom
       updateData.currentWeek = currentWeek
     }
 
-    const updatedPlan = await prisma.userFitnessPlan.update({
+    const updatedPlan = await prisma.userPlan.update({
       where: { id },
       data: updateData,
     })
@@ -268,9 +245,10 @@ export async function generateFitnessPlan(req: Request, res: Response): Promise<
     }
 
     // 检查用户是否已有进行中的同一模板的计划
-    const existingActivePlan = await prisma.userFitnessPlan.findFirst({
+    const existingActivePlan = await prisma.userPlan.findFirst({
       where: {
         userId,
+        planType: 'FITNESS',
         templateId,
         status: 'ACTIVE',
       },
@@ -313,9 +291,10 @@ export async function generateFitnessPlan(req: Request, res: Response): Promise<
     expectedEndDate.setDate(expectedEndDate.getDate() + (maxEndWeek * 7))
 
     // 创建用户健身计划
-    const userPlan = await prisma.userFitnessPlan.create({
+    const userPlan = await prisma.userPlan.create({
       data: {
         userId,
+        planType: 'FITNESS',
         templateId,
         startDate: start,
         currentWeek: 1,
@@ -345,10 +324,18 @@ export async function generateFitnessPlan(req: Request, res: Response): Promise<
     // 为每个动作创建 UserPlanExercise 记录，包含完整的周数和频率信息
     for (const te of allTemplateExercises) {
       // 解析每周频率，转换为数字
-      const weeklyFreq = te.dailyFrequencyZh ? parseInt(te.dailyFrequencyZh.replace(/[^0-9]/g, '')) : null
+      let weeklyFreq: number | null = null
+      if (te.dailyFrequencyZh) {
+        const numStr = te.dailyFrequencyZh.replace(/[^0-9]/g, '')
+        const parsed = parseInt(numStr)
+        weeklyFreq = isNaN(parsed) ? null : parsed
+      }
 
       // 根据每周频率计算需要执行的日期（0=计划第 1 天，1=第 2 天，...，6=第 7 天）
-      const scheduledDays = weeklyFreq ? calculateScheduledDays(weeklyFreq) : null
+      let scheduledDays: number[] | undefined = undefined
+      if (weeklyFreq !== null && weeklyFreq > 0) {
+        scheduledDays = calculateScheduledDays(weeklyFreq)
+      }
 
       // 根据用户语言偏好选择存储的字段
       const reps = isEnglish ? (te.setsRepsEn || te.setsRepsZh) : te.setsRepsZh
@@ -365,7 +352,7 @@ export async function generateFitnessPlan(req: Request, res: Response): Promise<
 
       await prisma.userPlanExercise.create({
         data: {
-          fitnessPlanId: userPlan.id,
+          userPlanId: userPlan.id,
           planType: 'FITNESS',
           exerciseId: te.exerciseId,
           reps,
@@ -373,8 +360,8 @@ export async function generateFitnessPlan(req: Request, res: Response): Promise<
           notes: null,
           startWeek: te.startWeek,
           endWeek: te.endWeek,
-          weeklyFrequency: weeklyFreq,
-          scheduledDays: scheduledDays ? scheduledDays : undefined, // 使用 undefined 而不是 null
+          weeklyFrequency: weeklyFreq ?? undefined,
+          scheduledDays: scheduledDays ?? undefined,
         },
       })
     }
