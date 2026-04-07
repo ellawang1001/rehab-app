@@ -20,10 +20,7 @@ RUN npm install -g prisma
 # 复制所有源代码
 COPY . .
 
-# 生成 Prisma 客户端（仅生成客户端，不执行迁移）
-RUN npx prisma generate --schema=./apps/api/prisma/schema.prisma
-
-# 构建 API
+# 构建 API（不生成 Prisma Client）
 WORKDIR /app/apps/api
 RUN npm run build
 
@@ -35,5 +32,5 @@ EXPOSE 3000
 COPY start.sh /start.sh
 RUN chmod +x /start.sh
 
-# 启动 API server（先执行数据库迁移）
+# 启动 API server（运行时生成 Prisma Client 并同步数据库）
 CMD ["/start.sh"]

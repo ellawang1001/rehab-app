@@ -13,6 +13,17 @@ fi
 
 echo "✅ Database schema synced!"
 
+# 重新生成 Prisma Client 以匹配数据库 schema
+echo "🔄 Regenerating Prisma Client..."
+npx prisma generate --schema=./apps/api/prisma/schema.prisma
+
+if [ $? -ne 0 ]; then
+  echo "❌ Prisma generate failed!"
+  exit 1
+fi
+
+echo "✅ Prisma Client regenerated!"
+
 # 插入管理员账号
 echo "👤 Inserting admin user..."
 PGSSLMODE=require psql "$DATABASE_URL" -c "
