@@ -22,17 +22,30 @@ const PORT = process.env.PORT || 3001
 
 // 安全配置
 const isDev = process.env.NODE_ENV !== 'production'
-const CORS_ORIGIN = isDev
-  ? [/^http:\/\/localhost:\d+$/] // 开发环境允许所有 localhost 端口
-  : process.env.FRONTEND_URL
-    ? process.env.FRONTEND_URL.split(',').map((url) => url.trim())
-    : ['http://localhost:3001', 'http://localhost:3003', 'https://rehab-plan.netlify.app', 'https://rehab-app.vercel.app']
 
 // Middleware
 app.use(helmet())
 app.use(
   cors({
-    origin: CORS_ORIGIN,
+    origin: (origin, callback) => {
+      // 开发环境允许所有 localhost
+      if (isDev) {
+        callback(null, true)
+        return
+      }
+      // 生产环境：如果没有设置 FRONTEND_URL，允许所有域名（临时方案）
+      if (!process.env.FRONTEND_URL) {
+        callback(null, true)
+        return
+      }
+      // 否则检查是否在允许列表中
+      const allowedOrigins = process.env.FRONTEND_URL.split(',').map((url) => url.trim())
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true)
+      } else {
+        callback(new Error('CORS 策略拒绝此来源'))
+      }
+    },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
