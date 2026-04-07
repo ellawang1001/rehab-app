@@ -139,10 +139,12 @@ export async function getDashboardOverview(req: Request, res: Response): Promise
 export async function getTodayCheckinsAll(req: Request, res: Response): Promise<void> {
   try {
     const userId = (req as any).user?.userId
+    console.log('[getTodayCheckinsAll] userId:', userId)
 
     // 获取当地日期的字符串（避免时区问题）
     const now = new Date()
     const todayStr = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Shanghai' })
+    console.log('[getTodayCheckinsAll] todayStr:', todayStr)
 
     // 创建当天 0 点和明天的 Date 对象用于查询
     const today = new Date(todayStr + 'T00:00:00')
@@ -163,6 +165,7 @@ export async function getTodayCheckinsAll(req: Request, res: Response): Promise<
           id: true,
           planType: true,
           startDate: true,
+          surgeryDate: true,
           template: {
             select: {
               nameZh: true,
@@ -196,6 +199,7 @@ export async function getTodayCheckinsAll(req: Request, res: Response): Promise<
         },
       }),
     ])
+    console.log('[getTodayCheckinsAll] activePlans:', activePlans.length, 'completedCheckins:', completedCheckins.length)
 
     // 计算今天是计划的第几天（基于计划开始日期）
     const getDayInPlan = (startDate: Date) => {
@@ -263,8 +267,10 @@ export async function getTodayCheckinsAll(req: Request, res: Response): Promise<
     console.error('获取今日打卡任务失败:', {
       message: error instanceof Error ? error.message : '未知错误',
       stack: error instanceof Error ? error.stack : undefined,
+      userId: (req as any).user?.userId,
+      todayStr,
     })
-    res.status(500).json({ error: '获取今日打卡任务失败' })
+    res.status(500).json({ error: '获取今日打卡任务失败', details: error instanceof Error ? error.message : '未知错误' })
   }
 }
 
