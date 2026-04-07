@@ -136,7 +136,7 @@ app.listen(PORT, () => {
   console.log(`📋 Exercise management: http://localhost:${PORT}/api/admin/exercises`)
   console.log(`📅 Rehab plans: http://localhost:${PORT}/api/rehab-plans`)
   console.log(`✅ Check-ins: http://localhost:${PORT}/api/user/checkins`)
-  console.log(`🔒 CORS allowed from: ${CORS_ORIGIN}`)
+  console.log(`🔒 CORS: ${isDev ? 'Development mode (all localhost)' : process.env.FRONTEND_URL ? process.env.FRONTEND_URL : 'Production mode (all origins allowed)'}`)
 
   // 初始化定时任务
   initScheduledTasks()
