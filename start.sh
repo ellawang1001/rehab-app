@@ -2,20 +2,48 @@
 
 echo "🚀 Starting Rehab App API..."
 
-# 完全重置数据库（删除所有表和数据，然后重新创建）
-echo "🔄 Resetting database completely..."
-npx prisma migrate reset --schema=./apps/api/prisma/schema.prisma --force --skip-seed --skip-generate
+# 使用 SQL 强制删除所有表，然后重新创建
+echo "🔄 Dropping all tables..."
+PGSSLMODE=require psql "$DATABASE_URL" << 'EOF'
+-- 删除所有表（按依赖顺序）
+DROP TABLE IF EXISTS "UserCheckin" CASCADE;
+DROP TABLE IF EXISTS "DailyCheckin" CASCADE;
+DROP TABLE IF EXISTS "UserPlanExercise" CASCADE;
+DROP TABLE IF EXISTS "UserRecoveryLevel" CASCADE;
+DROP TABLE IF EXISTS "UserNotificationPreference" CASCADE;
+DROP TABLE IF EXISTS "RehabTemplateDescription" CASCADE;
+DROP TABLE IF EXISTS "RehabTemplateExercise" CASCADE;
+DROP TABLE IF EXISTS "FitnessTemplateExercise" CASCADE;
+DROP TABLE IF EXISTS "UserPlan" CASCADE;
+DROP TABLE IF EXISTS "RehabTemplate" CASCADE;
+DROP TABLE IF EXISTS "FitnessTemplate" CASCADE;
+DROP TABLE IF EXISTS "Notification" CASCADE;
+DROP TABLE IF EXISTS "Exercise" CASCADE;
+DROP TABLE IF EXISTS "RehabPhase" CASCADE;
+DROP TABLE IF EXISTS "User" CASCADE;
+
+-- 删除所有枚举类型
+DROP TYPE IF EXISTS "PlanStatus_old" CASCADE;
+DROP TYPE IF EXISTS "CheckinStatus" CASCADE;
+DROP TYPE IF EXISTS "NotificationStatus" CASCADE;
+DROP TYPE IF EXISTS "NotificationType" CASCADE;
+DROP TYPE IF EXISTS "PlanType" CASCADE;
+DROP TYPE IF EXISTS "ExerciseType" CASCADE;
+DROP TYPE IF EXISTS "Difficulty" CASCADE;
+DROP TYPE IF EXISTS "Language" CASCADE;
+DROP TYPE IF EXISTS "Role" CASCADE;
+EOF
+
+# 使用 db push 重新创建所有表
+echo "📊 Creating tables from schema..."
+npx prisma db push --schema=./apps/api/prisma/schema.prisma --accept-data-loss --force-reset
 
 if [ $? -ne 0 ]; then
-  echo "❌ Database reset failed! Trying db push..."
-  npx prisma db push --schema=./apps/api/prisma/schema.prisma --accept-data-loss --force-reset
-  if [ $? -ne 0 ]; then
-    echo "❌ Database sync failed!"
-    exit 1
-  fi
+  echo "❌ Database push failed!"
+  exit 1
 fi
 
-echo "✅ Database reset complete!"
+echo "✅ Database tables created!"
 
 # 重新生成 Prisma Client 以匹配数据库 schema
 echo "🔄 Regenerating Prisma Client..."
