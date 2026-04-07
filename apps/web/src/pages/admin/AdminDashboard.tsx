@@ -1,14 +1,18 @@
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/Card'
 import { Button } from '../../components/ui/Button'
+import { useTranslation } from 'react-i18next'
+import { logout } from '@/lib/api'
 
 export default function AdminDashboard() {
   const { user, isAuthenticated, loading: authLoading } = useAuth()
+  const { t } = useTranslation()
+  const navigate = useNavigate()
 
   // 认证加载中显示全局 loading
   if (authLoading) {
-    return <div className="min-h-screen flex items-center justify-center bg-gray-50"><div className="text-lg">加载中...</div></div>
+    return <div className="min-h-screen flex items-center justify-center bg-gray-50"><div className="text-lg">{t('common.loading')}</div></div>
   }
 
   // 检查管理员权限 - 直接从 localStorage 解码 token 获取 role，避免 useAuth 异步加载问题
@@ -28,19 +32,25 @@ export default function AdminDashboard() {
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <Card className="w-full max-w-md">
           <CardHeader>
-            <CardTitle>权限不足</CardTitle>
+            <CardTitle>{t('admin.accessDenied')}</CardTitle>
             <CardDescription>
-              您需要管理员权限才能访问此页面
+              {t('admin.adminOnly')}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <Link to="/login" className="text-blue-600 hover:underline">
-              登录后重试
+              {t('admin.loginAndRetry')}
             </Link>
           </CardContent>
         </Card>
       </div>
     )
+  }
+
+  const handleLogout = () => {
+    logout()
+    // 使用 window.location 避免组件重新渲染导致权限检查拦截
+    window.location.href = '/login'
   }
 
   const features = [
@@ -71,13 +81,13 @@ export default function AdminDashboard() {
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-2xl font-bold">康复助手 - 管理后台</h1>
-              <p className="text-sm text-gray-600">欢迎，{user?.name || user?.email}</p>
+              <h1 className="text-2xl font-bold">{t('admin.dashboard.title')}</h1>
+              <p className="text-sm text-gray-600">{t('admin.dashboard.welcome', { name: user?.name || user?.email })}</p>
             </div>
             <nav className="flex items-center gap-4">
-              <Link to="/profile" className="text-sm text-gray-600 hover:text-gray-900">
-                个人中心
-              </Link>
+              <Button variant="outline" onClick={handleLogout}>
+                {t('common.logout')}
+              </Button>
             </nav>
           </div>
         </div>

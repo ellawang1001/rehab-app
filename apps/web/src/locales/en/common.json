@@ -383,5 +383,14 @@
     "deleting": "Deleting...",
     "confirmDelete": "Are you sure you want to delete this check-in record?",
     "deleteFailed": "Failed to delete"
+  },
+  "admin": {
+    "dashboard": {
+      "title": "Rehab Assistant - Admin Dashboard",
+      "welcome": "Welcome, {{name}}"
+    },
+    "accessDenied": "Access Denied",
+    "adminOnly": "You need administrator privileges to access this page",
+    "loginAndRetry": "Login and Retry"
   }
 }

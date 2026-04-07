@@ -46,6 +46,7 @@ export default function ProfilePage() {
     )
   }
 
+  // 无 token 或 API 请求失败时，显示登录提示
   if (!user) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -55,12 +56,15 @@ export default function ProfilePage() {
             <CardDescription className="text-muted-foreground">{t('myPlans.loginRequiredDesc')}</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="flex gap-2">
+            <div className="flex gap-2 flex-wrap">
               <a href="/login">
                 <Button>{t('common.login')}</Button>
               </a>
               <a href="/register">
                 <Button variant="outline">{t('common.register')}</Button>
+              </a>
+              <a href="/dashboard">
+                <Button variant="ghost">{t('common.backToHome')}</Button>
               </a>
             </div>
           </CardContent>

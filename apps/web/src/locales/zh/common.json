@@ -383,5 +383,14 @@
     "deleting": "删除中...",
     "confirmDelete": "确定要删除这条打卡记录吗？",
     "deleteFailed": "删除失败"
+  },
+  "admin": {
+    "dashboard": {
+      "title": "康复助手 - 管理后台",
+      "welcome": "欢迎，{{name}}"
+    },
+    "accessDenied": "权限不足",
+    "adminOnly": "您需要管理员权限才能访问此页面",
+    "loginAndRetry": "登录后重试"
   }
 }
