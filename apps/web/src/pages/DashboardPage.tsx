@@ -82,7 +82,7 @@ export default function DashboardPage() {
         <div className="mb-6">
           <div className="rounded-2xl p-6 shadow-lg bg-white border-gray-200">
             <p className="text-lg text-gray-900">
-              {t('dashboard.welcome')}, {userEmail?.split('@')[0] || '用户'}! {t('dashboard.today')} {formatDateWithWeekday(new Date(), i18n.language)}
+              {t('dashboard.welcome')}, {userEmail?.split('@')[0] || '用户'}! {t('dashboard.today')} {formatDateWithWeekday(new Date(), i18n.language)}！
             </p>
           </div>
         </div>
