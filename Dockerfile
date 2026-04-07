@@ -20,11 +20,8 @@ RUN npm install -g prisma
 # 复制所有源代码
 COPY . .
 
-# 生成 Prisma 客户端
+# 生成 Prisma 客户端（仅生成客户端，不执行迁移）
 RUN npx prisma generate --schema=./apps/api/prisma/schema.prisma
-
-# 执行数据库迁移
-RUN npx prisma migrate deploy --schema=./apps/api/prisma/schema.prisma
 
 # 构建 API
 WORKDIR /app/apps/api
@@ -34,5 +31,9 @@ WORKDIR /app
 
 EXPOSE 3000
 
-# 启动 API server（数据库迁移在部署时手动执行）
-CMD ["node", "apps/api/dist/index.js"]
+# 复制启动脚本
+COPY start.sh /start.sh
+RUN chmod +x /start.sh
+
+# 启动 API server（先执行数据库迁移）
+CMD ["/start.sh"]
