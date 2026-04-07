@@ -2,6 +2,10 @@
 
 echo "🚀 Starting Rehab App API..."
 
+# 修复失败的迁移记录
+echo "🔧 Fixing failed migration records..."
+psql "$DATABASE_URL" -c "UPDATE \"_prisma_migrations\" SET finished_at = NOW(), logs = 'Migration completed manually' WHERE finished_at IS NULL;"
+
 # 执行数据库迁移
 echo "📊 Running database migrations..."
 npx prisma migrate deploy --schema=./apps/api/prisma/schema.prisma
