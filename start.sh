@@ -2,16 +2,20 @@
 
 echo "🚀 Starting Rehab App API..."
 
-# 直接使用 db push 同步 schema（不依赖 migration 文件）
-echo "📊 Syncing database schema..."
-npx prisma db push --schema=./apps/api/prisma/schema.prisma --accept-data-loss
+# 完全重置数据库（删除所有表和数据，然后重新创建）
+echo "🔄 Resetting database completely..."
+npx prisma migrate reset --schema=./apps/api/prisma/schema.prisma --force --skip-seed --skip-generate
 
 if [ $? -ne 0 ]; then
-  echo "❌ Database sync failed!"
-  exit 1
+  echo "❌ Database reset failed! Trying db push..."
+  npx prisma db push --schema=./apps/api/prisma/schema.prisma --accept-data-loss --force-reset
+  if [ $? -ne 0 ]; then
+    echo "❌ Database sync failed!"
+    exit 1
+  fi
 fi
 
-echo "✅ Database schema synced!"
+echo "✅ Database reset complete!"
 
 # 重新生成 Prisma Client 以匹配数据库 schema
 echo "🔄 Regenerating Prisma Client..."
