@@ -60,6 +60,9 @@ export function useUpdateRehabPlanStatus() {
       updateRehabPlanStatus(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.rehabPlans.lists() })
+      // Invalidate 打卡数据，让 CheckinsPage 刷新
+      queryClient.invalidateQueries({ queryKey: ['checkins', 'today'] })
+      queryClient.invalidateQueries({ queryKey: ['checkins', 'dashboard'] })
     },
   })
 }
@@ -71,7 +74,7 @@ export function useGenerateRehabPlan() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (data: { surgeryDate: string; templateId: string }) =>
+    mutationFn: (data: { surgeryDate: string; templateId: string; userTimezone?: string }) =>
       generateRehabPlan(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.rehabPlans.lists() })

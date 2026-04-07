@@ -1,6 +1,7 @@
 import { Request, Response } from 'express'
 import { prisma } from '../lib/prisma.js'
 import { checkAndSendPlanCompletion } from '../lib/scheduler.js'
+import { toUserTimezoneUtc, getTodayStr, getDayInPlan, hasTaskToday, getCurrentWeek } from '../lib/date.js'
 
 /**
  * 获取用户的健身计划列表
@@ -78,20 +79,22 @@ export async function getUserFitnessPlan(req: Request, res: Response): Promise<v
       return
     }
 
-    // 动态计算当前周数：基于计划创建时间
-    const now = new Date()
-    const startDate = new Date(plan.startDate)
-    const diffDays = Math.floor((now.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24))
-    const calculatedCurrentWeek = Math.max(1, Math.floor(diffDays / 7) + 1)
+    // 动态计算当前周数：基于计划创建时间（使用时区）
+    const timezone = plan.userTimezone || 'Asia/Shanghai'
+    const todayStr = getTodayStr(timezone)
+    const startDateStr = plan.startDate.toISOString().split('T')[0]
+    const dayInPlan = getDayInPlan(startDateStr, timezone, todayStr)
+    const calculatedCurrentWeek = getCurrentWeek(dayInPlan)
 
     // 计算总周数（基于 expectedEndDate 和 startDate）
-    const totalWeeks = Math.round((new Date(plan.expectedEndDate).getTime() - startDate.getTime()) / (7 * 24 * 60 * 60 * 1000))
+    const totalWeeks = Math.round((new Date(plan.expectedEndDate).getTime() - plan.startDate.getTime()) / (7 * 24 * 60 * 60 * 1000))
 
     // 按周和天组织训练内容
     const exercisesByWeek = organizeExercisesByWeekAndDay(
       plan.planExercises || [],
-      startDate,
-      calculatedCurrentWeek
+      plan.startDate,
+      calculatedCurrentWeek,
+      timezone
     )
 
     // 返回 planExercises 为空数组如果没有数据
@@ -117,12 +120,13 @@ export async function getUserFitnessPlan(req: Request, res: Response): Promise<v
 function organizeExercisesByWeekAndDay(
   exercises: any[],
   startDate: Date,
-  currentWeek: number
+  currentWeek: number,
+  timezone: string = 'Asia/Shanghai'
 ): Record<string, Record<string, any[]>> {
   const result: Record<string, Record<string, any[]>> = {}
-  let globalSessionCount = 0 // 全局训练次数计数器
+  let globalSessionCount = 0
 
-  // 按周分组
+  // Group by week
   for (let week = 1; week <= 52; week++) {
     const weekExercises = exercises.filter(
       (ex) => ex.startWeek <= week && week <= ex.endWeek
@@ -132,14 +136,20 @@ function organizeExercisesByWeekAndDay(
 
     result[`week${week}`] = {}
 
-    // 计算这一周的起始日期（基于计划开始日期）
+    // Calculate week start date
     const weekStart = new Date(startDate)
     weekStart.setDate(weekStart.getDate() + (week - 1) * 7)
 
-    // 按天分组 (0-6 代表这一周的第 0 天到第 6 天)
+    // Check each day (0-6)
     for (let day = 0; day <= 6; day++) {
       const dayExercises = weekExercises.filter(
         (ex) => {
+          // Interval mode priority
+          if (ex.intervalDays && ex.intervalDays > 0) {
+            const dayInPlan = (week - 1) * 7 + day
+            return dayInPlan % ex.intervalDays === 0
+          }
+          // Fallback to weekly mode
           if (!ex.scheduledDays) return false
           const days = typeof ex.scheduledDays === 'string'
             ? JSON.parse(ex.scheduledDays)
@@ -149,7 +159,6 @@ function organizeExercisesByWeekAndDay(
       )
 
       if (dayExercises.length > 0) {
-        // 计算具体日期
         const specificDate = new Date(weekStart)
         specificDate.setDate(weekStart.getDate() + day)
         const dateStr = specificDate.toISOString().split('T')[0]
@@ -161,8 +170,9 @@ function organizeExercisesByWeekAndDay(
           scheduledDays: typeof ex.scheduledDays === 'string'
             ? JSON.parse(ex.scheduledDays)
             : ex.scheduledDays,
-          date: dateStr, // 添加具体日期
-          sessionNumber: globalSessionCount, // 添加全局训练次数
+          intervalDays: ex.intervalDays,
+          date: dateStr,
+          sessionNumber: globalSessionCount,
         }))
       }
     }
@@ -237,14 +247,27 @@ export async function updateFitnessPlanStatus(req: Request, res: Response): Prom
 export async function generateFitnessPlan(req: Request, res: Response): Promise<void> {
   try {
     const userId = (req as any).user?.userId
-    const { templateId, startDate } = req.body
+    const { templateId, startDate, userTimezone } = req.body
 
     if (!templateId) {
       res.status(400).json({ error: '模板 ID 是必填项' })
       return
     }
 
-    // 检查用户是否已有进行中的同一模板的计划
+    // Validate start date if provided
+    const timezone = userTimezone || 'Asia/Shanghai'
+    const todayStr = getTodayStr(timezone)
+
+    if (startDate) {
+      // Validate start date is not in the past
+      const startDateStr = startDate instanceof Date ? startDate.toISOString().split('T')[0] : startDate
+      if (startDateStr < todayStr) {
+        res.status(400).json({ error: '开始日期不能在过去' })
+        return
+      }
+    }
+
+    // Check if user already has an active plan with the same template
     const existingActivePlan = await prisma.userPlan.findFirst({
       where: {
         userId,
@@ -255,11 +278,14 @@ export async function generateFitnessPlan(req: Request, res: Response): Promise<
     })
 
     if (existingActivePlan) {
-      res.status(409).json({ error: '您已有进行中的此健身计划，无法重复创建' })
+      res.status(409).json({
+        error: 'DUPLICATE_FITNESS_PLAN',
+        message: '您已有进行中的此健身计划，无法重复创建'
+      })
       return
     }
 
-    // 验证模板存在（健身模板使用 RehabTemplate 模型，rehabType='FITNESS'）
+    // Validate template exists (fitness templates use RehabTemplate model)
     const template = await prisma.rehabTemplate.findUnique({
       where: { id: templateId },
     })
@@ -274,23 +300,23 @@ export async function generateFitnessPlan(req: Request, res: Response): Promise<
       return
     }
 
-    // 获取模板中所有练习的最大 endWeek
+    // Get max endWeek from template exercises
     const templateExercises = await prisma.rehabTemplateExercise.findMany({
       where: { templateId },
-      select: { endWeek: true },
+      select: { endWeek: true, intervalDays: true },
     })
 
-    // 计算总周数：取模板中最大的 endWeek 值
+    // Calculate total weeks
     const maxEndWeek = templateExercises.length > 0
       ? Math.max(...templateExercises.map(te => te.endWeek))
-      : template.totalWeeks // 如果没有练习，使用模板默认的 totalWeeks
+      : template.totalWeeks
 
-    // 计算预期结束日期
+    // Use provided start date or today
     const start = startDate ? new Date(startDate) : new Date()
     const expectedEndDate = new Date(start)
     expectedEndDate.setDate(expectedEndDate.getDate() + (maxEndWeek * 7))
 
-    // 创建用户健身计划
+    // Create user fitness plan
     const userPlan = await prisma.userPlan.create({
       data: {
         userId,
@@ -300,13 +326,14 @@ export async function generateFitnessPlan(req: Request, res: Response): Promise<
         currentWeek: 1,
         expectedEndDate,
         status: 'ACTIVE',
+        userTimezone: timezone,
       },
       include: {
         template: true,
       },
     })
 
-    // 根据模板创建计划中的动作（使用 RehabTemplateExercise）
+    // Get all template exercises
     const allTemplateExercises = await prisma.rehabTemplateExercise.findMany({
       where: { templateId },
       include: {
@@ -314,16 +341,16 @@ export async function generateFitnessPlan(req: Request, res: Response): Promise<
       },
     })
 
-    // 获取用户语言偏好，根据偏好存储对应的字段
+    // Get user language preference
     const user = await prisma.user.findUnique({
       where: { id: userId },
       select: { languagePreference: true },
     })
     const isEnglish = user?.languagePreference === 'EN'
 
-    // 为每个动作创建 UserPlanExercise 记录，包含完整的周数和频率信息
+    // Create UserPlanExercise records
     for (const te of allTemplateExercises) {
-      // 解析每周频率，转换为数字
+      // Parse frequency for backward compatibility
       let weeklyFreq: number | null = null
       if (te.dailyFrequencyZh) {
         const numStr = te.dailyFrequencyZh.replace(/[^0-9]/g, '')
@@ -331,17 +358,16 @@ export async function generateFitnessPlan(req: Request, res: Response): Promise<
         weeklyFreq = isNaN(parsed) ? null : parsed
       }
 
-      // 根据每周频率计算需要执行的日期（0=计划第 1 天，1=第 2 天，...，6=第 7 天）
+      // Calculate scheduledDays for weekly mode fallback
       let scheduledDays: number[] | undefined = undefined
       if (weeklyFreq !== null && weeklyFreq > 0) {
         scheduledDays = calculateScheduledDays(weeklyFreq)
       }
 
-      // 根据用户语言偏好选择存储的字段
+      // Select fields based on language preference
       const reps = isEnglish ? (te.setsRepsEn || te.setsRepsZh) : te.setsRepsZh
       let frequency = isEnglish ? (te.dailyFrequencyEn || te.dailyFrequencyZh) : te.dailyFrequencyZh
 
-      // 如果英文用户但没有英文频率字段，从中文格式转换
       if (isEnglish && !te.dailyFrequencyEn && te.dailyFrequencyZh) {
         const match = te.dailyFrequencyZh.match(/每周 (\d+) 次/)
         if (match) {
@@ -362,6 +388,7 @@ export async function generateFitnessPlan(req: Request, res: Response): Promise<
           endWeek: te.endWeek,
           weeklyFrequency: weeklyFreq ?? undefined,
           scheduledDays: scheduledDays ?? undefined,
+          intervalDays: te.intervalDays ?? null,
         },
       })
     }

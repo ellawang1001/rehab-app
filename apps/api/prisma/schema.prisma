@@ -121,6 +121,8 @@ model RehabTemplateExercise {
   sortOrder        Int           @default(0)
   endWeek          Int
   startWeek        Int
+  intervalDays     Int?          // Interval mode: every N days (1-7), priority over scheduledDays
+  scheduledDays    Json?         // Weekly mode fallback: [0,1,2,3,4,5,6] for backward compatibility
   exercise         Exercise      @relation(fields: [exerciseId], references: [id])
   template         RehabTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
 
@@ -160,6 +162,7 @@ model UserPlan {
   createdAt       DateTime            @default(now())
   updatedAt       DateTime            @updatedAt
   surgeryDate     DateTime?
+  userTimezone    String?             // User's timezone like "Asia/Shanghai", "America/New_York"
   dailyCheckins   DailyCheckin[]
   checkins        UserCheckin[]
   template        RehabTemplate       @relation(fields: [templateId], references: [id])
@@ -191,9 +194,10 @@ model UserPlanExercise {
   isActive        Boolean   @default(true)
   createdAt       DateTime  @default(now())
   endWeek         Int       @default(1)
-  scheduledDays   Json?
+  scheduledDays   Json?     // Weekly mode: [0,1,2,3,4,5,6] for backward compatibility
   startWeek       Int       @default(1)
-  weeklyFrequency Int?
+  weeklyFrequency Int?      // Weekly mode fallback
+  intervalDays    Int?      // Interval mode: every N days (1-7), priority use
   exercise        Exercise  @relation(fields: [exerciseId], references: [id])
   userPlan        UserPlan? @relation(fields: [userPlanId], references: [id], onDelete: Cascade)
 
@@ -237,6 +241,7 @@ model DailyCheckin {
   painLevel     Int?
   createdAt     DateTime      @default(now())
   userPlanId    String?
+  userTimezone  String?       // User's timezone at checkin time
   user          User          @relation("DailyCheckinUser", fields: [userId], references: [id], onDelete: Cascade)
   userPlan      UserPlan?     @relation(fields: [userPlanId], references: [id], onDelete: Cascade)
 

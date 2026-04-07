@@ -90,7 +90,11 @@
     "filterLabel": "Select Plan Type",
     "allTypes": "All",
     "confirmFilter": "Confirm",
-    "noPlans": "No plans available"
+    "noPlans": "No plans available",
+    "startDate": "Start Date",
+    "startDateRequired": "Please select a start date",
+    "startDatePast": "Start date cannot be in the past",
+    "startDateDescription": "Please select the date you want to start exercising"
   },
   "myPlans": {
     "title": "My Plans",
@@ -360,6 +364,7 @@
   },
   "errors": {
     "rehabPlanDuplicate": "You already have an active rehab plan of this type. Duplicate plans are not allowed.",
+    "fitnessPlanDuplicate": "You already have an active fitness plan of this type. Duplicate plans are not allowed.",
     "surgeryDateTooEarly": "The surgery date is too early. Based on your rehab plan cycle ({{weeks}} weeks), the latest surgery date should be {{date}}.",
     "generic": "An error occurred. Please try again."
   },

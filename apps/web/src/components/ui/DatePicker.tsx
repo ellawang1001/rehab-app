@@ -2,6 +2,7 @@ import React from 'react'
 import DatePicker, { registerLocale } from 'react-datepicker'
 import { zhCN, enUS } from 'date-fns/locale'
 import { cn } from '@/lib/utils'
+import { toLocalDateStr } from '@/lib/timezone'
 
 import 'react-datepicker/dist/react-datepicker.css'
 
@@ -36,7 +37,7 @@ export const DatePickerComponent: React.FC<DatePickerProps> = ({
       selected={selectedDate}
       onChange={(date: Date | null) => {
         if (date) {
-          onChange(date.toISOString().split('T')[0])
+          onChange(toLocalDateStr(date))
         } else {
           onChange('')
         }

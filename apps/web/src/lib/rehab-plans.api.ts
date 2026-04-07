@@ -73,6 +73,7 @@ export interface PlanExercise {
   endWeek: number
   weeklyFrequency: number | null
   scheduledDays: number[] | null
+  intervalDays?: number | null
   exercise: {
     id: string
     nameZh: string
@@ -101,6 +102,7 @@ export async function getAvailableRehabPlans(): Promise<{ templates: RehabTempla
 export async function generateRehabPlan(data: {
   surgeryDate: string
   templateId: string
+  userTimezone?: string
 }): Promise<{ plan: RehabPlan; message: string }> {
   const response = await fetch(`${API_BASE_URL}/api/rehab-plans/generate`, {
     method: 'POST',

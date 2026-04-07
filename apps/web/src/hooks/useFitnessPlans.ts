@@ -59,6 +59,9 @@ export function useUpdateFitnessPlanStatus() {
       updateFitnessPlanStatus(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.fitnessPlans.lists() })
+      // Invalidate 打卡数据，让 CheckinsPage 刷新
+      queryClient.invalidateQueries({ queryKey: ['checkins', 'today'] })
+      queryClient.invalidateQueries({ queryKey: ['checkins', 'dashboard'] })
     },
   })
 }
@@ -70,7 +73,7 @@ export function useCreateFitnessPlan() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (data: { templateId: string; startDate?: string }) =>
+    mutationFn: (data: { templateId: string; startDate?: string; userTimezone?: string }) =>
       createFitnessPlan(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.fitnessPlans.lists() })

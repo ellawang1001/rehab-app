@@ -344,7 +344,7 @@ export default function PlanDetailPage() {
         planType: todayData.planType,
         status: todayData.status,
         startDate: todayData.date,
-        expectedEndDate: '',
+        expectedEndDate: todayData.expectedEndDate,
         template: todayData.template,
       } : null
     : fullPlanData?.plan

@@ -43,7 +43,7 @@ export default function RehabTemplateDetailPage() {
     exerciseId: '',
     startWeek: 0,
     endWeek: 0,
-    weeklyFrequency: '',
+    intervalDays: '',
     requirementsZh: '',
     requirementsEn: '',
   })
@@ -100,14 +100,13 @@ export default function RehabTemplateDetailPage() {
         exerciseId: formData.exerciseId,
         startWeek: formData.startWeek,
         endWeek: formData.endWeek,
-        dailyFrequencyZh: formData.weeklyFrequency ? `每周${formData.weeklyFrequency}次` : undefined,
-        dailyFrequencyEn: formData.weeklyFrequency ? `${formData.weeklyFrequency} times per week` : undefined,
+        intervalDays: formData.intervalDays ? parseInt(formData.intervalDays) : undefined,
         setsRepsZh: formData.requirementsZh || undefined,
         setsRepsEn: formData.requirementsEn || undefined,
         durationSeconds: undefined,
       })
       setShowAddForm(false)
-      setFormData({ exerciseId: '', startWeek: 0, endWeek: 0, weeklyFrequency: '', requirementsZh: '', requirementsEn: '' })
+      setFormData({ exerciseId: '', startWeek: 0, endWeek: 0, intervalDays: '', requirementsZh: '', requirementsEn: '' })
       loadTemplate()
     } catch (err) {
       alert(err instanceof Error ? err.message : '添加失败')
@@ -438,20 +437,20 @@ export default function RehabTemplateDetailPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium mb-1">每周频率</label>
+                    <label className="block text-sm font-medium mb-1">间隔频率</label>
                     <select
-                      value={formData.weeklyFrequency}
-                      onChange={(e) => setFormData({ ...formData, weeklyFrequency: e.target.value })}
+                      value={formData.intervalDays}
+                      onChange={(e) => setFormData({ ...formData, intervalDays: e.target.value })}
                       className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                     >
                       <option value="">请选择</option>
-                      <option value="1">1 次</option>
-                      <option value="2">2 次</option>
-                      <option value="3">3 次</option>
-                      <option value="4">4 次</option>
-                      <option value="5">5 次</option>
-                      <option value="6">6 次</option>
-                      <option value="7">7 次</option>
+                      <option value="1">每 1 天一次（每天）</option>
+                      <option value="2">每 2 天一次</option>
+                      <option value="3">每 3 天一次</option>
+                      <option value="4">每 4 天一次</option>
+                      <option value="5">每 5 天一次</option>
+                      <option value="6">每 6 天一次</option>
+                      <option value="7">每 7 天一次（每周）</option>
                     </select>
                   </div>
                 </div>

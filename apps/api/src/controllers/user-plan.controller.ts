@@ -1,5 +1,6 @@
 import { Request, Response } from 'express'
 import { prisma } from '../lib/prisma.js'
+import { toUserTimezoneUtc, getTodayStr, getDayInPlan, hasTaskToday, getCurrentWeek } from '../lib/date.js'
 
 /**
  * 按周和天组织训练内容
@@ -7,7 +8,8 @@ import { prisma } from '../lib/prisma.js'
 function organizeExercisesByWeekAndDay(
   exercises: any[],
   startDate: Date,
-  currentWeek: number
+  currentWeek: number,
+  timezone: string = 'Asia/Shanghai'
 ): Record<string, Record<string, any[]>> {
   const result: Record<string, Record<string, any[]>> = {}
   let globalSessionCount = 0
@@ -30,6 +32,12 @@ function organizeExercisesByWeekAndDay(
     for (let day = 0; day <= 6; day++) {
       const dayExercises = weekExercises.filter(
         (ex) => {
+          // Interval mode priority
+          if (ex.intervalDays && ex.intervalDays > 0) {
+            const dayInPlan = (week - 1) * 7 + day
+            return dayInPlan % ex.intervalDays === 0
+          }
+          // Fallback to weekly mode
           if (!ex.scheduledDays) return false
           const days = typeof ex.scheduledDays === 'string'
             ? JSON.parse(ex.scheduledDays)
@@ -51,6 +59,7 @@ function organizeExercisesByWeekAndDay(
           scheduledDays: typeof ex.scheduledDays === 'string'
             ? JSON.parse(ex.scheduledDays)
             : ex.scheduledDays,
+          intervalDays: ex.intervalDays,
           date: dateStr,
           sessionNumber: globalSessionCount,
         }))
@@ -78,6 +87,7 @@ export async function getUserPlan(req: Request, res: Response): Promise<void> {
         status: true,
         startDate: true,
         surgeryDate: true,
+        userTimezone: true,
         expectedEndDate: true,
         template: {
           select: {
@@ -97,6 +107,7 @@ export async function getUserPlan(req: Request, res: Response): Promise<void> {
             startWeek: true,
             endWeek: true,
             scheduledDays: true,
+            intervalDays: true,
             weeklyFrequency: true,
             sets: true,
             reps: true,
@@ -126,17 +137,20 @@ export async function getUserPlan(req: Request, res: Response): Promise<void> {
       return
     }
 
-    // 动态计算当前周数
-    const now = new Date()
-    const startDate = new Date(plan.surgeryDate || plan.startDate)
-    const diffDays = Math.floor((now.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24))
-    const calculatedCurrentWeek = Math.max(1, Math.floor(diffDays / 7) + 1)
+    // 使用时区计算当前周数
+    const timezone = plan.userTimezone || 'Asia/Shanghai'
+    const todayStr = getTodayStr(timezone)
+    const startDate = plan.surgeryDate || plan.startDate
+    const startDateStr = startDate.toISOString().split('T')[0]
+    const dayInPlan = getDayInPlan(startDateStr, timezone, todayStr)
+    const calculatedCurrentWeek = getCurrentWeek(dayInPlan)
 
     // 按周和天组织训练内容
     const exercisesByWeek = organizeExercisesByWeekAndDay(
       plan.planExercises || [],
       startDate,
-      calculatedCurrentWeek
+      calculatedCurrentWeek,
+      timezone
     )
 
     const result = {
@@ -166,9 +180,8 @@ export async function getTodayTraining(req: Request, res: Response): Promise<voi
   try {
     const { id } = req.params
     const userId = (req as any).user?.userId
-    const today = new Date().toISOString().split('T')[0]
 
-    // 获取计划基本信息
+    // 获取计划
     const plan = await prisma.userPlan.findFirst({
       where: { id, userId },
       select: {
@@ -177,6 +190,8 @@ export async function getTodayTraining(req: Request, res: Response): Promise<voi
         status: true,
         startDate: true,
         surgeryDate: true,
+        userTimezone: true,
+        expectedEndDate: true,
         template: {
           select: {
             nameZh: true,
@@ -192,15 +207,18 @@ export async function getTodayTraining(req: Request, res: Response): Promise<voi
       return
     }
 
+    // 使用时区计算今天
+    const timezone = plan.userTimezone || 'Asia/Shanghai'
+    const todayStr = getTodayStr(timezone)
+    const today = toUserTimezoneUtc(todayStr, timezone)
+
     // 计算当前是第几周（从手术日/开始日起算）
-    const startDate = new Date(plan.surgeryDate || plan.startDate)
-    const diffDays = Math.floor((new Date().getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24))
-    const currentWeek = Math.max(1, Math.floor(diffDays / 7) + 1)
+    const startDate = plan.surgeryDate || plan.startDate
+    const startDateStr = startDate.toISOString().split('T')[0]
+    const dayInPlan = getDayInPlan(startDateStr, timezone, todayStr)
+    const currentWeek = getCurrentWeek(dayInPlan)
 
-    // 计算今天是这周的第几天（0=周日，1=周一，...，6=周六）
-    const currentDayOfWeek = new Date().getDay()
-
-    // 查询可能包含今天训练的动作（先按周过滤）
+    // 查询可能包含今天训练的动作（按周过滤）
     const potentialExercises = await prisma.userPlanExercise.findMany({
       where: {
         userPlanId: id,
@@ -224,21 +242,23 @@ export async function getTodayTraining(req: Request, res: Response): Promise<voi
       orderBy: { sortOrder: 'asc' },
     })
 
-    // 应用层过滤：只保留今天（currentDayOfWeek）有训练的动作
+    // 应用层过滤：使用 intervalDays 优先逻辑
     const todayExercises = potentialExercises.filter(ex => {
-      if (!ex.scheduledDays) return false
-      const days = typeof ex.scheduledDays === 'string'
-        ? JSON.parse(ex.scheduledDays)
-        : ex.scheduledDays
-      return days.includes(currentDayOfWeek)
+      return hasTaskToday(dayInPlan, {
+        intervalDays: ex.intervalDays,
+        scheduledDays: ex.scheduledDays,
+        startWeek: ex.startWeek,
+        endWeek: ex.endWeek,
+      })
     })
 
     res.json({
-      date: today,
+      date: todayStr,
       week: currentWeek,
-      dayOfWeek: currentDayOfWeek,
+      dayOfWeek: today.getDay(),
       planType: plan.planType,
       status: plan.status,
+      expectedEndDate: plan.expectedEndDate,
       template: plan.template,
       exercises: todayExercises.map(ex => ({
         id: ex.id,

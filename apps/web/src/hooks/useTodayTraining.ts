@@ -24,6 +24,7 @@ export interface TodayTrainingData {
   dayOfWeek: number
   planType: 'REHAB' | 'FITNESS'
   status: 'ACTIVE' | 'COMPLETED'
+  expectedEndDate: string
   template: {
     nameZh: string
     nameEn: string

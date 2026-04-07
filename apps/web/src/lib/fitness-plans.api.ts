@@ -64,6 +64,7 @@ export interface PlanExercise {
   endWeek: number
   weeklyFrequency: number | null
   scheduledDays: number[] | null
+  intervalDays?: number | null
   exercise: {
     id: string
     nameZh: string
@@ -117,6 +118,7 @@ export async function updateFitnessPlanStatus(
 export async function createFitnessPlan(data: {
   templateId: string
   startDate?: string
+  userTimezone?: string
 }): Promise<{ plan: FitnessPlan; message: string }> {
   const response = await fetch(`${API_BASE_URL}/api/fitness-plans/generate`, {
     method: 'POST',

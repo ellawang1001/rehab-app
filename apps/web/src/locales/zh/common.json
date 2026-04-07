@@ -90,7 +90,11 @@
     "filterLabel": "选择锻炼计划",
     "allTypes": "全部",
     "confirmFilter": "确定",
-    "noPlans": "暂无计划数据"
+    "noPlans": "暂无计划数据",
+    "startDate": "开始日期",
+    "startDateRequired": "请选择开始日期",
+    "startDatePast": "开始日期不能是过去的日期",
+    "startDateDescription": "请选择您希望开始锻炼的日期"
   },
   "myPlans": {
     "title": "锻炼计划",
@@ -360,6 +364,7 @@
   },
   "errors": {
     "rehabPlanDuplicate": "您已有进行中的同一康复计划，无法重复创建",
+    "fitnessPlanDuplicate": "您已有进行中的此健身计划，无法重复创建",
     "surgeryDateTooEarly": "手术日期过早。根据您的康复计划周期（{{weeks}}周），最晚手术日期应为 {{date}}。",
     "generic": "发生错误，请重试。"
   },

@@ -25,6 +25,8 @@ export interface TemplateExercise {
   setsRepsEn: string | null
   durationSeconds: number | null
   sortOrder: number
+  intervalDays?: number | null
+  scheduledDays?: any
   exercise: {
     id: string
     nameZh: string
@@ -122,6 +124,7 @@ export async function addExerciseToTemplate(
     exerciseId: string
     startWeek: number
     endWeek: number
+    intervalDays?: number
     dailyFrequencyZh?: string
     dailyFrequencyEn?: string
     setsRepsZh?: string

@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from '@/components/ui/Select'
 import type { TemplateListData } from '@/lib/resources.api'
+import { getUserTimezone, toLocalDateStr } from '@/lib/timezone'
 
 // Lazy load 手术日期选择器
 const DatePickerComponent = lazy(() => import('@/components/ui/DatePicker').then(module => ({
@@ -104,32 +105,63 @@ export default function ExercisesPage() {
   const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null)
   const [surgeryDate, setSurgeryDate] = useState('')
 
+  // 健身计划开始日期模态框状态
+  const [showStartDateModal, setShowStartDateModal] = useState(false)
+  const [selectedFitnessTemplate, setSelectedFitnessTemplate] = useState<string | null>(null)
+  const [startDate, setStartDate] = useState('')
+
   // 开始康复计划 - 打开手术日期模态框
   const handleStartRehabPlan = useCallback((template: TemplateListData) => {
     setSelectedTemplate(template.id)
     setShowSurgeryModal(true)
   }, [])
 
-  // 开始锻炼计划
-  const handleStartFitnessPlan = useCallback(async (template: TemplateListData) => {
-    const templateName = i18n.language === 'zh' ? template.nameZh : (template.nameEn || template.nameZh || 'Unknown')
-    if (!confirm(t('exercises.confirmStart', { name: templateName }))) {
+  // 开始健身计划 - 打开开始日期模态框
+  const handleStartFitnessPlan = useCallback((template: TemplateListData) => {
+    setSelectedFitnessTemplate(template.id)
+    setShowStartDateModal(true)
+  }, [])
+
+  // 确认开始日期，创建健身计划
+  const handleConfirmStartDate = useCallback(async () => {
+    if (!startDate) {
+      showToast(t('exercises.startDateRequired'), 'error')
       return
     }
 
+    // 验证日期不能在过去
+    const today = toLocalDateStr(new Date())
+    if (startDate < today) {
+      showToast(t('exercises.startDatePast'), 'error')
+      return
+    }
+
+    if (!selectedFitnessTemplate || createFitnessPlan.isPending) return
+
     try {
-      await createFitnessPlan.mutateAsync({ templateId: template.id })
+      await createFitnessPlan.mutateAsync({
+        startDate,
+        templateId: selectedFitnessTemplate,
+        userTimezone: getUserTimezone(),
+      })
+
+      const template = templates.find(tmp => tmp.id === selectedFitnessTemplate)
+      const templateName = template ? getTemplateName(template, i18n.language) : 'Unknown'
       showToast(t('exercises.planAdded', { name: templateName }), 'success')
+      setShowStartDateModal(false)
+      setStartDate('')
+      setSelectedFitnessTemplate(null)
       navigate('/my-plans')
     } catch (err: any) {
       const errorCode = err.error || err.errorCode
-      if (errorCode === 'DUPLICATE_REHAB_PLAN') {
-        showToast(t('errors.rehabPlanDuplicate'), 'error')
+      if (errorCode === 'DUPLICATE_FITNESS_PLAN') {
+        showToast(t('errors.fitnessPlanDuplicate'), 'error')
       } else {
+        console.error('创建健身计划失败:', err)
         showToast(err.message || t('errors.generic'), 'error')
       }
     }
-  }, [i18n.language, t, showToast, createFitnessPlan, navigate])
+  }, [startDate, selectedFitnessTemplate, createFitnessPlan.isPending, templates, i18n.language, t, showToast, navigate])
 
   // 确认手术日期，生成康复计划
   const handleConfirmSurgery = useCallback(async () => {
@@ -139,7 +171,7 @@ export default function ExercisesPage() {
     }
 
     // 验证日期不能超过今天
-    const today = new Date().toISOString().split('T')[0]
+    const today = toLocalDateStr(new Date())
     if (surgeryDate > today) {
       showToast(t('exercises.surgeryDateFuture'), 'error')
       return
@@ -151,6 +183,7 @@ export default function ExercisesPage() {
       await generateRehabPlan.mutateAsync({
         surgeryDate,
         templateId: selectedTemplate,
+        userTimezone: getUserTimezone(),
       })
 
       const template = templates.find(tmp => tmp.id === selectedTemplate)
@@ -161,7 +194,6 @@ export default function ExercisesPage() {
       setSelectedTemplate(null)
       navigate('/my-plans')
     } catch (err: any) {
-      console.error('创建康复计划失败:', err)
       const errorCode = err.error || err.errorCode
       if (errorCode === 'DUPLICATE_REHAB_PLAN') {
         showToast(t('errors.rehabPlanDuplicate'), 'error')
@@ -172,6 +204,7 @@ export default function ExercisesPage() {
           date: details.maxStartDate
         }), 'error')
       } else {
+        console.error('创建康复计划失败:', err)
         showToast(err.message || t('errors.generic'), 'error')
       }
     }
@@ -280,7 +313,7 @@ export default function ExercisesPage() {
         )}
       </main>
 
-      {/* 手术日期输入模态框 */}
+      {/* 手术日期输入模态框 - 康复计划 */}
       {showSurgeryModal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 fade-in">
           <div className="bg-white dark:bg-[#1E1E1E] rounded-2xl max-w-md w-full p-6 shadow-2xl scale-in">
@@ -317,6 +350,48 @@ export default function ExercisesPage() {
                 disabled={generateRehabPlan.isPending}
               >
                 {generateRehabPlan.isPending ? t('exercises.processing') : t('common.confirm')}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 开始日期输入模态框 - 健身计划 */}
+      {showStartDateModal && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 fade-in">
+          <div className="bg-white dark:bg-[#1E1E1E] rounded-2xl max-w-md w-full p-6 shadow-2xl scale-in">
+            <h3 className="text-lg font-medium mb-4 text-primary">{t('exercises.startDate')}</h3>
+            <p className="text-sm text-muted-foreground mb-4">
+              {t('exercises.startDateDescription')}
+            </p>
+            <Suspense fallback={<div className="h-32 flex items-center justify-center">{t('common.loading')}...</div>}>
+              <DatePickerComponent
+                value={startDate}
+                onChange={setStartDate}
+                minDate={new Date()}
+                language={i18n.language === 'zh' ? 'zh' : 'en'}
+                placeholder={i18n.language === 'zh' ? '选择开始日期' : 'Select start date'}
+                className="mb-4"
+              />
+            </Suspense>
+            <div className="flex gap-2 justify-end">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setShowStartDateModal(false)
+                  setStartDate('')
+                  setSelectedFitnessTemplate(null)
+                }}
+                disabled={createFitnessPlan.isPending}
+              >
+                {t('common.cancel')}
+              </Button>
+              <Button
+                className="bg-gradient-to-r from-purple-500 to-indigo-500 text-white"
+                onClick={handleConfirmStartDate}
+                disabled={createFitnessPlan.isPending}
+              >
+                {createFitnessPlan.isPending ? t('exercises.processing') : t('common.confirm')}
               </Button>
             </div>
           </div>

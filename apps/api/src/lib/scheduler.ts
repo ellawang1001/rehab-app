@@ -2,6 +2,7 @@
 import cron from 'node-cron'
 import { prisma } from './prisma.js'
 import { sendCheckinReminder, sendWeeklySummary, sendPlanCompletionEmail } from './mail.js'
+import { getTodayStr, getDayInPlan, hasTaskToday, getCurrentWeek, toUserTimezoneUtc } from './date.js'
 
 /**
  * 初始化定时任务
@@ -65,7 +66,6 @@ async function autoCompleteExpiredPlans() {
  */
 async function sendDailyCheckinReminders() {
   try {
-    // 获取所有启用了邮件通知的用户
     const preferences = await prisma.userNotificationPreference.findMany({
       where: {
         emailEnabled: true,
@@ -87,19 +87,28 @@ async function sendDailyCheckinReminders() {
       },
     })
 
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
-    const dayOfWeek = today.getDay() // 0 = 周日，1 = 周一...
-
     for (const pref of preferences) {
       const plansToSend: string[] = []
 
-      // 检查计划
+      // Get user's timezone from first active plan
+      const timezone = pref.user.userPlans[0]?.userTimezone || 'Asia/Shanghai'
+      const todayStr = getTodayStr(timezone)
+      const today = toUserTimezoneUtc(todayStr, timezone)
+
+      // Check each plan
       for (const plan of pref.user.userPlans) {
-        const hasTodayTask = checkHasTodayTask(plan.planExercises, dayOfWeek)
+        const planTimezone = plan.userTimezone || timezone
+        const planTodayStr = getTodayStr(planTimezone)
+
+        // Calculate dayInPlan for this plan
+        const startDate = plan.surgeryDate || plan.startDate
+        const startDateStr = startDate.toISOString().split('T')[0]
+        const dayInPlan = getDayInPlan(startDateStr, planTimezone, planTodayStr)
+
+        const hasTodayTask = checkHasTodayTask(plan.planExercises, dayInPlan)
         if (!hasTodayTask) continue
 
-        // 检查是否已完成打卡
+        // Check if already completed
         const checkins = await prisma.dailyCheckin.findMany({
           where: {
             userId: pref.userId,
@@ -112,13 +121,12 @@ async function sendDailyCheckinReminders() {
           },
         })
 
-        // 如果没完成打卡，加入提醒列表
         if (checkins.length === 0) {
           plansToSend.push(plan.template.nameZh)
         }
       }
 
-      // 发送提醒
+      // Send reminder
       if (plansToSend.length > 0) {
         try {
           await sendCheckinReminder(pref.user.email, pref.user.name || '用户', plansToSend)
@@ -136,13 +144,9 @@ async function sendDailyCheckinReminders() {
 /**
  * 检查是否有今天的任务
  */
-function checkHasTodayTask(planExercises: any[], dayOfWeek: number): boolean {
+function checkHasTodayTask(planExercises: any[], dayInPlan: number): boolean {
   return planExercises.some((exercise) => {
-    if (!exercise.scheduledDays) return false
-    const days = Array.isArray(exercise.scheduledDays)
-      ? exercise.scheduledDays
-      : JSON.parse(exercise.scheduledDays || '[]')
-    return days.includes(dayOfWeek)
+    return hasTaskToday(dayInPlan, exercise)
   })
 }
 
@@ -191,13 +195,15 @@ async function sendWeeklySummaries() {
 
       // 统计计划
       for (const plan of pref.user.userPlans) {
+        const planTimezone = plan.userTimezone || 'Asia/Shanghai'
         const { completed, expected } = await calculatePlanCompletion(
           pref.userId,
           plan.id,
           plan.planType,
           lastMonday,
           lastSunday,
-          plan.planExercises
+          plan.planExercises,
+          planTimezone
         )
         totalCompleted += completed
         totalExpected += expected
@@ -241,9 +247,10 @@ async function calculatePlanCompletion(
   planType: 'REHAB' | 'FITNESS',
   startDate: Date,
   endDate: Date,
-  planExercises: any[]
+  planExercises: any[],
+  planTimezone: string = 'Asia/Shanghai'
 ): Promise<{ completed: number; expected: number }> {
-  // 计算应执行的总次数
+  // Calculate expected sessions using interval mode
   let expected = 0
   const dateRange: Date[] = []
   let current = new Date(startDate)
@@ -252,22 +259,30 @@ async function calculatePlanCompletion(
     current.setDate(current.getDate() + 1)
   }
 
-  // 统计每个动作应执行的次数
-  for (const exercise of planExercises) {
-    if (!exercise.scheduledDays) continue
-    const scheduledDays = Array.isArray(exercise.scheduledDays)
-      ? exercise.scheduledDays
-      : JSON.parse(exercise.scheduledDays || '[]')
+  // Get plan start date for dayInPlan calculation
+  const plan = await prisma.userPlan.findUnique({
+    where: { id: planId },
+    select: { startDate: true, surgeryDate: true },
+  })
+  const planStartDate = (plan?.surgeryDate || plan?.startDate)?.toISOString().split('T')[0] || startDate.toISOString().split('T')[0]
 
+  // Count expected sessions for each exercise
+  for (const exercise of planExercises) {
     for (const date of dateRange) {
-      const dayOfWeek = date.getDay()
-      if (scheduledDays.includes(dayOfWeek)) {
-        expected++
+      const dateStr = date.toISOString().split('T')[0]
+      const dayInPlan = getDayInPlan(planStartDate, planTimezone, dateStr)
+      const currentWeek = getCurrentWeek(dayInPlan)
+
+      // Check if exercise is in current week
+      if (currentWeek >= exercise.startWeek && currentWeek <= exercise.endWeek) {
+        if (hasTaskToday(dayInPlan, exercise)) {
+          expected++
+        }
       }
     }
   }
 
-  // 统计实际完成的打卡次数
+  // Count completed checkins
   const whereClause: any = {
     userId,
     scheduledDate: {

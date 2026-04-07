@@ -1,5 +1,6 @@
 import { Request, Response } from 'express'
 import { prisma } from '../lib/prisma.js'
+import { toUserTimezoneUtc, getTodayStr, getDayInPlan, hasTaskToday, getCurrentWeek } from '../lib/date.js'
 
 /**
  * 获取 Dashboard 概览数据（仅今日打卡数据）
@@ -9,97 +10,90 @@ export async function getDashboardOverview(req: Request, res: Response): Promise
   try {
     const userId = (req as any).user?.userId
 
-    // 获取今日打卡数据
-    const now = new Date()
-    const todayStr = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Shanghai' })
-    const today = new Date(todayStr + 'T00:00:00')
-    const tomorrow = new Date(today)
-    tomorrow.setDate(tomorrow.getDate() + 1)
+    // Get user's timezone from active plans (use first plan's timezone or default)
+    const activePlans = await prisma.userPlan.findFirst({
+      where: { userId, status: 'ACTIVE' },
+      select: { userTimezone: true },
+    })
+    const timezone = activePlans?.userTimezone || 'Asia/Shanghai'
 
-    // 并行获取打卡数据
-    const [activePlans, completedCheckins] = await Promise.all([
-      // 今日待打卡的计划（统一 UserPlan 表）
-      prisma.userPlan.findMany({
-        where: {
-          userId,
-          status: 'ACTIVE',
-        },
-        include: {
-          template: {
-            select: {
-              id: true,
-              nameZh: true,
-              nameEn: true,
-              rehabType: true,
-            },
-          },
-          planExercises: {
-            where: {
-              isActive: true,
-            },
-            select: {
-              exerciseId: true,
-              scheduledDays: true,
-              startWeek: true,
-              endWeek: true,
-            },
+    // Get today's date in user's timezone
+    const todayStr = getTodayStr(timezone)
+    const today = toUserTimezoneUtc(todayStr, timezone)
+    const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000)
+
+    // Get active plans with exercises
+    const plans = await prisma.userPlan.findMany({
+      where: {
+        userId,
+        status: 'ACTIVE',
+      },
+      include: {
+        template: {
+          select: {
+            id: true,
+            nameZh: true,
+            nameEn: true,
+            rehabType: true,
           },
         },
-        take: 20,
-      }),
-      // 今日已完成打卡
-      prisma.dailyCheckin.findMany({
-        where: {
-          userId,
-          scheduledDate: {
-            gte: today,
-            lt: tomorrow,
+        planExercises: {
+          where: {
+            isActive: true,
           },
-          status: 'COMPLETED',
+          select: {
+            exerciseId: true,
+            scheduledDays: true,
+            intervalDays: true,
+            startWeek: true,
+            endWeek: true,
+          },
         },
-        select: {
-          userPlanId: true,
+      },
+      take: 20,
+    })
+
+    // Get completed checkins for today
+    const completedCheckins = await prisma.dailyCheckin.findMany({
+      where: {
+        userId,
+        scheduledDate: {
+          gte: today,
+          lt: tomorrow,
         },
-      }),
-    ])
+        status: 'COMPLETED',
+      },
+      select: {
+        userPlanId: true,
+      },
+    })
 
-    // 构建今日打卡数据
-    const getDayInPlan = (startDate: Date) => {
-      const start = new Date(startDate)
-      const diffTime = now.getTime() - start.getTime()
-      const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24))
-      return Math.max(0, diffDays)
-    }
-
-    // 获取今天是周几 (0-6, 0=周日)
-    const currentDayOfWeek = now.getDay()
-
-    const checkIsScheduledToday = (plan: any) => {
-      const scheduledDays = plan.planExercises?.[0]?.scheduledDays
-      if (!scheduledDays || scheduledDays.length === 0) return false
-      const days = Array.isArray(scheduledDays)
-        ? scheduledDays
-        : JSON.parse(scheduledDays)
-      return days.includes(currentDayOfWeek)
-    }
-
-    const pendingTasks: any[] = []
     const completedTaskPlanIds = new Set<string>()
-
     completedCheckins.forEach((checkin: any) => {
       if (checkin.userPlanId) completedTaskPlanIds.add(checkin.userPlanId)
     })
 
-    activePlans.forEach((plan: any) => {
-      const dayInPlan = getDayInPlan(plan.surgeryDate || plan.startDate)
-      const currentWeek = Math.floor(dayInPlan / 7) + 1
-      const isInCurrentWeek = plan.planExercises?.some((pe: any) =>
-        pe.startWeek <= currentWeek && pe.endWeek >= currentWeek
-      )
-      if (!isInCurrentWeek) return
+    const pendingTasks: any[] = []
 
-      const isScheduledToday = checkIsScheduledToday(plan)
-      if (isScheduledToday && !completedTaskPlanIds.has(plan.id)) {
+    for (const plan of plans) {
+      // Calculate dayInPlan using user's timezone
+      const startDate = plan.surgeryDate || plan.startDate
+      const startDateStr = startDate.toISOString().split('T')[0]
+      const dayInPlan = getDayInPlan(startDateStr, timezone, todayStr)
+      const currentWeek = getCurrentWeek(dayInPlan)
+
+      // Check if any exercise is scheduled for today
+      let hasTodayTask = false
+      for (const pe of plan.planExercises) {
+        if (currentWeek >= pe.startWeek && currentWeek <= pe.endWeek) {
+          if (hasTaskToday(dayInPlan, pe)) {
+            hasTodayTask = true
+            break
+          }
+        }
+      }
+
+      if (hasTodayTask && !completedTaskPlanIds.has(plan.id)) {
         pendingTasks.push({
           planId: plan.id,
           planType: plan.planType,
@@ -108,13 +102,13 @@ export async function getDashboardOverview(req: Request, res: Response): Promise
           nameEn: plan.template.nameEn,
         })
       }
-      if (isScheduledToday && completedTaskPlanIds.has(plan.id)) {
+      if (hasTodayTask && completedTaskPlanIds.has(plan.id)) {
         completedTaskPlanIds.add(plan.id)
       }
-    })
+    }
 
     const completedTasks: any[] = []
-    activePlans.forEach((plan: any) => {
+    plans.forEach((plan: any) => {
       if (completedTaskPlanIds.has(plan.id)) {
         completedTasks.push({
           planId: plan.id,
@@ -149,22 +143,21 @@ export async function getDashboardOverview(req: Request, res: Response): Promise
  */
 export async function getTodayCheckinsAll(req: Request, res: Response): Promise<void> {
   const userId = (req as any).user?.userId
-  const now = new Date()
-  const todayStr = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Shanghai' })
 
   try {
-    console.log('[getTodayCheckinsAll] userId:', userId)
-    console.log('[getTodayCheckinsAll] todayStr:', todayStr)
+    // Get user's timezone from active plans
+    const activePlan = await prisma.userPlan.findFirst({
+      where: { userId, status: 'ACTIVE' },
+      select: { userTimezone: true },
+    })
+    const timezone = activePlan?.userTimezone || 'Asia/Shanghai'
 
-    // 创建当天 0 点和明天的 Date 对象用于查询
-    const today = new Date(todayStr + 'T00:00:00')
-    const tomorrow = new Date(today)
-    tomorrow.setDate(tomorrow.getDate() + 1)
+    // Get today's date in user's timezone
+    const todayStr = getTodayStr(timezone)
+    const today = toUserTimezoneUtc(todayStr, timezone)
+    const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000)
 
-    // 获取今天是周几 (0-6, 0=周日)
-    const currentDayOfWeek = today.getDay()
-
-    // 并行获取用户进行中的计划和今日已完成打卡
+    // Get user's active plans
     const [activePlans, completedCheckins] = await Promise.all([
       prisma.userPlan.findMany({
         where: {
@@ -176,6 +169,7 @@ export async function getTodayCheckinsAll(req: Request, res: Response): Promise<
           planType: true,
           startDate: true,
           surgeryDate: true,
+          userTimezone: true,
           template: {
             select: {
               nameZh: true,
@@ -188,6 +182,7 @@ export async function getTodayCheckinsAll(req: Request, res: Response): Promise<
             },
             select: {
               scheduledDays: true,
+              intervalDays: true,
               startWeek: true,
               endWeek: true,
             },
@@ -209,47 +204,28 @@ export async function getTodayCheckinsAll(req: Request, res: Response): Promise<
         },
       }),
     ])
-    console.log('[getTodayCheckinsAll] activePlans:', activePlans.length, 'completedCheckins:', completedCheckins.length)
 
-    // 计算今天是计划的第几天（基于计划开始日期）
-    const getDayInPlan = (startDate: Date) => {
-      const start = new Date(startDate)
-      start.setHours(0, 0, 0, 0)
-      const diffDays = Math.floor((today.getTime() - start.getTime()) / (1000 * 60 * 60 * 24))
-      return diffDays >= 0 ? diffDays : 0
-    }
+    // Build set of completed plan IDs
+    const completedPlanIds = new Set(
+      completedCheckins.map(c => c.userPlanId)
+    )
 
-    // 获取今天是周几 (0-6, 0=周日)
-    const currentDayOfWeek = today.getDay()
-
-    // 检查某个计划练习是否应该今天执行（基于星期几）
-    const shouldExecuteToday = (pe: any) => {
-      if (!pe.scheduledDays) return false
-
-      const scheduledDays = Array.isArray(pe.scheduledDays)
-        ? pe.scheduledDays
-        : JSON.parse(pe.scheduledDays)
-
-      // scheduledDays 存储的是星期几（0-6, 0=周日）
-      // 例如：scheduledDays=[0,2,4] 表示每周日、二、四执行
-      return scheduledDays.includes(currentDayOfWeek)
-    }
-
-    // 检查计划今天是否有训练任务
-    const hasTodayTasks = (plan: any, currentWeek: number) => {
-      return plan.planExercises.some((pe: any) => {
-        if (pe.startWeek > currentWeek || pe.endWeek < currentWeek) return false
-        return shouldExecuteToday(pe)
-      })
-    }
-
-    // 生成今日打卡任务（计划级别）
+    // Generate today's tasks using interval mode
     const allTasks = activePlans
       .filter((plan) => {
-        const dayInPlan = getDayInPlan(plan.startDate)
+        const planTimezone = plan.userTimezone || timezone
+        const startDate = plan.surgeryDate || plan.startDate
+        const startDateStr = startDate.toISOString().split('T')[0]
+        const dayInPlan = getDayInPlan(startDateStr, planTimezone, todayStr)
         if (dayInPlan < 0) return false
-        const currentWeek = Math.floor(dayInPlan / 7) + 1
-        return hasTodayTasks(plan, currentWeek)
+
+        const currentWeek = getCurrentWeek(dayInPlan)
+
+        // Check if any exercise is scheduled for today
+        return plan.planExercises.some((pe: any) => {
+          if (pe.startWeek > currentWeek || pe.endWeek < currentWeek) return false
+          return hasTaskToday(dayInPlan, pe)
+        })
       })
       .map((plan) => ({
         planId: plan.id,
@@ -259,12 +235,7 @@ export async function getTodayCheckinsAll(req: Request, res: Response): Promise<
         nameEn: plan.template.nameEn,
       }))
 
-    // 构建已完成打卡的计划 ID 集合
-    const completedPlanIds = new Set(
-      completedCheckins.map(c => c.userPlanId)
-    )
-
-    // 过滤出待打卡和已完成的任务
+    // Filter into pending and completed
     const pendingTasks = allTasks.filter(task => !completedPlanIds.has(task.planId))
     const completedTasks = allTasks.filter(task => completedPlanIds.has(task.planId))
 
@@ -279,7 +250,6 @@ export async function getTodayCheckinsAll(req: Request, res: Response): Promise<
       message: error instanceof Error ? error.message : '未知错误',
       stack: error instanceof Error ? error.stack : undefined,
       userId,
-      todayStr,
     })
     res.status(500).json({ error: '获取今日打卡任务失败', details: error instanceof Error ? error.message : '未知错误' })
   }
@@ -360,7 +330,7 @@ export async function createCheckin(req: Request, res: Response): Promise<void> 
       return
     }
 
-    // 创建按天打卡记录
+    // Create checkin record with userTimezone
     const checkin = await prisma.dailyCheckin.create({
       data: {
         userId,
@@ -372,6 +342,7 @@ export async function createCheckin(req: Request, res: Response): Promise<void> 
         rating: rating || null,
         painLevel: painLevel || null,
         checkinDate: status === 'COMPLETED' ? new Date() : null,
+        userTimezone: plan.userTimezone || 'Asia/Shanghai',
       },
     })
 
@@ -399,7 +370,6 @@ async function checkAndAutoCompletePlan(
   planType: 'REHAB' | 'FITNESS'
 ) {
   try {
-    // 1. 获取计划
     const plan = await prisma.userPlan.findUnique({
       where: { id: planId },
       include: { planExercises: { where: { isActive: true } } }
@@ -407,41 +377,57 @@ async function checkAndAutoCompletePlan(
 
     if (!plan || plan.status === 'COMPLETED') return
 
-    // 2. 计算最后一个应打卡日期
+    const timezone = plan.userTimezone || 'Asia/Shanghai'
     const maxEndWeek = Math.max(...plan.planExercises.map(pe => pe.endWeek))
 
-    // 获取所有动作在最后一周的训练日期（周几）
-    const lastWeekDays = plan.planExercises
-      .filter(pe => pe.endWeek === maxEndWeek)
-      .flatMap(pe => {
-        let days: number[]
-        if (Array.isArray(pe.scheduledDays)) {
-          days = pe.scheduledDays as number[]
+    // Calculate last dayInPlan based on interval mode or weekly mode
+    let lastDayInPlan = 0
+
+    for (const pe of plan.planExercises) {
+      if (pe.endWeek === maxEndWeek) {
+        if (pe.intervalDays && pe.intervalDays > 0) {
+          // Interval mode: find the last training day <= end of maxEndWeek
+          const endDay = maxEndWeek * 7 - 1
+          const lastTrainingDay = Math.floor(endDay / pe.intervalDays) * pe.intervalDays
+          if (lastTrainingDay > lastDayInPlan) {
+            lastDayInPlan = lastTrainingDay
+          }
         } else {
-          try {
-            const parsed = JSON.parse((pe.scheduledDays as any) || '[]')
-            days = Array.isArray(parsed) ? parsed : []
-          } catch {
-            days = []
+          // Weekly mode fallback
+          let days: number[] = []
+          if (Array.isArray(pe.scheduledDays)) {
+            days = pe.scheduledDays as number[]
+          } else {
+            try {
+              const parsed = JSON.parse((pe.scheduledDays as any) || '[]')
+              days = Array.isArray(parsed) ? parsed : []
+            } catch {
+              days = []
+            }
+          }
+          if (days.length > 0) {
+            const maxDayOfWeek = Math.max(...days)
+            const dayInPlan = (maxEndWeek - 1) * 7 + maxDayOfWeek
+            if (dayInPlan > lastDayInPlan) {
+              lastDayInPlan = dayInPlan
+            }
           }
         }
-        return days
-      })
+      }
+    }
 
-    if (lastWeekDays.length === 0) return
+    if (lastDayInPlan === 0) return
 
-    const maxDayOfWeek = Math.max(...lastWeekDays)
-
-    // 计算最后打卡日期 = 开始日期 + (maxEndWeek-1)*7 + maxDayOfWeek
-    const startDate = new Date(plan.startDate)
-    const lastCheckinDate = new Date(startDate)
-    lastCheckinDate.setDate(lastCheckinDate.getDate() + (maxEndWeek - 1) * 7 + maxDayOfWeek)
+    // Calculate last checkin date in user's timezone
+    const startDateStr = plan.startDate.toISOString().split('T')[0]
+    const startDate = toUserTimezoneUtc(startDateStr, timezone)
+    const lastCheckinDate = new Date(startDate.getTime() + lastDayInPlan * 24 * 60 * 60 * 1000)
     lastCheckinDate.setHours(0, 0, 0, 0)
 
     const today = new Date(checkinDate)
     today.setHours(0, 0, 0, 0)
 
-    // 3. 判断是否完成最后一个打卡
+    // Check if completed the last打卡
     if (today >= lastCheckinDate) {
       await prisma.userPlan.update({
         where: { id: planId },
@@ -592,7 +578,7 @@ export async function getCheckinStats(req: Request, res: Response): Promise<void
         include: {
           planExercises: {
             where: { isActive: true },
-            select: { scheduledDays: true, startWeek: true, endWeek: true },
+            select: { scheduledDays: true, intervalDays: true, startWeek: true, endWeek: true },
           },
         },
       })
@@ -607,7 +593,7 @@ export async function getCheckinStats(req: Request, res: Response): Promise<void
         include: {
           planExercises: {
             where: { isActive: true },
-            select: { scheduledDays: true, startWeek: true, endWeek: true },
+            select: { scheduledDays: true, intervalDays: true, startWeek: true, endWeek: true },
           },
         },
       })
@@ -622,23 +608,15 @@ export async function getCheckinStats(req: Request, res: Response): Promise<void
       : new Date(Date.now() - SIX_MONTHS_MS)
     const queryEndDate = endDate ? new Date(endDate as string) : new Date()
 
-    // 获取本地时间的日期字符串（YYYY-MM-DD 格式）
-    const toLocalDateStr = (date: Date) => {
-      const year = date.getFullYear()
-      const month = String(date.getMonth() + 1).padStart(2, '0')
-      const day = String(date.getDate()).padStart(2, '0')
-      return `${year}-${month}-${day}`
-    }
+    // 获取用户时区
+    const timezone = plansToProcess[0]?.userTimezone || 'Asia/Shanghai'
 
     // 3. 计算应该打卡的日期集合
     const expectedCheckinDates = new Set<string>()
 
     const processPlan = (plan: any, planType: 'REHAB' | 'FITNESS') => {
-      // 使用本地时间解析日期，避免时区问题
-      const planStart = new Date(plan.startDate)
-      planStart.setHours(0, 0, 0, 0)
-
-      console.log(`[STATS] 处理${planType}计划 ${plan.id}, startDate: ${plan.startDate}, planExercises: ${JSON.stringify(plan.planExercises.map((pe: any) => ({ scheduledDays: pe.scheduledDays, startWeek: pe.startWeek, endWeek: pe.endWeek })))}`)
+      const planTimezone = plan.userTimezone || timezone
+      const startDateStr = plan.startDate.toISOString().split('T')[0]
 
       // 确定计划的结束日期：已完成的用 completedAt，否则用 expectedEndDate
       let planEnd: Date
@@ -652,36 +630,32 @@ export async function getCheckinStats(req: Request, res: Response): Promise<void
       // 遍历从计划开始到计划结束的每一天（受查询范围限制）
       let addedCount = 0
       for (
-        let d = new Date(planStart);
+        let d = new Date(plan.startDate);
         d <= planEnd && d >= queryStartDate && d <= queryEndDate;
         d.setDate(d.getDate() + 1)
       ) {
         // 计算这是计划的第几天
-        const diffDays = Math.floor((d.getTime() - planStart.getTime()) / (1000 * 60 * 60 * 24))
-        if (diffDays < 0) continue
+        const dateStr = d.toISOString().split('T')[0]
+        const dayInPlan = getDayInPlan(startDateStr, planTimezone, dateStr)
+        if (dayInPlan < 0) continue
 
-        const currentWeek = Math.floor(diffDays / 7) + 1
-        const dayInCycle = diffDays % 7 // 计划周期中的第几天（0-6）
-        const dateStr = toLocalDateStr(d) // 使用本地时间日期字符串
+        const currentWeek = getCurrentWeek(dayInPlan)
 
-        // 检查这一天是否有训练任务
-        const hasTaskToday = plan.planExercises.some((pe: any) => {
-          if (!pe.scheduledDays) return false
-          if (currentWeek < pe.startWeek || currentWeek > pe.endWeek) return false
-
-          const scheduledDays = Array.isArray(pe.scheduledDays)
-            ? pe.scheduledDays
-            : JSON.parse(pe.scheduledDays)
-
-          const hasToday = scheduledDays.includes(dayInCycle)
-          return hasToday
+        // 检查这一天是否有训练任务（使用 intervalDays 优先）
+        const hasTodayTask = plan.planExercises.some((pe: any) => {
+          return hasTaskToday(dayInPlan, {
+            intervalDays: pe.intervalDays,
+            scheduledDays: pe.scheduledDays,
+            startWeek: pe.startWeek,
+            endWeek: pe.endWeek,
+          })
         })
 
-        if (hasTaskToday) {
+        if (hasTodayTask) {
           expectedCheckinDates.add(dateStr)
           addedCount++
           if (addedCount <= 5) {
-            console.log(`[STATS] 添加应打卡日期：${dateStr} (dayInCycle=${dayInCycle})`)
+            console.log(`[STATS] 添加应打卡日期：${dateStr} (dayInPlan=${dayInPlan})`)
           }
         }
       }
@@ -702,7 +676,7 @@ export async function getCheckinStats(req: Request, res: Response): Promise<void
     })
 
     const actualCheckinDates = new Set<string>(
-      actualCheckins.map(c => toLocalDateStr(new Date(c.scheduledDate)))
+      actualCheckins.map(c => c.scheduledDate.toISOString().split('T')[0])
     )
 
     // 5. 计算 missed 天数（应该打卡但未打卡的日期）
@@ -915,19 +889,19 @@ export async function getTodayCheckins(req: Request, res: Response): Promise<voi
   try {
     const userId = (req as any).user?.userId
 
-    // 获取当地日期的字符串（避免时区问题）
-    const now = new Date()
-    const todayStr = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Shanghai' }) // YYYY-MM-DD format
+    // Get user's timezone from active plans
+    const activePlan = await prisma.userPlan.findFirst({
+      where: { userId, status: 'ACTIVE' },
+      select: { userTimezone: true },
+    })
+    const timezone = activePlan?.userTimezone || 'Asia/Shanghai'
 
-    // 创建当天 0 点和明天的 Date 对象用于查询
-    const today = new Date(todayStr + 'T00:00:00')
-    const tomorrow = new Date(today)
-    tomorrow.setDate(tomorrow.getDate() + 1)
+    // Get today's date in user's timezone
+    const todayStr = getTodayStr(timezone)
+    const today = toUserTimezoneUtc(todayStr, timezone)
+    const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000)
 
-    // 获取今天是周几 (0-6, 0=周日)
-    const currentDayOfWeek = today.getDay()
-
-    // 并行获取用户进行中的计划和今日已完成打卡
+    // Get user's active plans
     const [activePlans, completedCheckins] = await Promise.all([
       prisma.userPlan.findMany({
         where: {
@@ -950,6 +924,7 @@ export async function getTodayCheckins(req: Request, res: Response): Promise<voi
             select: {
               exerciseId: true,
               scheduledDays: true,
+              intervalDays: true,
               startWeek: true,
               endWeek: true,
             },
@@ -972,41 +947,21 @@ export async function getTodayCheckins(req: Request, res: Response): Promise<voi
       }),
     ])
 
-    // 计算今天是计划的第几天（基于计划开始日期）
-    const getDayInPlan = (startDate: Date) => {
-      const start = new Date(startDate)
-      start.setHours(0, 0, 0, 0)
-      const diffDays = Math.floor((today.getTime() - start.getTime()) / (1000 * 60 * 60 * 24))
-      return diffDays >= 0 ? diffDays : 0
-    }
-
-    // 检查某个计划练习是否应该今天执行（基于计划天数周期）
-    const shouldExecuteToday = (pe: any, dayInPlan: number) => {
-      if (!pe.scheduledDays) return false
-
-      const scheduledDays = Array.isArray(pe.scheduledDays)
-        ? pe.scheduledDays
-        : JSON.parse(pe.scheduledDays)
-
-      const dayInCycle = dayInPlan % 7
-      return scheduledDays.includes(dayInCycle)
-    }
-
-    // 检查计划今天是否有训练任务
-    const hasTodayTasks = (plan: any, currentWeek: number, dayInPlan: number) => {
-      return plan.planExercises.some((pe: any) => {
-        if (pe.startWeek > currentWeek || pe.endWeek < currentWeek) return false
-        return shouldExecuteToday(pe, dayInPlan)
-      })
-    }
-
-    // 生成今日打卡任务（计划级别）
+    // Generate today's tasks
     const todayTasks = activePlans
       .filter((plan) => {
-        const dayInPlan = getDayInPlan(plan.startDate)
+        const startDate = plan.surgeryDate || plan.startDate
+        const startDateStr = startDate.toISOString().split('T')[0]
+        const dayInPlan = getDayInPlan(startDateStr, timezone, todayStr)
         if (dayInPlan < 0) return false
-        const currentWeek = Math.floor(dayInPlan / 7) + 1
-        return hasTodayTasks(plan, currentWeek, dayInPlan)
+
+        const currentWeek = getCurrentWeek(dayInPlan)
+
+        // Check if any exercise is scheduled for today
+        return plan.planExercises.some((pe: any) => {
+          if (pe.startWeek > currentWeek || pe.endWeek < currentWeek) return false
+          return hasTaskToday(dayInPlan, pe)
+        })
       })
       .map((plan) => ({
         planId: plan.id,
@@ -1016,12 +971,12 @@ export async function getTodayCheckins(req: Request, res: Response): Promise<voi
         nameEn: plan.template.nameEn,
       }))
 
-    // 构建已完成打卡的计划 ID 集合
+    // Build set of completed plan IDs
     const completedPlanIds = new Set(
       completedCheckins.map(c => c.userPlanId)
     )
 
-    // 过滤掉已完成打卡的计划
+    // Filter out completed plans
     const filteredTasks = todayTasks.filter(task => {
       return !completedPlanIds.has(task.planId)
     })

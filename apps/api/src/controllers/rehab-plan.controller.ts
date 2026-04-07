@@ -1,6 +1,7 @@
 import { Request, Response } from 'express'
 import { prisma } from '../lib/prisma.js'
 import { checkAndSendPlanCompletion } from '../lib/scheduler.js'
+import { toUserTimezoneUtc, getTodayStr, getDayInPlan, hasTaskToday, getCurrentWeek } from '../lib/date.js'
 
 /**
  * 获取康复计划模板列表（管理员）
@@ -130,7 +131,7 @@ export async function getRehabTemplate(req: Request, res: Response): Promise<voi
 export async function addExerciseToTemplate(req: Request, res: Response): Promise<void> {
   try {
     const { id } = req.params
-    const { exerciseId, startWeek, endWeek, dailyFrequencyZh, dailyFrequencyEn, setsRepsZh, setsRepsEn, durationSeconds, sortOrder } = req.body
+    const { exerciseId, startWeek, endWeek, dailyFrequencyZh, dailyFrequencyEn, setsRepsZh, setsRepsEn, durationSeconds, sortOrder, intervalDays } = req.body
 
     if (!exerciseId || startWeek === undefined || endWeek === undefined) {
       res.status(400).json({ error: '动作 ID、开始周数和结束周数是必填项' })
@@ -159,18 +160,28 @@ export async function addExerciseToTemplate(req: Request, res: Response): Promis
     }
 
     try {
+      // Generate frequency description based on intervalDays
+      let frequencyZh = dailyFrequencyZh
+      let frequencyEn = dailyFrequencyEn
+
+      if (intervalDays && intervalDays > 0) {
+        frequencyZh = `每${intervalDays}天一次`
+        frequencyEn = `Every ${intervalDays} day${intervalDays !== 1 ? 's' : ''}`
+      }
+
       const templateExercise = await prisma.rehabTemplateExercise.create({
         data: {
           templateId: id,
           exerciseId,
           startWeek: startWeekNum,
           endWeek: endWeekNum,
-          dailyFrequencyZh: dailyFrequencyZh || null,
-          dailyFrequencyEn: dailyFrequencyEn || null,
+          dailyFrequencyZh: frequencyZh || null,
+          dailyFrequencyEn: frequencyEn || null,
           setsRepsZh: setsRepsZh || null,
           setsRepsEn: setsRepsEn || null,
           durationSeconds: durationSeconds || null,
           sortOrder: sortOrder || 0,
+          intervalDays: intervalDays || null,
         },
         include: {
           exercise: true,
@@ -592,14 +603,14 @@ export async function deleteTemplateDescription(req: Request, res: Response): Pr
 export async function generateRehabPlan(req: Request, res: Response): Promise<void> {
   try {
     const userId = (req as any).user?.userId
-    const { surgeryDate, templateId, startDate } = req.body
+    const { surgeryDate, templateId, startDate, userTimezone } = req.body
 
     if (!surgeryDate || !templateId) {
       res.status(400).json({ error: '手术日期和模板 ID 是必填项' })
       return
     }
 
-    // 验证模板存在
+    // Validate template exists
     const template = await prisma.rehabTemplate.findUnique({
       where: { id: templateId },
     })
@@ -609,7 +620,7 @@ export async function generateRehabPlan(req: Request, res: Response): Promise<vo
       return
     }
 
-    // 检查用户是否已有进行中的同一模板的康复计划
+    // Check if user already has an active plan with the same template
     const existingPlan = await prisma.userPlan.findFirst({
       where: {
         userId,
@@ -627,21 +638,24 @@ export async function generateRehabPlan(req: Request, res: Response): Promise<vo
       return
     }
 
-    // 获取模板中所有练习的最大 endWeek
+    // Get max endWeek from template exercises
     const templateExercises = await prisma.rehabTemplateExercise.findMany({
       where: { templateId },
-      select: { endWeek: true },
+      select: { endWeek: true, intervalDays: true },
     })
 
-    // 计算总周数：取模板中最大的 endWeek 值
+    // Calculate total weeks: take the max endWeek value
     const maxEndWeek = templateExercises.length > 0
       ? Math.max(...templateExercises.map((te: any) => te.endWeek))
-      : template.totalWeeks // 如果没有练习，使用模板默认的 totalWeeks
+      : template.totalWeeks
 
-    // 验证手术日期：康复计划开始日期（今天）不能超过手术日期 + 总周数
-    // 即：用户现在才开始康复，手术日期 + 总周数 >= 今天
+    // Use user's timezone or default to Asia/Shanghai
+    const timezone = userTimezone || 'Asia/Shanghai'
+
+    // Validate surgery date: plan start date cannot exceed surgery date + total weeks
     const surgeryDateObj = new Date(surgeryDate)
-    const today = new Date()
+    const todayStr = getTodayStr(timezone)
+    const today = toUserTimezoneUtc(todayStr, timezone)
     const maxStartDate = new Date(surgeryDateObj)
     maxStartDate.setDate(maxStartDate.getDate() + (maxEndWeek * 7))
 
@@ -657,29 +671,30 @@ export async function generateRehabPlan(req: Request, res: Response): Promise<vo
       return
     }
 
-    // 计算预期结束日期：使用手术日期作为康复计划的开始日期
+    // Calculate expected end date using interval mode logic
     const start = surgeryDateObj
     const expectedEndDate = new Date(start)
     expectedEndDate.setDate(expectedEndDate.getDate() + (maxEndWeek * 7))
 
-    // 创建用户康复计划（不依赖 Surgery 记录）
+    // Create user rehab plan
     const userPlan = await prisma.userPlan.create({
       data: {
         userId,
         planType: 'REHAB',
-        surgeryDate: surgeryDateObj, // 仅存储手术日期
+        surgeryDate: surgeryDateObj,
         templateId,
-        startDate: start, // 使用手术日期作为计划开始日期
+        startDate: start,
         currentWeek: 1,
         expectedEndDate,
         status: 'ACTIVE',
+        userTimezone: timezone,
       },
       include: {
         template: true,
       },
     })
 
-    // 根据模板创建计划中的动作
+    // Get all template exercises
     const allTemplateExercises = await prisma.rehabTemplateExercise.findMany({
       where: { templateId },
       include: {
@@ -687,16 +702,16 @@ export async function generateRehabPlan(req: Request, res: Response): Promise<vo
       },
     })
 
-    // 获取用户语言偏好，根据偏好存储对应的字段
+    // Get user language preference
     const user = await prisma.user.findUnique({
       where: { id: userId },
       select: { languagePreference: true },
     })
     const isEnglish = user?.languagePreference === 'EN'
 
-    // 为每个动作创建 UserPlanExercise 记录，包含完整的周数和频率信息
+    // Create UserPlanExercise records
     for (const te of allTemplateExercises) {
-      // 解析每周频率，转换为数字
+      // Parse frequency for backward compatibility
       let weeklyFreq: number | null = null
       if (te.dailyFrequencyZh) {
         const numStr = te.dailyFrequencyZh.replace(/[^0-9]/g, '')
@@ -704,17 +719,16 @@ export async function generateRehabPlan(req: Request, res: Response): Promise<vo
         weeklyFreq = isNaN(parsed) ? null : parsed
       }
 
-      // 根据每周频率计算需要执行的日期（0=计划第 1 天，1=第 2 天，...，6=第 7 天）
+      // Calculate scheduledDays for weekly mode fallback
       let scheduledDays: number[] | undefined = undefined
       if (weeklyFreq !== null && weeklyFreq > 0) {
         scheduledDays = calculateScheduledDays(weeklyFreq)
       }
 
-      // 根据用户语言偏好选择存储的字段
+      // Select fields based on language preference
       const reps = isEnglish ? (te.setsRepsEn || te.setsRepsZh) : te.setsRepsZh
       let frequency = isEnglish ? (te.dailyFrequencyEn || te.dailyFrequencyZh) : te.dailyFrequencyZh
 
-      // 如果英文用户但没有英文频率字段，从中文格式转换
       if (isEnglish && !te.dailyFrequencyEn && te.dailyFrequencyZh) {
         const match = te.dailyFrequencyZh.match(/每周 (\d+) 次/)
         if (match) {
@@ -735,6 +749,7 @@ export async function generateRehabPlan(req: Request, res: Response): Promise<vo
           endWeek: te.endWeek,
           weeklyFrequency: weeklyFreq ?? undefined,
           scheduledDays: scheduledDays ?? undefined,
+          intervalDays: te.intervalDays ?? null,
         },
       })
     }
@@ -861,18 +876,21 @@ export async function getUserRehabPlan(req: Request, res: Response): Promise<voi
       return
     }
 
-    // 动态计算当前周数（基于 surgeryDate）
-    const now = new Date()
-    const startDate = new Date(plan.surgeryDate || plan.startDate)
-    const diffDays = Math.floor((now.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24))
-    const calculatedCurrentWeek = Math.max(1, Math.floor(diffDays / 7) + 1)
+    // 使用时区计算当前周数
+    const timezone = plan.userTimezone || 'Asia/Shanghai'
+    const todayStr = getTodayStr(timezone)
+    const startDate = plan.surgeryDate || plan.startDate
+    const startDateStr = startDate.toISOString().split('T')[0]
+    const dayInPlan = getDayInPlan(startDateStr, timezone, todayStr)
+    const calculatedCurrentWeek = getCurrentWeek(dayInPlan)
     const totalWeeks = Math.round((new Date(plan.expectedEndDate).getTime() - startDate.getTime()) / (7 * 24 * 60 * 60 * 1000))
 
     // 按周和天组织训练内容
     const exercisesByWeek = organizeExercisesByWeekAndDay(
       plan.planExercises || [],
       startDate,
-      calculatedCurrentWeek
+      calculatedCurrentWeek,
+      timezone
     )
 
     res.json({
@@ -898,10 +916,11 @@ export async function getUserRehabPlan(req: Request, res: Response): Promise<voi
 function organizeExercisesByWeekAndDay(
   exercises: any[],
   startDate: Date,
-  currentWeek: number
+  currentWeek: number,
+  timezone: string = 'Asia/Shanghai'
 ): Record<string, Record<string, any[]>> {
   const result: Record<string, Record<string, any[]>> = {}
-  let globalSessionCount = 0 // 全局训练次数计数器
+  let globalSessionCount = 0
 
   // 按周分组
   for (let week = 1; week <= 52; week++) {
@@ -913,7 +932,7 @@ function organizeExercisesByWeekAndDay(
 
     result[`week${week}`] = {}
 
-    // 计算这一周的起始日期（基于计划开始日期）
+    // 计算这一周的起始日期
     const weekStart = new Date(startDate)
     weekStart.setDate(weekStart.getDate() + (week - 1) * 7)
 
@@ -921,6 +940,12 @@ function organizeExercisesByWeekAndDay(
     for (let day = 0; day <= 6; day++) {
       const dayExercises = weekExercises.filter(
         (ex) => {
+          // Interval mode priority
+          if (ex.intervalDays && ex.intervalDays > 0) {
+            const dayInPlan = (week - 1) * 7 + day
+            return dayInPlan % ex.intervalDays === 0
+          }
+          // Fallback to weekly mode
           if (!ex.scheduledDays) return false
           const days = typeof ex.scheduledDays === 'string'
             ? JSON.parse(ex.scheduledDays)
@@ -942,8 +967,9 @@ function organizeExercisesByWeekAndDay(
           scheduledDays: typeof ex.scheduledDays === 'string'
             ? JSON.parse(ex.scheduledDays)
             : ex.scheduledDays,
-          date: dateStr, // 添加具体日期
-          sessionNumber: globalSessionCount, // 添加全局训练次数
+          intervalDays: ex.intervalDays,
+          date: dateStr,
+          sessionNumber: globalSessionCount,
         }))
       }
     }
