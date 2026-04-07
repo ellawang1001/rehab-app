@@ -2,23 +2,9 @@
 
 echo "🚀 Starting Rehab App API..."
 
-# 使用 Prisma CLI 直接执行 SQL 清理失败的迁移记录
+# 清理失败的迁移记录 - 使用 npx prisma db execute
 echo "🔧 Cleaning up failed migration records..."
-node -e "
-const { PrismaClient } = require('@prisma/client');
-const prisma = new PrismaClient();
-(async () => {
-  try {
-    // 删除所有未完成的迁移记录
-    await prisma.\$executeRawUnsafe('DELETE FROM \"_prisma_migrations\" WHERE finished_at IS NULL');
-    console.log('✅ Cleaned up failed migration records');
-  } catch (e) {
-    console.log('⚠️ Could not clean migration records:', e.message);
-  } finally {
-    await prisma.\$disconnect();
-  }
-})();
-"
+npx prisma db execute --script ./apps/api/prisma/migrations/cleanup_migrations.sql --schema=./apps/api/prisma/schema.prisma 2>/dev/null || echo "⚠️ Could not clean migration records"
 
 # 执行数据库迁移
 echo "📊 Running database migrations..."
