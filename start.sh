@@ -2,9 +2,25 @@
 
 echo "🚀 Starting Rehab App API..."
 
-# 修复失败的迁移记录
+# 修复失败的迁移记录 - 使用 Prisma CLI
 echo "🔧 Fixing failed migration records..."
-psql "$DATABASE_URL" -c "UPDATE \"_prisma_migrations\" SET finished_at = NOW(), logs = 'Migration completed manually' WHERE finished_at IS NULL;"
+node -e "
+const { PrismaClient } = require('@prisma/client');
+const prisma = new PrismaClient();
+(async () => {
+  try {
+    await prisma._prismaMigrations.updateMany({
+      where: { finished_at: null },
+      data: { finished_at: new Date(), logs: 'Fixed during startup' }
+    });
+    console.log('✅ Fixed failed migration records');
+  } catch (e) {
+    console.log('⚠️ Could not fix migration records:', e.message);
+  } finally {
+    await prisma.\$disconnect();
+  }
+})();
+"
 
 # 执行数据库迁移
 echo "📊 Running database migrations..."
