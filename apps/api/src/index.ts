@@ -33,12 +33,23 @@ app.use(
         callback(null, true)
         return
       }
-      // 生产环境：如果没有设置 FRONTEND_URL，允许所有域名（临时方案）
+      // 生产环境：始终允许的域名列表
+      const alwaysAllowed = [
+        'https://rehab-plan.netlify.app',
+        'https://rehab-app.vercel.app',
+        'https://rehab-app-production.up.railway.app',
+      ]
+      // 如果 origin 在始终允许列表中，直接通过
+      if (origin && alwaysAllowed.includes(origin)) {
+        callback(null, true)
+        return
+      }
+      // 如果没有设置 FRONTEND_URL，允许所有域名
       if (!process.env.FRONTEND_URL) {
         callback(null, true)
         return
       }
-      // 否则检查是否在允许列表中
+      // 否则检查是否在 FRONTEND_URL 配置中
       const allowedOrigins = process.env.FRONTEND_URL.split(',').map((url) => url.trim())
       if (!origin || allowedOrigins.includes(origin)) {
         callback(null, true)
