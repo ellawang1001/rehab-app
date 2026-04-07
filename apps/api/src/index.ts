@@ -33,14 +33,16 @@ app.use(
         callback(null, true)
         return
       }
-      // 生产环境：始终允许的域名列表
+      // 生产环境：始终允许的域名列表（带不带尾部斜杠都匹配）
       const alwaysAllowed = [
         'https://rehab-plan.netlify.app',
         'https://rehab-app.vercel.app',
         'https://rehab-app-production.up.railway.app',
       ]
+      // 规范化 origin（移除尾部斜杠）
+      const normalizedOrigin = origin?.endsWith('/') ? origin.slice(0, -1) : origin
       // 如果 origin 在始终允许列表中，直接通过
-      if (origin && alwaysAllowed.includes(origin)) {
+      if (normalizedOrigin && alwaysAllowed.includes(normalizedOrigin)) {
         callback(null, true)
         return
       }
@@ -49,9 +51,9 @@ app.use(
         callback(null, true)
         return
       }
-      // 否则检查是否在 FRONTEND_URL 配置中
-      const allowedOrigins = process.env.FRONTEND_URL.split(',').map((url) => url.trim())
-      if (!origin || allowedOrigins.includes(origin)) {
+      // 否则检查是否在 FRONTEND_URL 配置中（带不带尾部斜杠都匹配）
+      const allowedOrigins = process.env.FRONTEND_URL.split(',').map((url) => url.trim().replace(/\/$/, ''))
+      if (!normalizedOrigin || allowedOrigins.includes(normalizedOrigin)) {
         callback(null, true)
       } else {
         callback(new Error('CORS 策略拒绝此来源'))
