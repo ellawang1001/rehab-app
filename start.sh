@@ -2,16 +2,12 @@
 
 echo "🚀 Starting Rehab App API..."
 
-# 清理失败的迁移记录
-echo "🔧 Cleaning up failed migration records..."
-PGSSLMODE=require psql "$DATABASE_URL" -c "DELETE FROM \"_prisma_migrations\" WHERE finished_at IS NULL;" 2>/dev/null || echo "⚠️ Could not clean migration records"
-
-# 重置数据库并同步 schema
-echo "📊 Resetting database and syncing schema..."
-npx prisma migrate reset --schema=./apps/api/prisma/schema.prisma --force --skip-seed
+# 直接使用 db push 同步 schema（不依赖 migration 文件）
+echo "📊 Syncing database schema..."
+npx prisma db push --schema=./apps/api/prisma/schema.prisma --accept-data-loss
 
 if [ $? -ne 0 ]; then
-  echo "❌ Database reset failed!"
+  echo "❌ Database sync failed!"
   exit 1
 fi
 
@@ -19,7 +15,11 @@ echo "✅ Database schema synced!"
 
 # 插入管理员账号
 echo "👤 Inserting admin user..."
-PGSSLMODE=require psql "$DATABASE_URL" -f ./apps/api/prisma/migrations/seed_admin.sql 2>/dev/null || echo "⚠️ Could not insert admin user"
+PGSSLMODE=require psql "$DATABASE_URL" -c "
+INSERT INTO \"User\" (id, email, \"passwordHash\", name, role, \"languagePreference\", \"createdAt\", \"updatedAt\")
+VALUES ('admin001', 'admin@localhost', '\$2a\$10\$XBXM9yv3cmL2/sXBY3Nk4uszU9AiNkDIo5PFwp.tQMMC/hdSpcCfa', 'Admin', 'ADMIN', 'ZH', NOW(), NOW())
+ON CONFLICT (email) DO NOTHING;
+" 2>/dev/null || echo "⚠️ Could not insert admin user"
 
 echo "✅ Admin user inserted!"
 echo "   Email: admin@localhost"
