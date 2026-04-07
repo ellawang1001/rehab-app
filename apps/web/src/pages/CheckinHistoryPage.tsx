@@ -82,7 +82,7 @@ export default function CheckinHistoryPage() {
                   {t('checkins.stats.title')}
                 </Button>
               </Link>
-              <Link to="/">
+              <Link to="/dashboard">
                 <Button variant="outline">
                   {t('common.backToHome')}
                 </Button>

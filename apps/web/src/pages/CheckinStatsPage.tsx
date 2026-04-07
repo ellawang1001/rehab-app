@@ -1,55 +1,51 @@
-import { useState, useMemo, useEffect, useCallback } from 'react'
+import { useState, useMemo, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select'
-import { useUserRehabPlans } from '@/hooks/useRehabPlans'
-import { useUserFitnessPlans } from '@/hooks/useFitnessPlans'
 import { useCheckinStatsByPlan } from '@/hooks/useCheckins'
+import { useUserPlans } from '@/hooks/useUserPlans'
 import { getExerciseName } from '@/lib/localization'
 
 export default function CheckinStatsPage() {
   const { t, i18n } = useTranslation()
 
-  // React Query hooks
-  const { data: rehabPlans = [], isLoading: rehabLoading } = useUserRehabPlans()
-  const { data: fitnessPlans = [], isLoading: fitnessLoading } = useUserFitnessPlans()
+  // 获取所有计划列表（康复 + 健身合并）
+  const { data: allPlans = [], isLoading: plansLoading } = useUserPlans({ status: 'all', planType: 'all' })
 
-  const [activeTab, setActiveTab] = useState<'rehab' | 'fitness'>('rehab')
+  // 选中的计划 ID（用户在下拉框中选择的）
   const [selectedPlanId, setSelectedPlanId] = useState<string>('')
 
-  // 获取当前 Tab 对应的计划列表
-  const currentPlans = activeTab === 'rehab' ? rehabPlans : fitnessPlans
-  const planType = activeTab === 'rehab' ? 'REHAB' : 'FITNESS'
+  // 已确认的计划 ID（用户点击确定按钮后）
+  const [confirmedPlanId, setConfirmedPlanId] = useState<string>('')
 
-  // 按创建时间排序，最新的排在最前面 - 直接使用原始数据避免额外依赖
+  // 排序后的计划列表：未完成优先 > 康复计划优先 > 创建时间倒序
   const sortedPlans = useMemo(() => {
-    const plans = activeTab === 'rehab' ? rehabPlans : fitnessPlans
-    return [...plans].sort((a, b) => {
-      const dateA = new Date(a.createdAt).getTime()
-      const dateB = new Date(b.createdAt).getTime()
-      return dateB - dateA
+    return [...allPlans].sort((a, b) => {
+      // 1. 未完成优先（ACTIVE < COMPLETED）
+      if (a.status !== b.status) {
+        return a.status === 'ACTIVE' ? -1 : 1
+      }
+      // 2. 康复计划优先（REHAB < FITNESS）
+      if (a.planType !== b.planType) {
+        return a.planType === 'REHAB' ? -1 : 1
+      }
+      // 3. 创建时间倒序（新的在前）
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     })
-  }, [activeTab, rehabPlans, fitnessPlans])
+  }, [allPlans])
 
-  // 默认选中第一个计划（最近创建的）
-  useEffect(() => {
-    if (sortedPlans.length > 0 && !selectedPlanId) {
-      setSelectedPlanId(sortedPlans[0].id)
-    }
-  }, [sortedPlans, selectedPlanId])
-
-  // 获取选中计划的打卡统计
+  // 获取选中计划的打卡统计（只有点击确定后才加载）
   const { data: stats, isLoading: statsLoading } = useCheckinStatsByPlan(
-    selectedPlanId || null,
-    selectedPlanId ? planType : null
+    confirmedPlanId || null,
+    confirmedPlanId ? sortedPlans.find(p => p.id === confirmedPlanId)?.planType || null : null
   )
 
   // 获取选中的计划详情
   const selectedPlan = useMemo(() => {
-    return sortedPlans.find(p => p.id === selectedPlanId)
-  }, [sortedPlans, selectedPlanId])
+    return sortedPlans.find(p => p.id === confirmedPlanId)
+  }, [sortedPlans, confirmedPlanId])
 
   // 格式化日期 - 使用 useCallback 缓存函数引用
   const formatDate = useCallback((dateString: string) => {
@@ -59,7 +55,12 @@ export default function CheckinStatsPage() {
       : date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
   }, [i18n.language])
 
-  const isLoading = (activeTab === 'rehab' ? rehabLoading : fitnessLoading) || statsLoading
+  // 处理确定按钮
+  const handleConfirm = () => {
+    setConfirmedPlanId(selectedPlanId)
+  }
+
+  const isLoading = plansLoading || statsLoading
 
   if (isLoading) {
     return (
@@ -139,56 +140,33 @@ export default function CheckinStatsPage() {
       <main className="container mx-auto px-4 py-8">
         <div className="max-w-5xl mx-auto">
 
-          {/* Tab 切换器 */}
-          <div className="mb-6">
-            <div className="flex p-1 bg-gray-200 rounded-xl shadow-inner">
-              <button
-                onClick={() => setActiveTab('rehab')}
-                className={`flex-1 py-3 rounded-lg text-sm font-medium transition-all duration-200 shadow-sm ${
-                  activeTab === 'rehab'
-                    ? 'bg-blue-600 text-white shadow-md'
-                    : 'text-gray-600 hover:text-gray-900 hover:bg-gray-300/50'
-                }`}
-              >
-                {t('checkins.statsPage.rehabPlans')}
-              </button>
-              <button
-                onClick={() => setActiveTab('fitness')}
-                className={`flex-1 py-3 rounded-lg text-sm font-medium transition-all duration-200 shadow-sm ${
-                  activeTab === 'fitness'
-                    ? 'bg-purple-600 text-white shadow-md'
-                    : 'text-gray-600 hover:text-gray-900 hover:bg-gray-300/50'
-                }`}
-              >
-                {t('checkins.statsPage.fitnessPlans')}
-              </button>
-            </div>
-          </div>
-
-          {/* 计划选择器 */}
+          {/* 计划选择器卡片 */}
           {sortedPlans.length === 0 ? (
             <Card className="mb-6 bg-white/80 backdrop-blur">
               <CardContent className="py-12 text-center text-muted-foreground">
-                {activeTab === 'rehab' ? t('checkins.statsPage.noRehabPlans') : t('checkins.statsPage.noFitnessPlans')}
+                {t('checkins.statsPage.noPlans')}
               </CardContent>
             </Card>
           ) : (
             <>
-              {/* 计划选择器 */}
+              {/* 选择器卡片 */}
               <Card className="mb-6 bg-white/80 backdrop-blur">
-                <CardContent className="py-4">
-                  <div className="flex items-center gap-4">
-                    <label className="text-sm font-medium text-foreground whitespace-nowrap">
+                <CardContent className="py-6">
+                  <div className="space-y-4">
+                    {/* 第一行：标题（加粗） */}
+                    <div className="text-base font-bold text-foreground">
                       {t('checkins.statsPage.selectPlan')}
-                    </label>
+                    </div>
+
+                    {/* 第二行：计划选择器 */}
                     <Select
                       value={selectedPlanId}
                       onValueChange={setSelectedPlanId}
                     >
-                      <SelectTrigger className="flex-1 bg-white border-gray-200">
-                        <SelectValue placeholder={t('checkins.statsPage.selectPlan')} />
+                      <SelectTrigger className="w-full bg-white border-gray-200">
+                        <SelectValue placeholder={t('checkins.statsPage.selectPlanPlaceholder')} />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="bg-white">
                         {sortedPlans.map((plan) => (
                           <SelectItem key={plan.id} value={plan.id}>
                             {getExerciseName(plan.template, i18n.language)} - {formatDate(plan.startDate)}
@@ -196,49 +174,23 @@ export default function CheckinStatsPage() {
                         ))}
                       </SelectContent>
                     </Select>
+
+                    {/* 第三行：确定按钮 */}
+                    <Button
+                      onClick={handleConfirm}
+                      disabled={!selectedPlanId}
+                      className="w-full bg-gradient-to-r from-purple-500 to-indigo-500 text-white"
+                    >
+                      {t('common.confirm')}
+                    </Button>
                   </div>
                 </CardContent>
               </Card>
 
-              {/* 计划详细信息 */}
-              {selectedPlan && (
-                <Card className="mb-6 bg-gradient-to-br from-blue-50 to-indigo-50 border-blue-200">
-                  <CardContent className="py-4">
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <h3 className="font-semibold text-lg text-foreground mb-2">
-                          {getExerciseName(selectedPlan.template, i18n.language)}
-                        </h3>
-                        <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs">📅</span>
-                            <span>{t('planDetail.startDate')}: {formatDate(selectedPlan.startDate)}</span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs">📆</span>
-                            <span>{t('planDetail.expectedEnd')}: {formatDate(selectedPlan.expectedEndDate)}</span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs">📊</span>
-                            <span>{t('myPlans.week')} {selectedPlan.currentWeek} / {selectedPlan.totalWeeks}</span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span className={`inline-block px-2 py-0.5 rounded text-xs ${
-                              selectedPlan.status === 'ACTIVE'
-                                ? 'bg-green-100 text-green-700'
-                                : 'bg-blue-100 text-blue-700'
-                            }`}>
-                              {selectedPlan.status === 'ACTIVE' ? t('common.active') : t('common.completed')}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
-
-              {/* 统计卡片 - 3 列 */}
+              {/* 只有点击确定后才显示下面的内容 */}
+              {confirmedPlanId && selectedPlan && (
+                <>
+                  {/* 统计卡片 - 3 列 */}
               <div className="grid grid-cols-3 gap-4 mb-6">
                 {/* 连续打卡天数 */}
                 <Card className="bg-gradient-to-br from-orange-400 to-orange-500 border-0 text-white">
@@ -324,6 +276,8 @@ export default function CheckinStatsPage() {
                   </div>
                 </CardContent>
               </Card>
+                </>
+              )}
             </>
           )}
         </div>

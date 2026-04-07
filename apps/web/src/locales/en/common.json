@@ -14,7 +14,8 @@
     "profile": "Profile",
     "admin": "Admin",
     "recoveryEffect": "Recovery Analysis",
-    "menu": "Menu"
+    "menu": "Menu",
+    "backToHome": "Back to Home"
   },
   "common": {
     "loading": "Loading...",
@@ -52,6 +53,7 @@
     "welcome": "Hello",
     "today": "Today is",
     "todayCheckins": "Today's Check-ins",
+    "todayTasks": "Today's Tasks",
     "pendingPlans": "Today's Pending",
     "viewCheckins": "View Check-in Plans",
     "myRehabPlans": "My Rehab Plans",
@@ -62,7 +64,9 @@
     "recoveryEffectDesc": "Input recovery level after completing rehab plan and compare with industry average",
     "analyze": "Analyze",
     "checkinStats": "Check-in Statistics",
-    "viewCheckinStats": "View Details"
+    "viewCheckinStats": "View Details",
+    "forum": "Community Forum",
+    "comingSoon": "Coming Soon"
   },
   "exercises": {
     "title": "Exercise Planning",
@@ -82,7 +86,11 @@
     "confirmStart": "Are you sure you want to start \"{{name}}\"?",
     "planAdded": "{{name}} has been added to your plans!",
     "surgeryType": "Surgery Rehab",
-    "loading": "Loading exercises..."
+    "loading": "Loading exercises...",
+    "filterLabel": "Select Plan Type",
+    "allTypes": "All",
+    "confirmFilter": "Confirm",
+    "noPlans": "No plans available"
   },
   "myPlans": {
     "title": "My Plans",
@@ -98,13 +106,17 @@
     "viewDetails": "View Details",
     "noActivePlans": "No active plans",
     "noCompletedPlans": "No completed plans",
-    "noPlans": "No {{status}} plans",
+    "noPlans": "No plans available",
     "viewActivePlans": "View active plans",
     "confirmComplete": "Are you sure you want to mark this plan as completed?",
     "confirmEndEarly": "Are you sure you want to terminate this plan?",
     "loginRequired": "Please Login",
     "loginRequiredDesc": "You need to login to access the plans page",
-    "loading": "Loading plans..."
+    "loading": "Loading plans...",
+    "filterLabel": "Filter Plans",
+    "allStatus": "All Status",
+    "allTypes": "All Types",
+    "confirmFilter": "Confirm"
   },
   "checkins": {
     "title": "Check-ins",
@@ -131,18 +143,18 @@
     },
     "statsPage": {
       "title": "Check-in Statistics",
-      "rehabPlans": "📋 Rehab Plans",
-      "fitnessPlans": "💪 Fitness Plans",
-      "selectPlan": "Select Plan:",
-      "noRehabPlans": "No rehab plans",
-      "noFitnessPlans": "No fitness plans",
+      "selectPlan": "Select Plan",
+      "selectPlanPlaceholder": "Please select a plan",
+      "noPlans": "No plans available",
       "noData": "No check-in data",
       "consecutiveDays": "Consecutive Days",
       "completedCheckins": "Completed Check-ins",
       "missedCheckins": "Missed Check-ins",
       "weeklyTrend": "8-Week Completion Trend",
       "analysis": "Completion Analysis",
-      "completionRate": "Completion Rate"
+      "completionRate": "Completion Rate",
+      "rehabPlans": "Rehab Plans",
+      "fitnessPlans": "Fitness Plans"
     },
     "tips": {
       "title": "Check-in Tips",
@@ -196,6 +208,7 @@
     "loadingRehabPlan": "Loading rehab plan...",
     "loadingFitnessPlan": "Loading fitness plan...",
     "loadFailed": "Load Failed",
+    "planNotExist": "Plan does not exist",
     "rehabPlanNotExist": "Rehab plan does not exist",
     "fitnessPlanNotExist": "Fitness plan does not exist",
     "backToRehabPlans": "Back to Rehab Plans",
@@ -211,6 +224,7 @@
     "selectTrainingDay": "Select Training Day",
     "checkedIn": "Checked In",
     "notCheckedIn": "Not Checked In",
+    "sets": "Sets",
     "cameraPermissionTitle": "Camera Permission Notice",
     "cameraPermissionNotice": "This feature requires camera access for real-time movement monitoring.",
     "cameraPermissionTip": "Please click \"Allow\" in the permission dialog and check \"Remember this decision\" for future use.",
@@ -298,7 +312,7 @@
     "completedAt": "Completed at",
     "industryAverage": "Industry Average",
     "yourRecovery": "Your Recovery",
-    "saveRecovery": "Save Recovery",
+    "saveRecovery": "Save",
     "saving": "Saving...",
     "recoveryLevel": "Recovery Level (0-100)",
     "recoveryLevelDesc": "100 means fully recovered, 0 means no progress",
@@ -312,7 +326,15 @@
     "equalAverage": "equal to average",
     "noHistory": "No recovery records yet",
     "recoveryLevelSaved": "Recovery level saved",
-    "loading": "Loading recovery data..."
+    "loading": "Loading recovery data...",
+    "filterAll": "All",
+    "filterPending": "Pending",
+    "filterCompleted": "Completed",
+    "totalCount": "{{count}} total",
+    "noPlansToShow": "No plans",
+    "noPendingPlans": "No pending plans",
+    "recoveryLevelNotes": "Notes",
+    "analyze": "Analyze"
   },
   "templateDetail": {
     "loading": "Loading template details...",

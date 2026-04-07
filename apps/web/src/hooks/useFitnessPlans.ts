@@ -5,6 +5,7 @@ import {
   updateFitnessPlanStatus,
   createFitnessPlan,
   type FitnessPlan,
+  type FitnessPlanListItem,
 } from '@/lib/fitness-plans.api'
 
 const queryKeys = {
@@ -73,6 +74,8 @@ export function useCreateFitnessPlan() {
       createFitnessPlan(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.fitnessPlans.lists() })
+      // Invalidate 打卡数据，让 CheckinsPage 刷新
+      queryClient.invalidateQueries({ queryKey: ['checkins', 'today'] })
     },
   })
 }

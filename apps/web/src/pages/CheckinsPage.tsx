@@ -125,7 +125,7 @@ export default function CheckinsPage() {
             </div>
             <nav className="flex items-center gap-2">
               <Link to="/dashboard">
-                <Button variant="outline" size="sm">{t('nav.dashboard')}</Button>
+                <Button variant="outline" size="sm">{t('nav.backToHome')}</Button>
               </Link>
             </nav>
           </div>

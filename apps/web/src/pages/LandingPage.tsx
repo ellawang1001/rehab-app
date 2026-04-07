@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
 import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher'
-import { Logo } from '@/components/ui/Logo'
+import { Button } from '@/components/ui/Button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import PrivacyModal from '@/components/modals/PrivacyModal'
 import TermsModal from '@/components/modals/TermsModal'
 import ContactModal from '@/components/modals/ContactModal'
@@ -38,13 +39,24 @@ export default function LandingPage() {
   }
 
   return (
-    <div className="min-h-screen gradient-bg-page">
+    <div className="min-h-screen gradient-bg">
       {/* Header */}
-      <header className="glass-header sticky top-0 z-50">
+      <header className="glass border-b sticky top-0 z-50">
         <div className="container mx-auto px-4 py-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Logo className="h-8 w-8" />
+              <svg
+                className="h-8 w-8"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="12" cy="12" r="10" className="text-green-500 opacity-30" />
+                <path d="M22 12h-4l-3 9L9 3l-3 9H2" className="text-blue-500" />
+              </svg>
               <h1 className="text-xl font-bold text-primary">{t('app.name')}</h1>
             </div>
             <LanguageSwitcher />
@@ -52,60 +64,64 @@ export default function LandingPage() {
         </div>
       </header>
 
-      {/* Hero Section */}
-      <main className="hero-section">
-        <h2 className="hero-title">
-          {t('landing.welcome')}
-        </h2>
-        <p className="hero-tagline">
-          {t('landing.tagline')}
-        </p>
+      {/* Main Content */}
+      <main className="container mx-auto px-4 py-12 flex flex-col min-h-[60vh]">
+        <div className="max-w-3xl mx-auto text-center">
+          <h2 className="text-3xl font-bold text-primary mb-4">
+            {t('landing.welcome')}
+          </h2>
+          <p className="text-lg text-muted-foreground mb-8">
+            {t('landing.tagline')}
+          </p>
 
-        <div className="flex gap-4 pt-8">
-          <Link to="/login" className="btn-primary">
-            {t('common.login')}
-          </Link>
-          <Link to="/register" className="btn-outline">
-            {t('common.register')}
-          </Link>
+          <div className="flex gap-4 justify-center">
+            <Link to="/login">
+              <Button className="bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white shadow-md">
+                {t('common.login')}
+              </Button>
+            </Link>
+            <Link to="/register">
+              <Button variant="outline">
+                {t('common.register')}
+              </Button>
+            </Link>
+          </div>
+        </div>
+
+        {/* 特性卡片 - Footer 上方 */}
+        <div className="grid grid-cols-3 gap-12 max-w-2xl mx-auto mt-auto mb-0 pt-8">
+          <div className="text-center">
+            <span className="text-sm">📋</span>
+            <p className="text-xs text-muted-foreground mt-1">{t('exercises.title')}</p>
+          </div>
+          <div className="text-center">
+            <span className="text-sm">📊</span>
+            <p className="text-xs text-muted-foreground mt-1">{t('recovery.title')}</p>
+          </div>
+          <div className="text-center">
+            <span className="text-sm">🔔</span>
+            <p className="text-xs text-muted-foreground mt-1">{t('profile.notificationSettings')}</p>
+          </div>
         </div>
       </main>
 
-      {/* 特性卡片 */}
-      <div className="feature-cards-container">
-        <div className="feature-cards">
-          <div className="feature-card">
-            <span className="feature-icon">📋</span>
-            <span className="feature-label">{t('exercises.title')}</span>
-          </div>
-          <div className="feature-card">
-            <span className="feature-icon">📊</span>
-            <span className="feature-label">{t('recovery.title')}</span>
-          </div>
-          <div className="feature-card">
-            <span className="feature-icon">🔔</span>
-            <span className="feature-label">{t('profile.notificationSettings')}</span>
-          </div>
-        </div>
-      </div>
-
       {/* Footer */}
-      <footer className="footer">
+      <footer className="border-t mt-auto py-6">
         <div className="container mx-auto px-4">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
             <p className="text-sm text-gray-500">
               © 2026 {t('app.name')}. All rights reserved.
             </p>
-            <div className="flex gap-6 text-sm text-gray-500">
-              <a href="#" onClick={(e) => { e.preventDefault(); setShowPrivacyModal(true) }} className="hover:text-gray-700 transition-colors">
+            <div className="flex flex-wrap justify-center gap-4 text-sm text-gray-500">
+              <button onClick={() => setShowPrivacyModal(true)} className="hover:text-gray-700 transition-colors">
                 {t('landing.privacy')}
-              </a>
-              <a href="#" onClick={(e) => { e.preventDefault(); setShowTermsModal(true) }} className="hover:text-gray-700 transition-colors">
+              </button>
+              <button onClick={() => setShowTermsModal(true)} className="hover:text-gray-700 transition-colors">
                 {t('landing.terms')}
-              </a>
-              <a href="#" onClick={(e) => { e.preventDefault(); setShowContactModal(true) }} className="hover:text-gray-700 transition-colors">
+              </button>
+              <button onClick={() => setShowContactModal(true)} className="hover:text-gray-700 transition-colors">
                 {t('landing.contact')}
-              </a>
+              </button>
             </div>
           </div>
         </div>

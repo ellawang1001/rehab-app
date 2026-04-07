@@ -131,28 +131,41 @@ export default function RegisterPage() {
   const displayError = error
 
   return (
-    <div className="min-h-screen flex items-center justify-center gradient-bg px-4 py-12">
-      <Card className="w-full max-w-md bg-white/90 backdrop-blur shadow-xl slide-up">
-        <CardHeader className="space-y-1 pb-4">
-          <div className="text-center mb-2 relative">
-            <svg
-              className="h-16 w-16 mx-auto mb-2"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <circle cx="12" cy="12" r="10" className="text-green-500 opacity-30" />
-              <path d="M22 12h-4l-3 9L9 3l-3 9H2" className="text-blue-500" />
-            </svg>
-            <CardTitle className="text-3xl font-bold text-primary">{t('app.name')}</CardTitle>
-            <CardDescription className="text-base">
-              {t('auth.registerSubtitle')}
-            </CardDescription>
+    <div className="min-h-screen gradient-bg">
+      {/* Header */}
+      <header className="glass border-b sticky top-0 z-50">
+        <div className="container mx-auto px-4 py-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <svg
+                className="h-8 w-8"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="12" cy="12" r="10" className="text-green-500 opacity-30" />
+                <path d="M22 12h-4l-3 9L9 3l-3 9H2" className="text-blue-500" />
+              </svg>
+              <h1 className="text-xl font-bold text-primary">{t('app.name')}</h1>
+            </div>
           </div>
-        </CardHeader>
+        </div>
+      </header>
+
+      {/* Register Card */}
+      <main className="container mx-auto px-4 py-12">
+        <Card className="w-full max-w-md mx-auto bg-white border-gray-200 shadow-lg">
+          <CardHeader className="space-y-1 pb-4">
+            <div className="text-center mb-2">
+              <CardTitle className="text-2xl font-bold text-primary">{t('common.register')}</CardTitle>
+              <CardDescription className="text-muted-foreground">
+                {t('auth.registerSubtitle')}
+              </CardDescription>
+            </div>
+          </CardHeader>
         <form onSubmit={handleSubmit}>
           <CardContent className="space-y-4">
             {displayError && (
@@ -172,7 +185,7 @@ export default function RegisterPage() {
                 value={formData.name}
                 onChange={handleChange}
                 disabled={loading}
-                className="bg-white/80"
+                className="bg-white"
               />
             </div>
             <div className="space-y-2">
@@ -187,7 +200,7 @@ export default function RegisterPage() {
                 value={formData.email}
                 onChange={handleChange}
                 disabled={loading}
-                className="bg-white/80"
+                className="bg-white"
               />
             </div>
             <div className="space-y-2">
@@ -202,7 +215,7 @@ export default function RegisterPage() {
                 value={formData.password}
                 onChange={handleChange}
                 disabled={loading}
-                className="bg-white/80"
+                className="bg-white"
               />
             </div>
             <div className="space-y-2">
@@ -217,14 +230,14 @@ export default function RegisterPage() {
                 value={formData.confirmPassword}
                 onChange={handleChange}
                 disabled={loading}
-                className="bg-white/80"
+                className="bg-white"
               />
             </div>
           </CardContent>
           <CardFooter className="flex flex-col space-y-4 pt-4">
             <Button
               type="submit"
-              className="w-full bg-gradient-to-r from-purple-500 to-indigo-500 hover:from-purple-600 hover:to-indigo-700 text-white shadow-lg transition-all duration-150"
+              className="w-full bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white shadow-md"
               disabled={loading}
             >
               {loading ? (
@@ -235,7 +248,7 @@ export default function RegisterPage() {
                 t('common.register')
               )}
             </Button>
-            <p className="text-sm text-center text-gray-600">
+            <p className="text-sm text-center text-muted-foreground">
               {t('auth.hasAccount')}{' '}
               <Link to="/login" className="text-purple-600 hover:text-purple-700 font-medium hover:underline">
                 {t('auth.loginNow')}
@@ -243,7 +256,8 @@ export default function RegisterPage() {
             </p>
           </CardFooter>
         </form>
-      </Card>
+        </Card>
+      </main>
     </div>
   )
 }

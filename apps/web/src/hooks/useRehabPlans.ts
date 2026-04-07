@@ -5,6 +5,7 @@ import {
   updateRehabPlanStatus,
   generateRehabPlan,
   type RehabPlan,
+  type RehabPlanListItem,
   type PlanExercise,
 } from '@/lib/rehab-plans.api'
 
@@ -74,6 +75,8 @@ export function useGenerateRehabPlan() {
       generateRehabPlan(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.rehabPlans.lists() })
+      // Invalidate 打卡数据，让 CheckinsPage 刷新
+      queryClient.invalidateQueries({ queryKey: ['checkins', 'today'] })
     },
   })
 }
