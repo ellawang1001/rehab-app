@@ -42,7 +42,6 @@ playwright-report/
 *.db
 *.sqlite
 *.sqlite3
-prisma/migrations/
 
 # Docker
 docker-compose.override.yml
