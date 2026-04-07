@@ -37,6 +37,7 @@ app.use(
       const alwaysAllowed = [
         'https://rehab-plan.netlify.app',
         'https://rehab-app.vercel.app',
+        'https://rehabplan.vercel.app',
         'https://rehab-app-production.up.railway.app',
       ]
       // 规范化 origin（移除尾部斜杠）
