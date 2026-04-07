@@ -23,6 +23,9 @@ COPY . .
 # 生成 Prisma 客户端
 RUN npx prisma generate --schema=./apps/api/prisma/schema.prisma
 
+# 执行数据库迁移
+RUN npx prisma migrate deploy --schema=./apps/api/prisma/schema.prisma
+
 # 构建 API
 WORKDIR /app/apps/api
 RUN npm run build
