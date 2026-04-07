@@ -28,8 +28,8 @@ export function useRecoveryOverview(options?: UseRecoveryOptions) {
     queryKey: queryKeys.recoveryLevels.overview(),
     queryFn: getRecoveryOverview,
     select: (data) => data,
-    staleTime: 15 * 60 * 1000, // 15 分钟
-    gcTime: 30 * 60 * 1000, // 30 分钟
+    staleTime: 5 * 60 * 1000, // 5 分钟
+    gcTime: 10 * 60 * 1000, // 10 分钟
     enabled: options?.enabled ?? true,
   })
 }

@@ -1,13 +1,21 @@
-import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react'
+import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
-import { useRecoveryOverview, useCreateOrUpdateRecoveryLevel } from '@/hooks/useRecoveryLevels'
 import { StatsCardSkeleton, CardListSkeleton } from '@/components/skeletons'
 import { getExerciseName } from '@/lib/localization'
 import { useToast } from '@/components/ui/Toast'
+import { useRecoveryOverview, useCreateOrUpdateRecoveryLevel } from '@/hooks/useRecoveryLevels'
+import type { PendingPlan, CompletedWithRecovery } from '@/lib/recovery-level.api'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/Select'
 
 // 独立的表单卡片组件 - 待输入恢复等级
 interface PendingPlanCardProps {
@@ -86,7 +94,7 @@ const PendingPlanCard = ({
               value={recoveryLevel}
               onChange={(e) => setRecoveryLevel(e.target.value)}
               placeholder="e.g. 75.5"
-              className="bg-background border-gray-200 text-foreground"
+              className="bg-white border-gray-300 text-foreground"
             />
             <p className="text-xs text-muted-foreground mt-1">{t('recovery.recoveryLevelDesc')}</p>
           </div>
@@ -96,7 +104,7 @@ const PendingPlanCard = ({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               rows={3}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
+              className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-foreground"
               placeholder={t('recovery.notesPlaceholder')}
             />
           </div>
@@ -126,18 +134,7 @@ const MemoizedPendingPlanCard = React.memo(PendingPlanCard)
 
 // 独立的表单卡片组件 - 已完成对比历史
 interface CompletedPlanCardProps {
-  item: {
-    planId: string
-    nameZh: string
-    nameEn?: string | null
-    completedAt: string
-    totalWeeks: number
-    userRecoveryLevel: number | null
-    templateRecoveryLevel: number
-    difference: number | null
-    recoveryGrade: string
-    gradeIcon: string
-  }
+  item: CompletedWithRecovery
   isExpanded: boolean
   isSaving: boolean
   onSave: (planId: string, recoveryLevel: string, notes: string) => Promise<void>
@@ -180,7 +177,7 @@ const CompletedPlanCard = ({
           <div className="flex-1">
             <h3 className="font-medium text-lg text-foreground">{getExerciseName(item, i18n.language)}</h3>
             <p className="text-sm text-muted-foreground">
-              {t('recovery.completedAt')} {new Date(item.completedAt).toLocaleDateString(i18n.language === 'zh' ? 'zh-CN' : 'en-US')} | {item.totalWeeks} {t('planDetail.weeks')}
+              {t('recovery.completedAt')} {new Date(item.completedAt).toLocaleDateString(i18n.language === 'zh' ? 'zh-CN' : 'en-US')}
             </p>
           </div>
           <Button
@@ -205,7 +202,7 @@ const CompletedPlanCard = ({
                 value={recoveryLevel}
                 onChange={(e) => setRecoveryLevel(e.target.value)}
                 placeholder="e.g. 75.5"
-                className="bg-background border-gray-200 text-foreground"
+                className="bg-white border-gray-300 text-foreground"
               />
             </div>
             <div>
@@ -214,7 +211,7 @@ const CompletedPlanCard = ({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 rows={3}
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
+                className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-foreground"
                 placeholder={t('recovery.notesPlaceholder')}
               />
             </div>
@@ -296,16 +293,28 @@ export default function RecoveryEffectPage() {
   const { data: overview, isLoading } = useRecoveryOverview()
   const createOrUpdateRecoveryLevel = useCreateOrUpdateRecoveryLevel()
 
-  const [activeTab, setActiveTab] = useState<'pending' | 'history'>('pending')
+  const [filterType, setFilterType] = useState<'all' | 'pending' | 'completed'>('all')
+  const [tempFilterType, setTempFilterType] = useState<'all' | 'pending' | 'completed'>('all')
   const [savingRecovery, setSavingRecovery] = useState<string | null>(null)
   const [expandedPlanId, setExpandedPlanId] = useState<string | null>(null)
+
+  // 使用后端返回的已排序合并列表
+  const allPlans = overview?.allPlans ?? []
+
+  // 根据筛选条件过滤计划
+  const filteredPlans = useMemo(() => {
+    if (filterType === 'all') {
+      return allPlans
+    }
+    return allPlans.filter((plan) => plan.type === filterType)
+  }, [allPlans, filterType])
 
   // 统一的保存处理函数
   const handleSaveRecovery = useCallback(async (planId: string, recoveryLevel: string, notes: string) => {
     setSavingRecovery(planId)
     try {
       await createOrUpdateRecoveryLevel.mutateAsync({
-        userRehabPlanId: planId,
+        userPlanId: planId,
         recoveryLevel: parseFloat(recoveryLevel),
         notes: notes || undefined,
       })
@@ -321,6 +330,17 @@ export default function RecoveryEffectPage() {
   const handleToggleExpanded = useCallback((planId: string) => {
     setExpandedPlanId(prev => prev === planId ? null : planId)
   }, [])
+
+  // 处理筛选器变化（临时状态）
+  const handleFilterChange = useCallback((value: string) => {
+    setTempFilterType(value as 'all' | 'pending' | 'completed')
+  }, [])
+
+  // 应用筛选（点击确定按钮）
+  const handleApplyFilter = useCallback(() => {
+    setFilterType(tempFilterType)
+    setExpandedPlanId(null) // 切换筛选时收起展开的卡片
+  }, [tempFilterType])
 
   if (isLoading) {
     return (
@@ -457,18 +477,9 @@ export default function RecoveryEffectPage() {
                     <div key={plan.planId} className="bg-background rounded-lg p-4 border border-gray-200">
                       <div className="flex items-center justify-between mb-2">
                         <h3 className="font-medium text-lg text-foreground">{getExerciseName(plan, i18n.language)}</h3>
-                        <span className="text-sm text-blue-600 font-medium">
-                          {t('myPlans.week')} {plan.currentWeek} {t('myPlans.of')} {plan.totalWeeks} {t('myPlans.weeks')}
-                        </span>
                       </div>
                       <div className="flex items-center justify-between text-sm text-muted-foreground">
                         <span>{t('myPlans.expectedEnd')}: {new Date(plan.expectedEndDate).toLocaleDateString(i18n.language === 'zh' ? 'zh-CN' : 'en-US')}</span>
-                        <div className="w-2/3 bg-muted rounded-full h-2">
-                          <div
-                            className="bg-gradient-to-r from-blue-500 to-indigo-500 h-2 rounded-full transition-all"
-                            style={{ width: `${(plan.currentWeek / plan.totalWeeks) * 100}%` }}
-                          />
-                        </div>
                       </div>
                     </div>
                   ))}
@@ -482,51 +493,40 @@ export default function RecoveryEffectPage() {
             </Card>
           )}
 
-          {/* Tab 切换器 - 使用 useMemo 缓存 className */}
-          {(overview.status === 'HAS_PENDING' || (overview.status === 'ALL_COMPLETED' && overview.pendingPlans.length > 0) || overview.completedWithRecovery.length > 0) && (
-            <div className="mb-6">
-              <div className="flex p-1 bg-gray-200 rounded-xl shadow-inner">
-                <button
-                  onClick={() => setActiveTab('pending')}
-                  className={useMemo(() => `flex-1 py-3 rounded-lg text-sm font-medium transition-all duration-200 shadow-sm ${
-                    activeTab === 'pending'
-                      ? 'bg-orange-600 text-white shadow-md'
-                      : 'text-gray-600 hover:text-gray-900 hover:bg-gray-300/50'
-                  }`, [activeTab])}
-                >
-                  ✏️ 待输入恢复等级
-                </button>
-                <button
-                  onClick={() => setActiveTab('history')}
-                  className={useMemo(() => `flex-1 py-3 rounded-lg text-sm font-medium transition-all duration-200 shadow-sm ${
-                    activeTab === 'history'
-                      ? 'bg-purple-600 text-white shadow-md'
-                      : 'text-gray-600 hover:text-gray-900 hover:bg-gray-300/50'
-                  }`, [activeTab])}
-                >
-                  📊 已完成对比历史
-                </button>
-              </div>
-            </div>
+          {/* 筛选器 */}
+          {(overview.pendingPlans.length > 0 || overview.completedWithRecovery.length > 0) && (
+            <Card className="mb-8 bg-white border-gray-200">
+              <CardContent className="py-4">
+                <div className="flex items-center gap-4">
+                  <div className="flex-1">
+                    <Select value={tempFilterType} onValueChange={handleFilterChange}>
+                      <SelectTrigger className="bg-white border-gray-300">
+                        <SelectValue placeholder={t('recovery.filterAll')} />
+                      </SelectTrigger>
+                      <SelectContent className="bg-white">
+                        <SelectItem value="all">{t('recovery.filterAll')}</SelectItem>
+                        <SelectItem value="pending">{t('recovery.filterPending')}</SelectItem>
+                        <SelectItem value="completed">{t('recovery.filterCompleted')}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <Button onClick={handleApplyFilter} className="bg-gradient-to-r from-blue-500 to-blue-600 text-white">
+                    {t('common.confirm')}
+                  </Button>
+                </div>
+                <div className="mt-3 text-sm text-muted-foreground">
+                  {t('recovery.totalCount', { count: filteredPlans.length })}
+                </div>
+              </CardContent>
+            </Card>
           )}
 
-          {/* 待输入恢复等级 - 只在激活时渲染 */}
-          {activeTab === 'pending' && (overview.status === 'HAS_PENDING' || (overview.status === 'ALL_COMPLETED' && overview.pendingPlans.length > 0)) && (
-            <Card className="mb-8 bg-gradient-to-br from-orange-50 to-yellow-100 border-0">
-              <CardHeader>
-                <div className="flex items-center gap-3">
-                  <span className="text-3xl">✏️</span>
-                  <div>
-                    <CardTitle>{t('recovery.pendingInput')}</CardTitle>
-                    <CardDescription className="text-muted-foreground">
-                      {t('recovery.pendingInputDesc', { count: overview.pendingPlans.length })}
-                    </CardDescription>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {overview.pendingPlans.map((plan) => (
+          {/* 计划列表 - 按创建时间倒序 */}
+          {filteredPlans.length > 0 ? (
+            <div className="space-y-4">
+              {filteredPlans.map((plan) => {
+                if (plan.type === 'pending') {
+                  return (
                     <MemoizedPendingPlanCard
                       key={plan.planId}
                       plan={plan}
@@ -537,48 +537,36 @@ export default function RecoveryEffectPage() {
                       t={t}
                       i18n={i18n}
                     />
-                  ))}
-                </div>
+                  )
+                } else {
+                  return (
+                    <MemoizedCompletedPlanCard
+                      key={plan.planId}
+                      item={plan}
+                      isExpanded={expandedPlanId === plan.planId}
+                      isSaving={savingRecovery === plan.planId}
+                      onSave={handleSaveRecovery}
+                      onToggle={handleToggleExpanded}
+                      initialRecoveryLevel={plan.userRecoveryLevel?.toString() || ''}
+                      t={t}
+                      i18n={i18n}
+                    />
+                  )
+                }
+              })}
+            </div>
+          ) : (
+            <Card className="bg-white border-gray-200">
+              <CardContent className="py-12 text-center">
+                <p className="text-muted-foreground">
+                  {filterType === 'all'
+                    ? t('recovery.noPlansToShow')
+                    : filterType === 'pending'
+                    ? t('recovery.noPendingPlans')
+                    : t('recovery.noCompletedPlans')}
+                </p>
               </CardContent>
             </Card>
-          )}
-
-          {/* 已完成对比历史 - 只在激活时渲染 */}
-          {activeTab === 'history' && overview.completedWithRecovery.length > 0 && (
-            <div>
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-xl font-semibold text-primary">{t('recovery.history')}</h2>
-                {overview.stats.totalRecorded > 0 && (
-                  <div className="text-sm text-muted-foreground">
-                    {t('recovery.totalRecorded', { count: overview.stats.totalRecorded })}
-                    {overview.stats.avgDifference !== 0 && (
-                      <span className="ml-3">
-                        {t('recovery.avgDifference')}{' '}
-                        <span className={`font-medium ${overview.stats.avgDifference > 0 ? 'text-green-500' : 'text-red-500'}`}>
-                          {overview.stats.avgDifference > 0 ? '+' : ''}{overview.stats.avgDifference}
-                        </span>
-                      </span>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              <div className="space-y-4">
-                {overview.completedWithRecovery.map((item) => (
-                  <MemoizedCompletedPlanCard
-                    key={item.planId}
-                    item={item}
-                    isExpanded={expandedPlanId === item.planId}
-                    isSaving={savingRecovery === item.planId}
-                    onSave={handleSaveRecovery}
-                    onToggle={handleToggleExpanded}
-                    initialRecoveryLevel={item.userRecoveryLevel?.toString() || ''}
-                    t={t}
-                    i18n={i18n}
-                  />
-                ))}
-              </div>
-            </div>
           )}
         </div>
       </main>

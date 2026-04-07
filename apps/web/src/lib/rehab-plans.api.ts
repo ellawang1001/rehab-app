@@ -21,11 +21,30 @@ export interface RehabTemplate {
   }
 }
 
+/**
+ * 康复计划列表项（精简版，用于列表页面）
+ */
+export interface RehabPlanListItem {
+  id: string
+  planType: 'REHAB' | 'FITNESS'
+  status: 'ACTIVE' | 'COMPLETED'
+  startDate: string
+  surgeryDate: string | null
+  expectedEndDate: string
+  createdAt: string
+  template: {
+    nameZh: string
+    nameEn: string
+  }
+}
+
+/**
+ * 康复计划详情（完整版，用于详情页）
+ */
 export interface RehabPlan {
   id: string
   userId: string
-  surgeryId: string | null
-  surgeryDate: string | null  // 手术日期（不依赖 Surgery 记录）
+  surgeryDate: string | null
   templateId: string
   status: 'ACTIVE' | 'COMPLETED'
   isCustomized: boolean
@@ -66,24 +85,14 @@ export interface PlanExercise {
   }
 }
 
-export interface MatchedPlan {
-  surgery: {
-    id: string
-    surgeryType: string
-    surgeryDate: string
-  }
-  template: RehabTemplate
-  daysSinceSurgery: number
-}
-
 /**
- * 获取可用的康复计划（基于手术匹配）
+ * 获取可用的康复计划模板列表
  */
-export async function getAvailableRehabPlans(): Promise<{ plans: MatchedPlan[] }> {
+export async function getAvailableRehabPlans(): Promise<{ templates: RehabTemplate[] }> {
   const response = await fetch(`${API_BASE_URL}/api/rehab-plans/available`, {
     ...getApiOptions(true),
   })
-  return handleApiResponse<{ plans: MatchedPlan[] }>(response)
+  return handleApiResponse<{ templates: RehabTemplate[] }>(response)
 }
 
 /**
@@ -102,7 +111,11 @@ export async function generateRehabPlan(data: {
   const result = await response.json()
 
   if (!response.ok) {
-    throw new Error(result.error || '生成康复计划失败')
+    const error = new Error(result.message || result.error || '生成康复计划失败') as any
+    error.error = result.error
+    error.errorCode = result.error
+    error.message = result.message
+    throw error
   }
 
   return result
@@ -111,11 +124,11 @@ export async function generateRehabPlan(data: {
 /**
  * 获取用户的康复计划列表
  */
-export async function getUserRehabPlans(): Promise<{ plans: RehabPlan[] }> {
+export async function getUserRehabPlans(): Promise<{ plans: RehabPlanListItem[] }> {
   const response = await fetch(`${API_BASE_URL}/api/rehab-plans`, {
     ...getApiOptions(true),
   })
-  return handleApiResponse<{ plans: RehabPlan[] }>(response)
+  return handleApiResponse<{ plans: RehabPlanListItem[] }>(response)
 }
 
 /**

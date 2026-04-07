@@ -24,21 +24,21 @@ describe('Button', () => {
 
   it('支持不同的变体', () => {
     const { container, rerender } = render(<Button variant="default">默认</Button>)
-    expect(container.firstChild).toHaveClass('bg-primary')
+    expect(container.firstChild).toHaveClass('bg-gradient-to-r from-purple-500 to-indigo-500')
 
     rerender(<Button variant="destructive">危险</Button>)
-    expect(container.firstChild).toHaveClass('bg-destructive')
+    expect(container.firstChild).toHaveClass('bg-gradient-to-r from-red-500 to-red-600')
 
     rerender(<Button variant="outline">边框</Button>)
-    expect(container.firstChild).toHaveClass('border')
+    expect(container.firstChild).toHaveClass('border-border')
   })
 
   it('支持不同的尺寸', () => {
     const { container, rerender } = render(<Button size="default">默认</Button>)
-    expect(container.firstChild).toHaveClass('h-10')
+    expect(container.firstChild).toHaveClass('h-9')
 
     rerender(<Button size="sm">小</Button>)
-    expect(container.firstChild).toHaveClass('h-9')
+    expect(container.firstChild).toHaveClass('h-8')
 
     rerender(<Button size="lg">大</Button>)
     expect(container.firstChild).toHaveClass('h-11')

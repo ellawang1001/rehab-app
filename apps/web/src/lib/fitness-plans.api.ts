@@ -1,6 +1,26 @@
 // 锻炼计划 API 客户端
 import { API_BASE_URL, getApiOptions, handleApiResponse } from './api-config'
 
+/**
+ * 健身计划列表项（精简版，用于列表页面）
+ */
+export interface FitnessPlanListItem {
+  id: string
+  planType: 'REHAB' | 'FITNESS'
+  status: 'ACTIVE' | 'COMPLETED'
+  startDate: string
+  surgeryDate: string | null
+  expectedEndDate: string
+  createdAt: string
+  template: {
+    nameZh: string
+    nameEn: string
+  }
+}
+
+/**
+ * 健身计划详情（完整版，用于详情页）
+ */
 export interface FitnessPlan {
   id: string
   userId: string
@@ -59,11 +79,11 @@ export interface PlanExercise {
 /**
  * 获取用户的锻炼计划列表
  */
-export async function getUserFitnessPlans(): Promise<{ plans: FitnessPlan[] }> {
+export async function getUserFitnessPlans(): Promise<{ plans: FitnessPlanListItem[] }> {
   const response = await fetch(`${API_BASE_URL}/api/fitness-plans`, {
     ...getApiOptions(true),
   })
-  return handleApiResponse<{ plans: FitnessPlan[] }>(response)
+  return handleApiResponse<{ plans: FitnessPlanListItem[] }>(response)
 }
 
 /**

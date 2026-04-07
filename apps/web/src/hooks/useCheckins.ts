@@ -16,6 +16,8 @@ const queryKeys = {
     all: ['checkins'] as const,
     today: () => [...queryKeys.checkins.all, 'today'] as const,
     stats: () => [...queryKeys.checkins.all, 'stats'] as const,
+    statsByPlan: (planId: string | null, planType: 'REHAB' | 'FITNESS' | null) =>
+      [...queryKeys.checkins.all, 'stats', 'plan', planId, planType] as const,
     history: () => [...queryKeys.checkins.all, 'history'] as const,
     historyWithFilters: (filters: { planId?: string }) => [...queryKeys.checkins.history(), filters] as const,
   },
@@ -54,7 +56,7 @@ export function useCheckinStats(params?: { startDate?: string; endDate?: string 
  */
 export function useCheckinStatsByPlan(planId: string | null, planType: 'REHAB' | 'FITNESS' | null) {
   return useQuery({
-    queryKey: queryKeys.checkins.stats(),
+    queryKey: queryKeys.checkins.statsByPlan(planId, planType),
     queryFn: () => getCheckinStats({ planId: planId || undefined, planType: planType || undefined }),
     select: (data) => data.stats,
     staleTime: 10 * 60 * 1000,
@@ -82,10 +84,14 @@ export function useCreateCheckin() {
 
   return useMutation({
     mutationFn: (data: CheckinFormData) => createCheckin(data),
-    onSuccess: () => {
+    onSuccess: (_, variables) => {
       //  invalidate 今日打卡数据（合并后的查询）
       queryClient.invalidateQueries({ queryKey: queryKeys.checkins.today() })
       queryClient.invalidateQueries({ queryKey: queryKeys.checkins.stats() })
+      // Invalidate 按计划统计数据（用于 stats 页面）
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.checkins.statsByPlan(variables.planId, variables.planType)
+      })
     },
   })
 }
@@ -99,9 +105,11 @@ export function useUpdateCheckin() {
   return useMutation({
     mutationFn: ({ id, data }: { id: string; data: Partial<CheckinFormData> }) =>
       updateCheckin(id, data),
-    onSuccess: () => {
+    onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.checkins.today() })
       queryClient.invalidateQueries({ queryKey: queryKeys.checkins.history() })
+      // Invalidate 统计数据
+      queryClient.invalidateQueries({ queryKey: queryKeys.checkins.stats() })
     },
   })
 }
@@ -116,6 +124,8 @@ export function useDeleteCheckin() {
     mutationFn: (id: string) => deleteCheckin(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.checkins.history() })
+      // Invalidate 统计数据
+      queryClient.invalidateQueries({ queryKey: queryKeys.checkins.stats() })
     },
   })
 }

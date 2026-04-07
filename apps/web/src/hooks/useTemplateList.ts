@@ -1,51 +1,46 @@
-import { useQuery, useMutation, useQueryClient, UseQueryOptions } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import {
-  getRehabTemplates,
-  getFitnessTemplates,
+  getTemplates,
   getTemplateDetail,
-  type RehabTemplate,
+  type TemplateListData,
 } from '@/lib/resources.api'
 
 const queryKeys = {
   templates: {
     all: ['templates'] as const,
-    rehab: () => [...queryKeys.templates.all, 'rehab'] as const,
-    fitness: () => [...queryKeys.templates.all, 'fitness'] as const,
+    list: (filter?: 'all' | 'REHAB' | 'FITNESS') =>
+      [...queryKeys.templates.all, 'list', filter || 'all'] as const,
     details: () => [...queryKeys.templates.all, 'detail'] as const,
     detailId: (id: string) => [...queryKeys.templates.details(), id] as const,
-    // 新增：列表带 exercises 预览
-    listWithExercises: (type: 'rehab' | 'fitness') => [...queryKeys.templates.all, type, 'withExercises'] as const,
   },
 }
 
-interface UseTemplateOptions {
-  enabled?: boolean
+/**
+ * 获取模板列表（统一 Hook，支持筛选）
+ */
+export function useTemplates(filter?: 'all' | 'REHAB' | 'FITNESS') {
+  return useQuery({
+    queryKey: queryKeys.templates.list(filter),
+    queryFn: () => getTemplates({ type: filter }),
+    select: (data) => data.templates,
+    staleTime: 30 * 60 * 1000, // 30 分钟（模板数据变化少）
+  })
 }
 
 /**
  * 获取康复训练模板列表
+ * @deprecated 使用 useTemplates 替代
  */
-export function useRehabTemplates(options?: UseTemplateOptions) {
-  return useQuery({
-    queryKey: queryKeys.templates.rehab(),
-    queryFn: getRehabTemplates,
-    select: (data) => data.templates,
-    staleTime: 30 * 60 * 1000, // 30 分钟（模板数据变化少）
-    enabled: options?.enabled ?? true,
-  })
+export function useRehabTemplates() {
+  return useTemplates('REHAB')
 }
 
 /**
  * 获取锻炼模板列表
+ * @deprecated 使用 useTemplates 替代
  */
-export function useFitnessTemplates(options?: UseTemplateOptions) {
-  return useQuery({
-    queryKey: queryKeys.templates.fitness(),
-    queryFn: getFitnessTemplates,
-    select: (data) => data.templates,
-    staleTime: 30 * 60 * 1000, // 30 分钟
-    enabled: options?.enabled ?? true,
-  })
+export function useFitnessTemplates() {
+  return useTemplates('FITNESS')
 }
 
 /**

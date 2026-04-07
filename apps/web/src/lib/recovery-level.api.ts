@@ -4,7 +4,7 @@ import { API_BASE_URL, getApiOptions, handleApiResponse } from './api-config'
 export interface RecoveryLevel {
   id: string
   userId: string
-  userRehabPlanId: string
+  userPlanId: string
   recoveryLevel: number
   notes: string | null
   createdAt: string
@@ -24,42 +24,38 @@ export interface RecoveryLevelCompare {
 }
 
 export interface RecoveryLevelFormData {
-  userRehabPlanId: string
+  userPlanId: string
   recoveryLevel: number
   notes?: string
 }
 
 export interface ActivePlan {
   planId: string
-  planName: string
   nameZh: string
   nameEn?: string | null
-  currentWeek: number
-  totalWeeks: number
   expectedEndDate: string
 }
 
 export interface PendingPlan {
   planId: string
-  planName: string
   nameZh: string
   nameEn?: string | null
   completedAt: string
   templateRecoveryLevel: number
+  type: 'pending'
 }
 
 export interface CompletedWithRecovery {
   planId: string
-  planName: string
   nameZh: string
   nameEn?: string | null
   completedAt: string
-  totalWeeks: number
   templateRecoveryLevel: number
   userRecoveryLevel: number | null
   difference: number | null
   recoveryGrade: string
   gradeIcon: string
+  type: 'completed'
 }
 
 export interface RecoveryOverview {
@@ -67,9 +63,9 @@ export interface RecoveryOverview {
   activePlans: ActivePlan[]
   pendingPlans: PendingPlan[]
   completedWithRecovery: CompletedWithRecovery[]
+  allPlans: (PendingPlan | CompletedWithRecovery)[]
   stats: {
     totalRecorded: number
-    avgDifference: number
   }
 }
 

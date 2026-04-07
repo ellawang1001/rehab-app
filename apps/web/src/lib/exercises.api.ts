@@ -123,9 +123,9 @@ export async function uploadImage(file: File): Promise<{
   const token = localStorage.getItem('auth_token')
   const response = await fetch(`${API_BASE_URL}/api/upload/image`, {
     method: 'POST',
-    headers: {
+    headers: token ? {
       Authorization: `Bearer ${token}`,
-    },
+    } : undefined,
     body: formData,
   })
 

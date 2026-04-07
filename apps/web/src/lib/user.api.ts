@@ -4,7 +4,7 @@ import { API_BASE_URL, getApiOptions, handleApiResponse } from './api-config'
 export interface UserRehabPlan {
   id: string
   userId: string
-  surgeryId: string | null
+  surgeryDate: string | null  // 手术日期（不依赖 Surgery 记录）
   templateId: string
   status: 'ACTIVE' | 'COMPLETED'
   isCustomized: boolean
@@ -18,18 +18,13 @@ export interface UserRehabPlan {
     id: string
     nameZh: string
     nameEn: string
-    surgeryType: string
+    surgeryType?: string
     descriptionZh: string | null
     totalWeeks: number
     isActive: boolean
     createdAt: string
     updatedAt: string
     createdBy: string | null
-  }
-  surgery?: {
-    id: string
-    surgeryType: string
-    surgeryDate: string
   }
 }
 

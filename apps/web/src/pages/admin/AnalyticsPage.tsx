@@ -10,7 +10,6 @@ interface AnalyticsData {
   totalCheckins: number
   totalRehabPlans: number
   totalFitnessPlans: number
-  totalSurgeries: number
   activeUsers: number
   completionRate: number
   checkinTrend: { date: string; count: number }[]
@@ -233,19 +232,8 @@ export default function AnalyticsPage() {
           </Card>
         </div>
 
-        {/* Third Row Stats */}
-        <div className="grid gap-4 md:grid-cols-3 mb-8">
-          <Card>
-            <CardHeader>
-              <CardTitle>手术记录</CardTitle>
-              <CardDescription>平台记录的手术总数</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="text-4xl font-bold text-purple-600">{data?.totalSurgeries}</p>
-              <p className="text-sm text-gray-500 mt-2">条手术记录</p>
-            </CardContent>
-          </Card>
-
+        {/* Third Row Stats - User Stats */}
+        <div className="grid gap-4 md:grid-cols-2 mb-8">
           <Card>
             <CardHeader>
               <CardTitle>管理员</CardTitle>

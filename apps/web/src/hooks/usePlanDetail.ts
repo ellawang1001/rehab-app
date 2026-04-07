@@ -1,6 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { getUserRehabPlan, updateRehabPlanStatus } from '@/lib/rehab-plans.api'
-import { getUserFitnessPlan, updateFitnessPlanStatus } from '@/lib/fitness-plans.api'
+import { getUserPlan } from '@/lib/user-plans.api'
 import { getPlanCheckins, createCheckin, type CheckinFormData } from '@/lib/checkins.api'
 
 const queryKeys = {
@@ -11,6 +10,9 @@ const queryKeys = {
   checkins: {
     all: ['checkins'] as const,
     plan: (planId: string) => [...queryKeys.checkins.all, 'plan', planId] as const,
+    today: () => [...queryKeys.checkins.all, 'today'] as const,
+    stats: () => [...queryKeys.checkins.all, 'stats'] as const,
+    statsByPlan: (planId: string, planType: string) => [...queryKeys.checkins.all, 'statsByPlan', planId, planType] as const,
   },
 }
 
@@ -20,44 +22,20 @@ const queryKeys = {
 export function prefetchPlanDetail(queryClient: any, id: string) {
   return queryClient.prefetchQuery({
     queryKey: queryKeys.planDetail.detail(id),
-    queryFn: async () => {
-      const [rehabResult, fitnessResult] = await Promise.allSettled([
-        getUserRehabPlan(id),
-        getUserFitnessPlan(id),
-      ])
-
-      if (rehabResult.status === 'fulfilled') {
-        return { plan: rehabResult.value.plan, planType: 'REHAB' as const }
-      }
-      if (fitnessResult.status === 'fulfilled') {
-        return { plan: fitnessResult.value.plan, planType: 'FITNESS' as const }
-      }
-      throw new Error('Plan not found')
-    },
+    queryFn: () => getUserPlan(id),
     staleTime: 5 * 60 * 1000,
   })
 }
 
 /**
- * 获取计划详情（自动识别康复/健身计划）
+ * 获取计划详情（统一接口）
  */
 export function usePlanDetail(id: string | null) {
   return useQuery({
     queryKey: queryKeys.planDetail.detail(id || ''),
-    queryFn: async () => {
-      // 并行尝试两个计划类型，取先成功的那个
-      const [rehabResult, fitnessResult] = await Promise.allSettled([
-        getUserRehabPlan(id!),
-        getUserFitnessPlan(id!),
-      ])
-
-      if (rehabResult.status === 'fulfilled') {
-        return { plan: rehabResult.value.plan, planType: 'REHAB' as const }
-      }
-      if (fitnessResult.status === 'fulfilled') {
-        return { plan: fitnessResult.value.plan, planType: 'FITNESS' as const }
-      }
-      throw new Error('Plan not found')
+    queryFn: () => {
+      const data = getUserPlan(id!)
+      return data
     },
     staleTime: 5 * 60 * 1000,
     enabled: !!id,
@@ -78,16 +56,23 @@ export function usePlanCheckins(planId: string | null) {
 }
 
 /**
- * 更新计划状态
+ * 更新计划状态（统一接口）
  */
 export function useUpdatePlanStatus() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async ({ id, planType, data }: { id: string; planType: 'REHAB' | 'FITNESS'; data: { status?: string; currentWeek?: number } }) => {
+    mutationFn: async ({ id, data }: { id: string; data: { status?: string; currentWeek?: number } }) => {
+      // 使用统一的更新接口（需要后端添加）
+      // 暂时使用原来的两个接口
+      const plan = await getUserPlan(id)
+      const planType = plan.plan.planType
+
       if (planType === 'REHAB') {
+        const { updateRehabPlanStatus } = await import('@/lib/rehab-plans.api')
         return updateRehabPlanStatus(id, data)
       } else {
+        const { updateFitnessPlanStatus } = await import('@/lib/fitness-plans.api')
         return updateFitnessPlanStatus(id, data)
       }
     },
@@ -106,8 +91,14 @@ export function useCreateCheckin() {
   return useMutation({
     mutationFn: (data: CheckinFormData) => createCheckin(data),
     onSuccess: (_, variables) => {
+      // Invalidate 计划详情的打卡状态
       queryClient.invalidateQueries({ queryKey: queryKeys.checkins.plan(variables.planId) })
       queryClient.invalidateQueries({ queryKey: queryKeys.planDetail.detail(variables.planId) })
+      // Invalidate 今日打卡数据（用于 Dashboard 和打卡页面的待打卡数字）
+      queryClient.invalidateQueries({ queryKey: queryKeys.checkins.today() })
+      // Invalidate 统计数据（用于 stats 页面）
+      queryClient.invalidateQueries({ queryKey: queryKeys.checkins.stats() })
+      queryClient.invalidateQueries({ queryKey: queryKeys.checkins.statsByPlan(variables.planId, variables.planType) })
     },
   })
 }

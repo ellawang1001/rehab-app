@@ -32,7 +32,6 @@ export interface CheckinStats {
 export interface TodayTask {
   planId: string
   planType: 'REHAB' | 'FITNESS'
-  planName: string
   nameZh: string
   nameEn?: string | null
 }
@@ -60,34 +59,6 @@ export async function getTodayCheckinsAll(): Promise<{
     ...getApiOptions(true),
   })
   return handleApiResponse<{ date: string; pendingTasks: TodayTask[]; completedTasks: TodayTask[]; total: number }>(response)
-}
-
-/**
- * 获取今日打卡任务
- */
-export async function getTodayCheckins(): Promise<{
-  date: string
-  tasks: TodayTask[]
-  total: number
-}> {
-  const response = await fetch(`${API_BASE_URL}/api/user/checkins/today`, {
-    ...getApiOptions(true),
-  })
-  return handleApiResponse<{ date: string; tasks: TodayTask[]; total: number }>(response)
-}
-
-/**
- * 获取今日已完成打卡的计划
- */
-export async function getTodayCompletedCheckins(): Promise<{
-  date: string
-  tasks: TodayTask[]
-  total: number
-}> {
-  const response = await fetch(`${API_BASE_URL}/api/user/checkins/today/completed`, {
-    ...getApiOptions(true),
-  })
-  return handleApiResponse<{ date: string; tasks: TodayTask[]; total: number }>(response)
 }
 
 /**

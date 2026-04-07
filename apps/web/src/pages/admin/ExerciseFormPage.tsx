@@ -97,9 +97,9 @@ export default function ExerciseFormPage() {
 
     try {
       const formData = new FormData()
-      formData.append('image', file)
+      formData.append('file', file)
 
-      const response = await fetch(`${API_BASE_URL}/api/admin/exercises/upload/image`, {
+      const response = await fetch(`${API_BASE_URL}/api/upload/image`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${localStorage.getItem('auth_token')}`,
@@ -113,7 +113,7 @@ export default function ExerciseFormPage() {
       }
 
       const data = await response.json()
-      setFormData((prev) => ({ ...prev, mediaUrl: data.imageUrl }))
+      setFormData((prev) => ({ ...prev, mediaUrl: data.url }))
     } catch (err) {
       setError(err instanceof Error ? err.message : '上传失败')
     } finally {

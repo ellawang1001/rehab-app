@@ -38,7 +38,11 @@ export async function handleApiResponse<T>(response: Response): Promise<T> {
   const data = await response.json()
 
   if (!response.ok) {
-    throw new Error(data.error || '请求失败')
+    const error = new Error(data.message || data.error || '请求失败') as any
+    error.error = data.error
+    error.errorCode = data.error
+    error.message = data.message
+    throw error
   }
 
   return data

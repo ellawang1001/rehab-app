@@ -112,9 +112,6 @@ export default function ProgressPage() {
               <a href="/rehab-plans">
                 <Button variant="outline" size="sm" className="bg-white/80 backdrop-blur">康复计划</Button>
               </a>
-              <a href="/profile?tab=body-measurements">
-                <Button variant="outline" size="sm" className="bg-white/80 backdrop-blur">身体数据</Button>
-              </a>
               <a href="/">
                 <Button variant="outline" size="sm" className="bg-white/80 backdrop-blur">返回主页</Button>
               </a>
@@ -280,7 +277,6 @@ export default function ProgressPage() {
           <CardContent className="space-y-3 text-sm text-amber-900/80">
             <p>• 保持规律的康复训练，每天按时完成打卡</p>
             <p>• 如感到异常疼痛或不适，请及时咨询医生</p>
-            <p>• 记录身体数据变化，追踪康复进展</p>
             <p>• 充足的休息和营养同样重要</p>
           </CardContent>
         </Card>

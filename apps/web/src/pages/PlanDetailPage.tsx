@@ -7,6 +7,7 @@ import { DetailPageSkeleton } from '@/components/skeletons'
 import { ConfirmModal } from '@/components/ConfirmModal'
 import { getExerciseName, getSetsReps } from '@/lib/localization'
 import { usePlanDetail, usePlanCheckins, useUpdatePlanStatus, useCreateCheckin } from '@/hooks/usePlanDetail'
+import { useTodayTraining, useCreateTodayCheckin } from '@/hooks/useTodayTraining'
 import { useToast } from '@/components/ui/Toast'
 import {
   Select,
@@ -20,7 +21,7 @@ import {
 const PoseMonitorModal = lazy(() => import('./plan-detail/components/PoseMonitorModal'))
 const MediaPreviewModal = lazy(() => import('./plan-detail/components/MediaPreviewModal'))
 const ExerciseGuideModal = lazy(() => import('./plan-detail/components/ExerciseGuideModal'))
-const TodayPlanView = lazy(() => import('./plan-detail/components/TodayPlanView'))
+const TodayPlanViewLite = lazy(() => import('./plan-detail/components/TodayPlanViewLite').then(module => ({ default: module.TodayPlanViewLite })))
 const AllTrainingView = lazy(() => import('./plan-detail/components/AllTrainingView'))
 
 import { API_BASE_URL } from '@/lib/api-config'
@@ -299,14 +300,26 @@ export default function PlanDetailPage() {
   // 读取来源 Tab 参数
   const fromTab = (searchParams.get('tab') as 'rehab' | 'fitness') || 'rehab'
 
-  // React Query hooks
-  const { data: planData, isLoading } = usePlanDetail(id || null)
-  const { data: checkinStatus = {} } = usePlanCheckins(id || null)
+  // UI state
+  const [viewMode, setViewMode] = useState<'today' | 'all'>('today')
+
+  // React Query hooks - Today 视图（轻量级）
+  const { data: todayData, isLoading: isTodayLoading } = useTodayTraining(id ?? null)
+
+  // AllTraining 视图（完整数据，只在切换时加载）
+  const { data: fullPlanData, isLoading: isFullLoading } = usePlanDetail(
+    viewMode === 'all' && id ? id : null
+  )
+
+  // 打卡状态 - Today 视图只查今天，AllTraining 查全部
+  const todayDate = todayData?.date
+  const { data: checkinStatus = {} } = usePlanCheckins(
+    viewMode === 'all' && id ? id : (todayDate && id ? id : null)
+  )
+
   const updatePlanStatusMutation = useUpdatePlanStatus()
   const createCheckinMutation = useCreateCheckin()
 
-  // UI state
-  const [viewMode, setViewMode] = useState<'today' | 'all'>('today')
   const [selectedDayIndex, setSelectedDayIndex] = useState<number>(0)
   const [monitoringExercise, setMonitoringExercise] = useState<{
     exerciseName: string
@@ -324,17 +337,29 @@ export default function PlanDetailPage() {
   const [showConfirmModal, setShowConfirmModal] = useState(false)
   const [confirmAction, setConfirmAction] = useState<(() => void) | null>(null)
 
-  // 从 hook 获取计划和类型
-  const plan = planData?.plan
-  const planType = planData?.planType
+  // 从 hook 获取计划数据
+  const plan = viewMode === 'today'
+    ? todayData ? {
+        id: id!,
+        planType: todayData.planType,
+        status: todayData.status,
+        startDate: todayData.date,
+        expectedEndDate: '',
+        template: todayData.template,
+      } : null
+    : fullPlanData?.plan
+  const planType = plan?.planType
 
-  // 使用 useMemo 缓存训练日列表计算（只依赖计划数据，不依赖 checkinStatus）
+  // 合并 loading 状态
+  const isLoading = viewMode === 'today' ? isTodayLoading : isFullLoading
+
+  // 为 AllTraining 视图构建训练日列表
   const trainingDays = useMemo(() => {
-    if (!plan?.exercisesByWeek) return []
-    return buildTrainingDaysList(plan.exercisesByWeek)
-  }, [plan?.exercisesByWeek])
+    if (viewMode !== 'all' || !fullPlanData?.plan?.exercisesByWeek) return []
+    return buildTrainingDaysList(fullPlanData.plan.exercisesByWeek)
+  }, [viewMode, fullPlanData?.plan?.exercisesByWeek])
 
-  // 当训练日列表加载完成时，找到今天的训练日
+  // 当训练日列表加载完成时，找到今天的训练日（仅用于 AllTraining 视图）
   React.useEffect(() => {
     if (trainingDays.length === 0) return
     const today = new Date().toISOString().split('T')[0]
@@ -348,15 +373,15 @@ export default function PlanDetailPage() {
   }, [trainingDays])
 
   const handleComplete = async () => {
-    if (!id || !planType) return
+    if (!id) return
     setConfirmAction(() => executeComplete)
     setShowConfirmModal(true)
   }
 
   const executeComplete = async () => {
-    if (!id || !planType) return
+    if (!id) return
     try {
-      await updatePlanStatusMutation.mutateAsync({ id, planType, data: { status: 'COMPLETED' } })
+      await updatePlanStatusMutation.mutateAsync({ id, data: { status: 'COMPLETED' } })
       showToast(t('planDetail.planCompleted'), 'success')
       navigate(`/my-plans?tab=${fromTab}`)
     } catch (err) {
@@ -445,7 +470,7 @@ export default function PlanDetailPage() {
             </div>
             <nav className="flex items-center gap-2">
               <Button variant="outline" size="sm" onClick={() => navigate(`/my-plans?tab=${fromTab}`)}>
-                {t('common.backToList')}
+                {t('templateDetail.backToList')}
               </Button>
             </nav>
           </div>
@@ -461,9 +486,6 @@ export default function PlanDetailPage() {
             <div className="flex items-center justify-between">
               <div>
                 <CardTitle className="text-gray-900">{getExerciseName(plan.template, i18n.language)}</CardTitle>
-                <CardDescription className="text-gray-600">
-                  {t('myPlans.week')} {plan.currentWeek} {t('myPlans.of')} {t('planDetail.totalWeeks')} {plan.totalWeeks} {t('planDetail.weeks')}
-                </CardDescription>
               </div>
               <div className="flex gap-2">
                 {plan.status === 'ACTIVE' && (
@@ -526,20 +548,20 @@ export default function PlanDetailPage() {
         </div>
 
         {/* 当天计划视图 */}
-        {viewMode === 'today' && plan.status !== 'COMPLETED' && (
-          <TodayPlanView
-            plan={plan}
-            planType={planType!}
-            trainingDays={trainingDays}
-            checkinStatus={checkinStatus}
-            checkingIn={createCheckinMutation.isPending}
-            onCheckin={handleCheckinForDay}
-            onMonitor={setMonitoringExercise}
-            onPreviewMedia={setPreviewMedia}
-            setGuideExercise={setGuideExercise}
-            t={t}
-            i18n={i18n}
-          />
+        {viewMode === 'today' && plan.status !== 'COMPLETED' && todayData && (
+          <Suspense fallback={<div className="py-8 text-center text-gray-500">{t('common.loading')}</div>}>
+            <TodayPlanViewLite
+              todayData={todayData}
+              checkinStatus={checkinStatus}
+              checkingIn={createCheckinMutation.isPending}
+              onCheckin={() => handleCheckinForDay(todayData.date)}
+              onMonitor={setMonitoringExercise}
+              onPreviewMedia={setPreviewMedia}
+              setGuideExercise={setGuideExercise}
+              t={t}
+              i18n={i18n}
+            />
+          </Suspense>
         )}
 
         {/* 计划已完成提示 */}

@@ -219,9 +219,9 @@ export default function RehabTemplateDetailPage() {
     setUploadingDescImage(true)
     try {
       const formData = new FormData()
-      formData.append('image', file)
+      formData.append('file', file)
 
-      const response = await fetch(`${API_BASE_URL}/api/admin/exercises/upload/image`, {
+      const response = await fetch(`${API_BASE_URL}/api/upload/image`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${localStorage.getItem('auth_token')}`,
@@ -235,7 +235,7 @@ export default function RehabTemplateDetailPage() {
       }
 
       const data = await response.json()
-      setDescriptionData((prev) => ({ ...prev, imageUrl: data.imageUrl }))
+      setDescriptionData((prev) => ({ ...prev, imageUrl: data.url }))
     } catch (err) {
       alert(err instanceof Error ? err.message : '上传失败')
     } finally {
