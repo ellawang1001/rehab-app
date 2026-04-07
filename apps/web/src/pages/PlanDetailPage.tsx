@@ -343,7 +343,8 @@ export default function PlanDetailPage() {
         id: id!,
         planType: todayData.planType,
         status: todayData.status,
-        startDate: todayData.date,
+        // 康复计划使用 surgeryDate，健身计划使用 startDate，与列表页一致
+        startDate: todayData.planType === 'REHAB' ? (todayData.surgeryDate || todayData.startDate) : todayData.startDate,
         expectedEndDate: todayData.expectedEndDate,
         template: todayData.template,
       } : null
@@ -505,7 +506,7 @@ export default function PlanDetailPage() {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <p className="text-sm text-gray-500">{t('planDetail.startDate')}</p>
-                <p className="font-medium text-gray-800">{new Date(plan.startDate).toLocaleDateString(i18n.language === 'zh' ? 'zh-CN' : 'en-US')}</p>
+                <p className="font-medium text-gray-800">{plan.startDate ? new Date(plan.startDate).toLocaleDateString(i18n.language === 'zh' ? 'zh-CN' : 'en-US') : '-'}</p>
               </div>
               <div className="flex items-center justify-between">
                 <div>

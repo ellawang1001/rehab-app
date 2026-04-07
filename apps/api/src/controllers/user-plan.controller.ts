@@ -252,13 +252,15 @@ export async function getTodayTraining(req: Request, res: Response): Promise<voi
       })
     })
 
-    res.json({
+    const response = {
       date: todayStr,
       week: currentWeek,
       dayOfWeek: today.getDay(),
       planType: plan.planType,
       status: plan.status,
-      expectedEndDate: plan.expectedEndDate,
+      startDate: plan.startDate.toISOString(),
+      surgeryDate: plan.surgeryDate?.toISOString() || null,
+      expectedEndDate: plan.expectedEndDate.toISOString(),
       template: plan.template,
       exercises: todayExercises.map(ex => ({
         id: ex.id,
@@ -268,7 +270,9 @@ export async function getTodayTraining(req: Request, res: Response): Promise<voi
         notes: ex.notes,
         exercise: ex.exercise,
       })),
-    })
+    }
+
+    res.json(response)
   } catch (error) {
     console.error('获取当天训练失败:', {
       message: error instanceof Error ? error.message : '未知错误',
