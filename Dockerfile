@@ -3,8 +3,8 @@ FROM node:20-bookworm
 
 WORKDIR /app
 
-# 安装 OpenSSL 3.0 (Debian Bookworm 默认版本)
-RUN apt-get update && apt-get install -y openssl libssl3 && rm -rf /var/lib/apt/lists/*
+# 安装 OpenSSL 3.0 和 PostgreSQL 客户端
+RUN apt-get update && apt-get install -y openssl libssl3 postgresql-client && rm -rf /var/lib/apt/lists/*
 
 # 复制所有 package.json
 COPY package.json package-lock.json* ./

@@ -2,9 +2,9 @@
 
 echo "🚀 Starting Rehab App API..."
 
-# 清理失败的迁移记录 - 使用 npx prisma db execute
+# 清理失败的迁移记录 - 直接使用 psql
 echo "🔧 Cleaning up failed migration records..."
-npx prisma db execute --script ./apps/api/prisma/migrations/cleanup_migrations.sql --schema=./apps/api/prisma/schema.prisma 2>/dev/null || echo "⚠️ Could not clean migration records"
+PGSSLMODE=require psql "$DATABASE_URL" -c "DELETE FROM \"_prisma_migrations\" WHERE finished_at IS NULL;" 2>/dev/null || echo "⚠️ Could not clean migration records"
 
 # 执行数据库迁移
 echo "📊 Running database migrations..."
