@@ -71,11 +71,16 @@ export async function getDashboardOverview(req: Request, res: Response): Promise
       return Math.max(0, diffDays)
     }
 
-    const checkIsScheduledToday = (plan: any, dayInPlan: number) => {
+    // 获取今天是周几 (0-6, 0=周日)
+    const currentDayOfWeek = now.getDay()
+
+    const checkIsScheduledToday = (plan: any) => {
       const scheduledDays = plan.planExercises?.[0]?.scheduledDays
       if (!scheduledDays || scheduledDays.length === 0) return false
-      const dayOfWeek = dayInPlan % 7
-      return scheduledDays.includes(dayOfWeek)
+      const days = Array.isArray(scheduledDays)
+        ? scheduledDays
+        : JSON.parse(scheduledDays)
+      return days.includes(currentDayOfWeek)
     }
 
     const pendingTasks: any[] = []
@@ -87,7 +92,13 @@ export async function getDashboardOverview(req: Request, res: Response): Promise
 
     activePlans.forEach((plan: any) => {
       const dayInPlan = getDayInPlan(plan.surgeryDate || plan.startDate)
-      const isScheduledToday = checkIsScheduledToday(plan, dayInPlan)
+      const currentWeek = Math.floor(dayInPlan / 7) + 1
+      const isInCurrentWeek = plan.planExercises?.some((pe: any) =>
+        pe.startWeek <= currentWeek && pe.endWeek >= currentWeek
+      )
+      if (!isInCurrentWeek) return
+
+      const isScheduledToday = checkIsScheduledToday(plan)
       if (isScheduledToday && !completedTaskPlanIds.has(plan.id)) {
         pendingTasks.push({
           planId: plan.id,
@@ -208,26 +219,27 @@ export async function getTodayCheckinsAll(req: Request, res: Response): Promise<
       return diffDays >= 0 ? diffDays : 0
     }
 
-    // 检查某个计划练习是否应该今天执行（基于计划天数周期）
-    const shouldExecuteToday = (pe: any, dayInPlan: number) => {
+    // 获取今天是周几 (0-6, 0=周日)
+    const currentDayOfWeek = today.getDay()
+
+    // 检查某个计划练习是否应该今天执行（基于星期几）
+    const shouldExecuteToday = (pe: any) => {
       if (!pe.scheduledDays) return false
 
       const scheduledDays = Array.isArray(pe.scheduledDays)
         ? pe.scheduledDays
         : JSON.parse(pe.scheduledDays)
 
-      // dayInPlan 是计划的第几天（从 0 开始）
-      // scheduledDays 存储的是计划周期中的第几天（0-6）
-      // 例如：scheduledDays=[0,2,4] 表示计划的第 1、3、5 天执行
-      const dayInCycle = dayInPlan % 7
-      return scheduledDays.includes(dayInCycle)
+      // scheduledDays 存储的是星期几（0-6, 0=周日）
+      // 例如：scheduledDays=[0,2,4] 表示每周日、二、四执行
+      return scheduledDays.includes(currentDayOfWeek)
     }
 
     // 检查计划今天是否有训练任务
-    const hasTodayTasks = (plan: any, currentWeek: number, dayInPlan: number) => {
+    const hasTodayTasks = (plan: any, currentWeek: number) => {
       return plan.planExercises.some((pe: any) => {
         if (pe.startWeek > currentWeek || pe.endWeek < currentWeek) return false
-        return shouldExecuteToday(pe, dayInPlan)
+        return shouldExecuteToday(pe)
       })
     }
 
@@ -237,7 +249,7 @@ export async function getTodayCheckinsAll(req: Request, res: Response): Promise<
         const dayInPlan = getDayInPlan(plan.startDate)
         if (dayInPlan < 0) return false
         const currentWeek = Math.floor(dayInPlan / 7) + 1
-        return hasTodayTasks(plan, currentWeek, dayInPlan)
+        return hasTodayTasks(plan, currentWeek)
       })
       .map((plan) => ({
         planId: plan.id,
