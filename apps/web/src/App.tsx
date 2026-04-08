@@ -70,7 +70,10 @@ function ScrollToTop() {
   const { pathname } = useLocation()
 
   useEffect(() => {
-    window.scrollTo(0, 0)
+    // 使用 requestAnimationFrame 确保在下一帧滚动
+    requestAnimationFrame(() => {
+      window.scrollTo(0, 0)
+    })
   }, [pathname])
 
   return null

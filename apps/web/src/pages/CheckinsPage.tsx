@@ -82,7 +82,7 @@ export default function CheckinsPage() {
             </div>
           </div>
         </header>
-        <main className="container mx-auto px-4 py-6">
+        <main className="container mx-auto px-4 pt-6 pb-6">
           <div className="mb-6">
             <div className="rounded-2xl p-6 bg-gradient-to-r from-orange-500 to-pink-500 animate-pulse">
               <div className="h-6 w-3/4 bg-white/30 rounded mb-2" />

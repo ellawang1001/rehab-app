@@ -414,7 +414,7 @@ export default function PlanDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen gradient-bg">
+      <div className="gradient-bg">
         <header className="glass border-b sticky top-0 z-50">
           <div className="container mx-auto px-4 py-4">
             <div className="h-8 w-32 bg-muted animate-pulse rounded-md" />
@@ -449,7 +449,7 @@ export default function PlanDetailPage() {
   }
 
   return (
-    <div className="min-h-screen gradient-bg">
+    <div className="gradient-bg">
       {/* Header - 玻璃态导航栏 */}
       <header className="glass border-b sticky top-0 z-50">
         <div className="container mx-auto px-4 py-3">
@@ -479,7 +479,7 @@ export default function PlanDetailPage() {
       </header>
 
       {/* Main Content */}
-      <main className="container mx-auto px-4 py-6">
+      <main className="container mx-auto px-4 pt-6 pb-6">
         <div className="max-w-4xl mx-auto">
           {/* 计划概览卡片 */}
         <Card className="mb-6 bg-gradient-to-r from-blue-50 to-purple-50 border-0 text-gray-800 shadow-lg slide-up">

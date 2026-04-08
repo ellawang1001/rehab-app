@@ -54,7 +54,7 @@ export const TodayPlanViewLite = React.memo(({
 
   return (
     <Card className="mb-6 bg-white/80 backdrop-blur slide-up">
-      <CardContent>
+      <CardContent className="pt-6">
         {todayData.exercises.length === 0 ? (
           <p className="text-gray-500 text-center py-8">{t('planDetail.noTrainingToday')}</p>
         ) : (

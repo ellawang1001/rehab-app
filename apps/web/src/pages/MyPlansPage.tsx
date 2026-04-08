@@ -131,7 +131,7 @@ export default function MyPlansPage() {
     return (
       <div className="min-h-screen gradient-bg">
         <Header />
-        <main className="container mx-auto px-4 py-8">
+        <main className="container mx-auto px-4 pt-8 pb-8">
           <PlanListSkeleton count={6} />
         </main>
       </div>
@@ -142,7 +142,7 @@ export default function MyPlansPage() {
     <div className="min-h-screen gradient-bg">
       <Header />
 
-      <main className="container mx-auto px-4 py-8">
+      <main className="container mx-auto px-4 pt-8 pb-8">
         {/* 筛选器 */}
         <div className="mb-8">
           <div className="flex flex-col gap-3">

@@ -108,15 +108,10 @@ export default function NotificationSettingsPage() {
           </div>
 
           <Card className="mb-6 bg-white/80 backdrop-blur">
-            <CardHeader>
-              <CardTitle className="text-primary">{t('profile.emailNotifications')}</CardTitle>
-              <CardDescription>{t('profile.emailNotifications')}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent className="space-y-6 pt-6">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="font-medium">{t('common.email')}</p>
-                  <p className="text-sm text-gray-500">{t('profile.emailNotifications')}</p>
                 </div>
                 <Switch
                   checked={formData.emailEnabled}
@@ -127,7 +122,6 @@ export default function NotificationSettingsPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="font-medium">{t('profile.checkinReminderTime')}</p>
-                  <p className="text-sm text-gray-500">{t('profile.checkinReminderTime')}</p>
                 </div>
                 <Input
                   type="time"
@@ -140,7 +134,6 @@ export default function NotificationSettingsPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="font-medium">{t('profile.missedCheckinAlert')}</p>
-                  <p className="text-sm text-gray-500">{t('profile.missedCheckinAlert')}</p>
                 </div>
                 <Switch
                   checked={formData.missedCheckinAlert}
@@ -151,7 +144,6 @@ export default function NotificationSettingsPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="font-medium">{t('profile.weeklySummary')}</p>
-                  <p className="text-sm text-gray-500">{t('profile.weeklySummary')}</p>
                 </div>
                 <Switch
                   checked={formData.weeklySummary}
@@ -162,7 +154,6 @@ export default function NotificationSettingsPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="font-medium">{t('profile.planCompletion')}</p>
-                  <p className="text-sm text-gray-500">{t('profile.planCompletion')}</p>
                 </div>
                 <Switch
                   checked={formData.planCompletion}

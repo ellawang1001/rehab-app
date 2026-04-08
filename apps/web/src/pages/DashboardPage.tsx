@@ -78,7 +78,7 @@ export default function DashboardPage() {
         </div>
       </header>
 
-      <main className="container mx-auto px-4 py-6">
+      <main className="container mx-auto px-4 pt-6 pb-6">
         <div className="mb-6">
           <div className="rounded-2xl p-6 shadow-lg bg-white border-gray-200">
             <p className="text-lg text-gray-900">

@@ -1,7 +1,7 @@
 import { useState, useMemo, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Card, CardContent } from '@/components/ui/Card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select'
 import { useCheckinStatsByPlan } from '@/hooks/useCheckins'
@@ -96,7 +96,7 @@ export default function CheckinStatsPage() {
             </div>
           </div>
         </header>
-        <main className="container mx-auto px-4 py-8">
+        <main className="container mx-auto px-4 pt-6 pb-8">
           <div className="max-w-5xl mx-auto">
             <Card className="bg-red-50 border-red-200">
               <CardContent className="py-8 text-center">
@@ -139,7 +139,7 @@ export default function CheckinStatsPage() {
             </div>
           </div>
         </header>
-        <main className="container mx-auto px-4 py-8">
+        <main className="container mx-auto px-4 pt-6 pb-8">
           <div className="max-w-5xl mx-auto">
             <div className="h-12 rounded-xl bg-muted animate-pulse mb-6" />
             <div className="h-24 rounded-2xl bg-muted animate-pulse mb-6" />
@@ -190,7 +190,7 @@ export default function CheckinStatsPage() {
       </header>
 
       {/* Main Content */}
-      <main className="container mx-auto px-4 py-8">
+      <main className="container mx-auto px-4 pt-6 pb-8">
         <div className="max-w-5xl mx-auto">
 
           {/* 计划选择器卡片 */}
