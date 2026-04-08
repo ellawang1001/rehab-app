@@ -1,7 +1,7 @@
 import { useState, useMemo, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
+import { Card, CardContent } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select'
 import { useCheckinStatsByPlan } from '@/hooks/useCheckins'
@@ -12,7 +12,7 @@ export default function CheckinStatsPage() {
   const { t, i18n } = useTranslation()
 
   // 获取所有计划列表（康复 + 健身合并）
-  const { data: allPlans = [], isLoading: plansLoading } = useUserPlans({ status: 'all', planType: 'all' })
+  const { data: allPlans = [], isLoading: plansLoading, error: plansError } = useUserPlans({ status: 'all', planType: 'all' })
 
   // 选中的计划 ID（用户在下拉框中选择的）
   const [selectedPlanId, setSelectedPlanId] = useState<string>('')
@@ -37,7 +37,7 @@ export default function CheckinStatsPage() {
   }, [allPlans])
 
   // 获取选中计划的打卡统计（只有点击确定后才加载）
-  const { data: stats, isLoading: statsLoading } = useCheckinStatsByPlan(
+  const { data: stats, isLoading: statsLoading, error: statsError } = useCheckinStatsByPlan(
     confirmedPlanId || null,
     confirmedPlanId ? sortedPlans.find(p => p.id === confirmedPlanId)?.planType || null : null
   )
@@ -46,6 +46,14 @@ export default function CheckinStatsPage() {
   const selectedPlan = useMemo(() => {
     return sortedPlans.find(p => p.id === confirmedPlanId)
   }, [sortedPlans, confirmedPlanId])
+
+  // 调试日志
+  console.log('[CheckinStats] allPlans:', allPlans)
+  console.log('[CheckinStats] sortedPlans:', sortedPlans)
+  console.log('[CheckinStats] confirmedPlanId:', confirmedPlanId)
+  console.log('[CheckinStats] stats:', stats)
+  console.log('[CheckinStats] plansError:', plansError)
+  console.log('[CheckinStats] statsError:', statsError)
 
   // 格式化日期 - 使用 useCallback 缓存函数引用
   const formatDate = useCallback((dateString: string) => {
@@ -61,6 +69,51 @@ export default function CheckinStatsPage() {
   }
 
   const isLoading = plansLoading || statsLoading
+
+  // 显示错误信息
+  if (plansError || statsError) {
+    const errorMessage = plansError?.message || statsError?.message || t('common.error')
+    return (
+      <div className="min-h-screen gradient-bg">
+        <header className="glass border-b sticky top-0 z-50">
+          <div className="container mx-auto px-4 py-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <svg className="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <circle cx="12" cy="12" r="10" className="text-green-500 opacity-30" />
+                  <path d="M22 12h-4l-3 9L9 3l-3 9H2" className="text-blue-500" />
+                </svg>
+                <div>
+                  <h1 className="text-2xl font-bold text-primary">{t('app.name')}</h1>
+                  <p className="text-sm text-muted-foreground">{t('checkins.statsPage.title')}</p>
+                </div>
+              </div>
+              <nav>
+                <Link to="/dashboard">
+                  <Button variant="outline">{t('common.backToHome')}</Button>
+                </Link>
+              </nav>
+            </div>
+          </div>
+        </header>
+        <main className="container mx-auto px-4 py-8">
+          <div className="max-w-5xl mx-auto">
+            <Card className="bg-red-50 border-red-200">
+              <CardContent className="py-8 text-center">
+                <p className="text-red-600 mb-4">{errorMessage}</p>
+                <p className="text-sm text-muted-foreground">
+                  {t('checkins.statsPage.loginRequired')}
+                </p>
+                <Link to="/login">
+                  <Button className="mt-4">{t('auth.login')}</Button>
+                </Link>
+              </CardContent>
+            </Card>
+          </div>
+        </main>
+      </div>
+    )
+  }
 
   if (isLoading) {
     return (
