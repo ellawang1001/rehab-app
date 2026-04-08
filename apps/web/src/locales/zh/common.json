@@ -341,6 +341,19 @@
     "recoveryLevelNotes": "备注",
     "analyze": "分析"
   },
+  "browserCheck": {
+    "warningTitle": "浏览器兼容性警告",
+    "warningDescription": "检测到以下问题，应用无法正常运行",
+    "recommendations": {
+      "title": "建议操作",
+      "safari_private": "关闭 Safari 隐私模式",
+      "safari_settings": "设置 → Safari → 高级 → 关闭'隐私浏览'",
+      "use_other_browser": "使用 Chrome / Edge 等其他浏览器"
+    },
+    "buttons": {
+      "retry": "重新检测"
+    }
+  },
   "templateDetail": {
     "loading": "加载模板详情中...",
     "loadFailed": "加载失败",

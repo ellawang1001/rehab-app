@@ -6,6 +6,8 @@ import { getAuthToken } from '../lib/api'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '../components/ui/Card'
+import { BrowserWarningModal } from '@/components/BrowserWarningModal'
+import { checkBrowserCompatibility, type CheckResult } from '@/lib/browserCheck'
 
 export default function LoginPage() {
   const { t } = useTranslation()
@@ -13,6 +15,19 @@ export default function LoginPage() {
   const { login, user } = useAuth()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  // 浏览器兼容性检测状态
+  const [browserCheckResult, setBrowserCheckResult] = useState<{
+    pass: boolean
+    results: CheckResult[]
+    criticalFailures: CheckResult[]
+  } | null>(null)
+
+  // 执行浏览器检测
+  useEffect(() => {
+    const result = checkBrowserCompatibility()
+    setBrowserCheckResult(result)
+  }, [])
 
   // 同步检查 token，避免 useAuth 异步初始化延迟
   const token = getAuthToken()
@@ -33,6 +48,57 @@ export default function LoginPage() {
   // 如果已有 token，不渲染内容
   if (token) {
     return null
+  }
+
+  // 浏览器检测加载中
+  if (browserCheckResult === null) {
+    return (
+      <div className="min-h-screen flex items-center justify-center gradient-bg">
+        <div className="text-lg text-muted-foreground">Loading...</div>
+      </div>
+    )
+  }
+
+  // 浏览器检测失败：Block 用户
+  if (!browserCheckResult.pass) {
+    return (
+      <>
+        {/* 背景内容（模糊处理，阻止交互）*/}
+        <div className="min-h-screen gradient-bg blur-sm pointer-events-none overflow-hidden">
+          {/* Header */}
+          <header className="glass border-b sticky top-0 z-50">
+            <div className="container mx-auto px-4 py-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <svg
+                    className="h-8 w-8"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <circle cx="12" cy="12" r="10" className="text-green-500 opacity-30" />
+                    <path d="M22 12h-4l-3 9L9 3l-3 9H2" className="text-blue-500" />
+                  </svg>
+                  <h1 className="text-xl font-bold text-primary">{t('app.name')}</h1>
+                </div>
+              </div>
+            </div>
+          </header>
+        </div>
+
+        {/* 警告弹窗（模态，阻挡视线）*/}
+        <BrowserWarningModal
+          failures={browserCheckResult.criticalFailures}
+          onRetry={() => {
+            const result = checkBrowserCompatibility()
+            setBrowserCheckResult(result)
+          }}
+        />
+      </>
+    )
   }
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
