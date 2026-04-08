@@ -134,18 +134,19 @@ export const TodayPlanViewLite = React.memo(({
                     </svg>
                     {t('planDetail.exerciseGuide')}
                   </button>
-                  {exercise.exercise.videoUrl && (
+                  {(exercise.exercise.videoUrl || exercise.exercise.mediaUrl) && (
                     <button
                       onClick={() => onMonitor({
                         exerciseName: getExerciseName(exercise.exercise, i18n.language),
                         videoUrl: exercise.exercise.videoUrl,
+                        mediaUrl: exercise.exercise.mediaUrl,
                       })}
-                      className="px-3 py-1 bg-purple-500 text-white rounded-md text-xs hover:bg-purple-600 flex items-center gap-1"
+                      className="px-3 py-1 bg-green-500 text-white rounded-md text-xs hover:bg-green-600 flex items-center gap-1"
                     >
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
                       </svg>
-                      {t('planDetail.monitor')}
+                      {t('planDetail.realtimeMonitor')}
                     </button>
                   )}
                 </div>
