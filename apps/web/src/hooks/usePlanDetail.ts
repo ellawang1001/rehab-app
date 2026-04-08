@@ -23,7 +23,7 @@ export function prefetchPlanDetail(queryClient: any, id: string) {
   return queryClient.prefetchQuery({
     queryKey: queryKeys.planDetail.detail(id),
     queryFn: () => getUserPlan(id),
-    staleTime: 5 * 60 * 1000,
+    staleTime: 10 * 60 * 1000, // 10 分钟
   })
 }
 
@@ -33,11 +33,10 @@ export function prefetchPlanDetail(queryClient: any, id: string) {
 export function usePlanDetail(id: string | null) {
   return useQuery({
     queryKey: queryKeys.planDetail.detail(id || ''),
-    queryFn: () => {
-      const data = getUserPlan(id!)
-      return data
-    },
-    staleTime: 5 * 60 * 1000,
+    queryFn: () => getUserPlan(id!),
+    staleTime: 10 * 60 * 1000, // 10 分钟
+    gcTime: 30 * 60 * 1000, // 30 分钟
+    retry: 1, // 失败后重试 1 次
     enabled: !!id,
   })
 }
@@ -50,7 +49,9 @@ export function usePlanCheckins(planId: string | null) {
     queryKey: queryKeys.checkins.plan(planId || ''),
     queryFn: () => getPlanCheckins(planId!),
     select: (data) => data.checkins,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 10 * 60 * 1000, // 10 分钟
+    gcTime: 30 * 60 * 1000, // 30 分钟
+    retry: 1, // 失败后重试 1 次
     enabled: !!planId,
   })
 }

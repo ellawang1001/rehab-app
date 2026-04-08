@@ -50,7 +50,8 @@ export function useTodayTraining(planId: string | null) {
     queryKey: queryKeys.todayTraining.byPlan(planId!),
     queryFn: () => getTodayTraining(planId!),
     staleTime: 2 * 60 * 1000, // 2 分钟
-    gcTime: 5 * 60 * 1000, // 5 分钟
+    gcTime: 10 * 60 * 1000, // 10 分钟
+    retry: 1, // 失败后重试 1 次
     enabled: !!planId,
   })
 }

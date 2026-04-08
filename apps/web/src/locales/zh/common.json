@@ -336,7 +336,8 @@
     "filterCompleted": "已完成",
     "totalCount": "共 {{count}} 项",
     "noPlansToShow": "暂无计划",
-    "noPendingPlans": "暂无待完成的计划",
+    "noPendingPlans": "暂无待输入的恢复记录",
+    "noCompletedPlans": "暂无已对比的恢复记录",
     "recoveryLevelNotes": "备注",
     "analyze": "分析"
   },

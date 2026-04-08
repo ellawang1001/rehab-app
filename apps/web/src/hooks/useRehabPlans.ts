@@ -60,6 +60,10 @@ export function useUpdateRehabPlanStatus() {
       updateRehabPlanStatus(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.rehabPlans.lists() })
+      // Invalidate 统一计划列表，让 /my-plans 页面刷新
+      queryClient.invalidateQueries({ queryKey: ['userPlans'] })
+      // Invalidate 康复效果数据，让 /recovery-effect 页面刷新
+      queryClient.invalidateQueries({ queryKey: ['recoveryLevels'] })
       // Invalidate 打卡数据，让 CheckinsPage 刷新
       queryClient.invalidateQueries({ queryKey: ['checkins', 'today'] })
       queryClient.invalidateQueries({ queryKey: ['checkins', 'dashboard'] })
@@ -78,8 +82,13 @@ export function useGenerateRehabPlan() {
       generateRehabPlan(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.rehabPlans.lists() })
-      // Invalidate 打卡数据，让 CheckinsPage 刷新
+      // Invalidate 统一计划列表，让 /my-plans 页面刷新
+      queryClient.invalidateQueries({ queryKey: ['userPlans'] })
+      // Invalidate 康复效果数据，让 /recovery-effect 页面刷新
+      queryClient.invalidateQueries({ queryKey: ['recoveryLevels'] })
+      // Invalidate 打卡数据，让 CheckinsPage 和 StatsPage 刷新
       queryClient.invalidateQueries({ queryKey: ['checkins', 'today'] })
+      queryClient.invalidateQueries({ queryKey: ['checkins', 'stats'] })
     },
   })
 }

@@ -20,6 +20,8 @@ export function useUserPlans(filters?: {
     queryKey: queryKeys.userPlans.list(filters || {}),
     queryFn: () => getUserPlans(filters),
     select: (data) => data.plans,
-    staleTime: 5 * 60 * 1000, // 5 分钟
+    staleTime: 10 * 60 * 1000, // 10 分钟
+    gcTime: 30 * 60 * 1000, // 30 分钟
+    retry: 1, // 失败后重试 1 次
   })
 }

@@ -336,7 +336,8 @@
     "filterCompleted": "Completed",
     "totalCount": "{{count}} total",
     "noPlansToShow": "No plans",
-    "noPendingPlans": "No pending plans",
+    "noPendingPlans": "No pending recovery records",
+    "noCompletedPlans": "No completed recovery records",
     "recoveryLevelNotes": "Notes",
     "analyze": "Analyze"
   },

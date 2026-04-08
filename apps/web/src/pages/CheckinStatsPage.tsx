@@ -7,9 +7,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useCheckinStatsByPlan } from '@/hooks/useCheckins'
 import { useUserPlans } from '@/hooks/useUserPlans'
 import { getExerciseName } from '@/lib/localization'
+import { useQueryClient } from '@tanstack/react-query'
 
 export default function CheckinStatsPage() {
   const { t, i18n } = useTranslation()
+  const queryClient = useQueryClient()
 
   // 获取所有计划列表（康复 + 健身合并）
   const { data: allPlans = [], isLoading: plansLoading, error: plansError } = useUserPlans({ status: 'all', planType: 'all' })
@@ -66,6 +68,13 @@ export default function CheckinStatsPage() {
   // 处理确定按钮
   const handleConfirm = () => {
     setConfirmedPlanId(selectedPlanId)
+    // 强制刷新该计划的统计数据
+    const selectedPlan = sortedPlans.find(p => p.id === selectedPlanId)
+    if (selectedPlan) {
+      queryClient.invalidateQueries({
+        queryKey: ['checkins', 'stats', 'plan', selectedPlan.id, selectedPlan.planType]
+      })
+    }
   }
 
   const isLoading = plansLoading || statsLoading

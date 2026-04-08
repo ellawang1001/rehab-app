@@ -1,71 +1,18 @@
-import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { StatsCardSkeleton, CardListSkeleton } from '@/components/skeletons'
 import { getExerciseName } from '@/lib/localization'
-import { API_BASE_URL, getApiOptions } from '@/lib/api-config'
-
-interface CheckinStats {
-  totalCheckins: number
-  completedCheckins: number
-  missedCheckins: number
-  completionRate: number
-  currentStreak: number
-  longestStreak: number
-  weeklyCompletionRates: {
-    week: string
-    rate: number
-  }[]
-}
-
-interface RehabPlan {
-  id: string
-  status: string
-  currentWeek: number
-  template: {
-    nameZh: string
-    nameEn?: string | null
-    totalWeeks: number
-  }
-  startDate: string
-}
+import { useProgressData } from '@/hooks/useProgressData'
 
 export default function ProgressPage() {
   const { t, i18n } = useTranslation()
-  const [checkinStats, setCheckinStats] = useState<CheckinStats | null>(null)
-  const [rehabPlans, setRehabPlans] = useState<RehabPlan[]>([])
-  const [loading, setLoading] = useState(true)
+  const { data, isLoading } = useProgressData()
 
-  useEffect(() => {
-    loadData()
-  }, [])
+  const checkinStats = data?.checkinStats
+  const rehabPlans = data?.rehabPlans || []
 
-  const loadData = async () => {
-    setLoading(true)
-    try {
-      const [checkinsRes, plansRes] = await Promise.all([
-        fetch(`${API_BASE_URL}/api/user/checkins/stats`, getApiOptions(true)),
-        fetch(`${API_BASE_URL}/api/rehab-plans`, getApiOptions(true)),
-      ])
-
-      const checkinsData = await checkinsRes.json()
-      const plansData = await plansRes.json()
-
-      if (checkinsRes.ok) {
-        setCheckinStats(checkinsData.stats)
-      }
-      if (plansRes.ok) {
-        setRehabPlans(plansData.plans || [])
-      }
-    } catch (err) {
-      console.error('加载进度数据失败:', err)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  if (loading) {
+  if (isLoading) {
     return (
       <div className="min-h-screen gradient-bg">
         <header className="glass border-b sticky top-0 z-50">
