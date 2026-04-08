@@ -185,9 +185,9 @@ export async function login(data: LoginData): Promise<AuthResponse> {
  * 用户登出
  */
 export function logout(): void {
-  localStorage.removeItem('auth_token')
+  safeRemoveItem('auth_token')
   // 清除 React Query 缓存，避免切换用户时数据混淆
-  localStorage.removeItem('rehab-app-query-cache')
+  safeRemoveItem('rehab-app-query-cache')
 }
 
 /**
@@ -220,17 +220,53 @@ export async function updateProfile(data: {
 // ============================================
 
 /**
+ * 安全的 localStorage 获取（兼容 Safari 隐私模式）
+ */
+function safeGetItem(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key)
+  } catch (e) {
+    // Safari 隐私模式下 localStorage 不可用
+    console.warn('[Safari Debug] localStorage.getItem failed:', e)
+    return null
+  }
+}
+
+/**
+ * 安全的 localStorage 设置（兼容 Safari 隐私模式）
+ */
+function safeSetItem(key: string, value: string): void {
+  try {
+    window.localStorage.setItem(key, value)
+  } catch (e) {
+    // Safari 隐私模式下 localStorage 不可用
+    console.warn('[Safari Debug] localStorage.setItem failed:', e)
+  }
+}
+
+/**
+ * 安全的 localStorage 删除（兼容 Safari 隐私模式）
+ */
+function safeRemoveItem(key: string): void {
+  try {
+    window.localStorage.removeItem(key)
+  } catch (e) {
+    console.warn('[Safari Debug] localStorage.removeItem failed:', e)
+  }
+}
+
+/**
  * 设置认证令牌
  */
 export function setAuthToken(token: string): void {
-  localStorage.setItem('auth_token', token)
+  safeSetItem('auth_token', token)
 }
 
 /**
  * 获取认证令牌
  */
 export function getAuthToken(): string | null {
-  return localStorage.getItem('auth_token')
+  return safeGetItem('auth_token')
 }
 
 /**

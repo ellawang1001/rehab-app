@@ -46,7 +46,8 @@ if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
   // 监听其他 Tab 的登出事件
   authChannel.onmessage = (event) => {
     if (event.data.type === 'logout') {
-      localStorage.removeItem('auth_token')
+      // 使用 safeRemoveItem 兼容 Safari 隐私模式
+      try { window.localStorage.removeItem('auth_token') } catch (e) {}
       authInitialized = false
       authUser = null
       authVerifyInProgress = false

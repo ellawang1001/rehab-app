@@ -20,6 +20,44 @@ updateTitle()
 // 监听语言变化
 i18n.on('languageChanged', updateTitle)
 
+// ========== 全局错误处理 - 用于调试 Safari 白屏问题 ==========
+// 捕获未处理的 Promise rejection
+window.addEventListener('unhandledrejection', (event) => {
+  console.error('[Safari Debug] Unhandled promise rejection:', event.reason)
+  // 将错误存储到 localStorage，方便通过 Mac Safari 查看
+  try {
+    const errors = JSON.parse(localStorage.getItem('safari-errors') || '[]')
+    errors.push({
+      type: 'unhandledrejection',
+      message: String(event.reason),
+      time: new Date().toISOString(),
+    })
+    localStorage.setItem('safari-errors', JSON.stringify(errors.slice(-10))) // 只保留最近 10 条
+  } catch (e) {
+    console.error('[Safari Debug] Failed to save error:', e)
+  }
+})
+
+// 捕获全局错误
+window.addEventListener('error', (event) => {
+  console.error('[Safari Debug] Global error:', event.message, event.filename, event.lineno)
+  try {
+    const errors = JSON.parse(localStorage.getItem('safari-errors') || '[]')
+    errors.push({
+      type: 'error',
+      message: event.message,
+      source: event.filename,
+      line: event.lineno,
+      column: event.colno,
+      time: new Date().toISOString(),
+    })
+    localStorage.setItem('safari-errors', JSON.stringify(errors.slice(-10)))
+  } catch (e) {
+    console.error('[Safari Debug] Failed to save error:', e)
+  }
+})
+// ============================================================
+
 // 创建 localStorage 持久化
 const localStoragePersister = createSyncStoragePersister({
   storage: window.localStorage,
