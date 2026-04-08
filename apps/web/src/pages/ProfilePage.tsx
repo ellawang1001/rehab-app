@@ -3,11 +3,13 @@ import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { useUserProfile } from '@/hooks/useUserProfile'
+import { useAuth } from '@/hooks/useAuth'
 import { DetailPageSkeleton } from '@/components/skeletons'
-import { logout, getAuthToken, decodeTokenInfo } from '@/lib/api'
+import { getAuthToken, decodeTokenInfo } from '@/lib/api'
 
 export default function ProfilePage() {
   const { t } = useTranslation()
+  const { logout } = useAuth()
 
   // React Query hooks
   const { data: user, isLoading: userLoading } = useUserProfile()

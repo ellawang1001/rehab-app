@@ -186,6 +186,8 @@ export async function login(data: LoginData): Promise<AuthResponse> {
  */
 export function logout(): void {
   localStorage.removeItem('auth_token')
+  // 清除 React Query 缓存，避免切换用户时数据混淆
+  localStorage.removeItem('rehab-app-query-cache')
 }
 
 /**
