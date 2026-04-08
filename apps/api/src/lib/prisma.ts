@@ -30,7 +30,6 @@ if (process.env.NODE_ENV === 'production' && !globalForPrisma.heartbeatInterval)
   globalForPrisma.heartbeatInterval = setInterval(async () => {
     try {
       await prisma.$queryRaw`SELECT 1`
-      console.log('[Prisma] Heartbeat OK at', new Date().toISOString())
     } catch (error) {
       console.error('[Prisma] Heartbeat failed:', error)
     }
