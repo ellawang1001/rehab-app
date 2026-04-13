@@ -37,7 +37,8 @@ echo "✅ Prisma Client generated!"
 
 # 导入 AI 教练种子数据（幂等操作，已存在的数据不会重复插入）
 echo "🌱 Running database seed for AI coach exercise configs..."
-npx prisma db seed --schema=./apps/api/prisma/schema.prisma
+cd apps/api && npx tsx prisma/seed.ts
+cd /app
 
 if [ $? -ne 0 ]; then
   echo "⚠️ Database seed failed! Continuing without seed data..."
