@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../..
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import { getExercise, createExercise, updateExercise, type ExerciseFormData } from '../../lib/exercises.api'
+import { getAiCoachExercises, type AiCoachExerciseInfo } from '../../lib/ai-coach.api'
 import { API_BASE_URL, getApiOptions } from '@/lib/api-config'
 
 export default function ExerciseFormPage() {
@@ -18,6 +19,8 @@ export default function ExerciseFormPage() {
   const [uploadingImage, setUploadingImage] = useState(false)
   const [uploadingVideo, setUploadingVideo] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [aiCoachConfigs, setAiCoachConfigs] = useState<Record<string, AiCoachExerciseInfo[]>>({})
+  const [loadingAiConfigs, setLoadingAiConfigs] = useState(false)
 
   const [formData, setFormData] = useState<ExerciseFormData>({
     nameZh: '',
@@ -28,7 +31,13 @@ export default function ExerciseFormPage() {
     mediaUrl: '',
     videoUrl: '',
     isActive: true,
+    aiCoachConfigId: null,
   })
+
+  // 加载 AI 动作标准列表
+  useEffect(() => {
+    loadAiCoachConfigs()
+  }, [])
 
   // 编辑模式下加载数据
   useEffect(() => {
@@ -36,6 +45,18 @@ export default function ExerciseFormPage() {
       loadExercise()
     }
   }, [id])
+
+  const loadAiCoachConfigs = async () => {
+    setLoadingAiConfigs(true)
+    try {
+      const { exercises } = await getAiCoachExercises()
+      setAiCoachConfigs(exercises)
+    } catch {
+      // 静默失败，不影响表单使用
+    } finally {
+      setLoadingAiConfigs(false)
+    }
+  }
 
   const loadExercise = async () => {
     if (!id) return
@@ -78,6 +99,9 @@ export default function ExerciseFormPage() {
     setFormData((prev) => {
       if (name === 'isActive') {
         return { ...prev, [name]: value === 'true' }
+      }
+      if (name === 'aiCoachConfigId') {
+        return { ...prev, [name]: value || null }
       }
       return { ...prev, [name]: value }
     })
@@ -372,6 +396,36 @@ export default function ExerciseFormPage() {
                         移除视频
                       </button>
                     </div>
+                  )}
+                </div>
+              </div>
+
+              {/* AI 动作标准 */}
+              <div className="space-y-4">
+                <h3 className="font-semibold text-lg">AI 动作标准</h3>
+
+                <div>
+                  <label className="block text-sm font-medium mb-1">关联 AI 动作标准</label>
+                  <select
+                    name="aiCoachConfigId"
+                    value={formData.aiCoachConfigId || ''}
+                    onChange={handleChange}
+                    className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
+                    disabled={loadingAiConfigs}
+                  >
+                    <option value="">-- 不关联 --</option>
+                    {Object.entries(aiCoachConfigs).map(([bodyPart, configs]) => (
+                      <optgroup key={bodyPart} label={bodyPart}>
+                        {configs.map((config) => (
+                          <option key={config.id} value={config.id}>
+                            {config.exerciseNameZh} ({config.exerciseNameEn})
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                  {loadingAiConfigs && (
+                    <p className="mt-1 text-xs text-gray-400">加载中...</p>
                   )}
                 </div>
               </div>

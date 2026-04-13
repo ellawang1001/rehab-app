@@ -16,6 +16,7 @@ import { BrowserRouter, Routes, Route, useNavigate, useLocation } from 'react-ro
 import { Suspense, lazy, useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LanguageSwitcher } from './components/ui/LanguageSwitcher'
+import { ErrorBoundary } from './components/ErrorBoundary'
 
 // 懒加载页面组件 - 代码分割
 const LandingPage = lazy(() => import('./pages/LandingPage'))
@@ -28,6 +29,7 @@ const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'))
 const AnalyticsPage = lazy(() => import('./pages/admin/AnalyticsPage'))
 const RehabTemplatesPage = lazy(() => import('./pages/admin/RehabTemplatesPage'))
 const RehabTemplateDetailPage = lazy(() => import('./pages/admin/RehabTemplateDetailPage'))
+const RehabTemplateEditPage = lazy(() => import('./pages/admin/RehabTemplateEditPage'))
 const RehabPlanDetailPage = lazy(() => import('./pages/RehabPlanDetailPage'))
 const CheckinsPage = lazy(() => import('./pages/CheckinsPage'))
 const CheckinHistoryPage = lazy(() => import('./pages/CheckinHistoryPage'))
@@ -41,6 +43,11 @@ const FitnessPlanDetailPage = lazy(() => import('./pages/FitnessPlanDetailPage')
 const PlanDetailPage = lazy(() => import('./pages/PlanDetailPage'))
 const RecoveryEffectPage = lazy(() => import('./pages/RecoveryEffectPage'))
 const NotificationSettingsPage = lazy(() => import('./pages/NotificationSettingsPage'))
+const RomInputPage = lazy(() => import('./pages/RomInputPage'))
+const RomComparePage = lazy(() => import('./pages/RomComparePage'))
+const BaselineSurveyPage = lazy(() => import('./pages/BaselineSurveyPage'))
+const FinalSurveyPage = lazy(() => import('./pages/FinalSurveyPage'))
+const AICoachPage = lazy(() => import('./pages/AICoachPage'))
 
 // 统一的页面加载组件 - 显示骨架屏风格的 loading
 function PageLoader() {
@@ -139,9 +146,10 @@ function SurgeriesRedirect() {
 function App() {
   return (
     <BrowserRouter>
-      <Suspense fallback={<PageLoader />}>
-        <ScrollToTop />
-        <Routes>
+      <ErrorBoundary>
+        <Suspense fallback={<PageLoader />}>
+          <ScrollToTop />
+          <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
@@ -153,6 +161,7 @@ function App() {
           <Route path="/admin/analytics" element={<AnalyticsPage />} />
           <Route path="/admin/rehab-templates" element={<RehabTemplatesPage />} />
           <Route path="/admin/rehab-templates/:id" element={<RehabTemplateDetailPage />} />
+          <Route path="/admin/rehab-templates/:id/edit" element={<RehabTemplateEditPage />} />
 
           {/* 旧路由重定向 */}
           <Route path="/surgeries" element={<SurgeriesRedirect />} />
@@ -179,12 +188,18 @@ function App() {
           <Route path="/checkins/history" element={<CheckinHistoryPage />} />
           <Route path="/checkins/stats" element={<CheckinStatsPage />} />
           <Route path="/recovery-effect" element={<RecoveryEffectPage />} />
+          <Route path="/recovery-effect/:planId/rom-input" element={<RomInputPage />} />
+          <Route path="/recovery-effect/:planId/rom-compare" element={<RomComparePage />} />
+          <Route path="/recovery-effect/:planId/baseline-survey" element={<BaselineSurveyPage />} />
+          <Route path="/recovery-effect/:planId/final-survey" element={<FinalSurveyPage />} />
           <Route path="/body-measurements" element={<ProfilePage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/progress" element={<ProgressPage />} />
           <Route path="/notifications" element={<NotificationSettingsPage />} />
+          <Route path="/ai-coach" element={<AICoachPage />} />
         </Routes>
       </Suspense>
+    </ErrorBoundary>
     </BrowserRouter>
   )
 }

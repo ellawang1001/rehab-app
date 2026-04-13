@@ -9,7 +9,8 @@ export async function getRecoveryLevelOverview(req: Request, res: Response): Pro
   try {
     const userId = (req as any).user?.userId
 
-    // 一次查询所有计划，应用层过滤（减少数据库查询次数）
+    // 优化：分两次查询，避免嵌套 N+1 问题
+    // 1. 先获取所有计划（不包含 recoveryLevels）
     const allPlans = await prisma.userPlan.findMany({
       where: { userId, planType: 'REHAB' },
       select: {
@@ -24,13 +25,31 @@ export async function getRecoveryLevelOverview(req: Request, res: Response): Pro
             recoveryLevel: true,
           },
         },
-        recoveryLevels: {
-          orderBy: { createdAt: 'desc' },
-          take: 1,
-        },
       },
       orderBy: { completedAt: 'desc' },
     })
+
+    // 2. 一次性获取所有 recoveryLevels（批量查询）
+    const planIds = allPlans.map(p => p.id)
+    const recoveryLevels = await prisma.userRecoveryLevel.findMany({
+      where: {
+        userId,
+        userPlanId: { in: planIds },
+      },
+      select: {
+        userPlanId: true,
+        recoveryLevel: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    })
+
+    // 3. 在内存中构建 map，每个 planId 只取最新的 recoveryLevel
+    const recoveryMap = new Map<string, number>()
+    for (const level of recoveryLevels) {
+      if (!recoveryMap.has(level.userPlanId)) {
+        recoveryMap.set(level.userPlanId, level.recoveryLevel)
+      }
+    }
 
     // 检查用户是否有康复计划
     if (allPlans.length === 0) {
@@ -48,12 +67,12 @@ export async function getRecoveryLevelOverview(req: Request, res: Response): Pro
 
     // 应用层过滤不同状态的计划
     const activePlans = allPlans.filter(p => p.status === 'ACTIVE')
-    const pendingPlans = allPlans.filter(p => p.status === 'COMPLETED' && p.recoveryLevels.length === 0)
-    const completedWithRecovery = allPlans.filter(p => p.status === 'COMPLETED' && p.recoveryLevels.length > 0)
+    const pendingPlans = allPlans.filter(p => p.status === 'COMPLETED' && !recoveryMap.has(p.id))
+    const completedWithRecovery = allPlans.filter(p => p.status === 'COMPLETED' && recoveryMap.has(p.id))
 
     // 构建对比数据
     const recoveryData = completedWithRecovery.map((plan) => {
-      const userRecovery = plan.recoveryLevels[0]?.recoveryLevel || null
+      const userRecovery = recoveryMap.get(plan.id) || null
       const templateRecovery = plan.template.recoveryLevel || 0
       const diff = userRecovery !== null ? userRecovery - templateRecovery : null
 
@@ -166,7 +185,8 @@ export async function getRecoveryLevelCompare(req: Request, res: Response): Prom
   try {
     const userId = (req as any).user?.userId
 
-    // 获取用户已完成的康复计划
+    // 优化：分两次查询，避免嵌套 N+1 问题
+    // 1. 先获取所有已完成计划（不包含 recoveryLevels）
     const completedPlans = await prisma.userPlan.findMany({
       where: {
         userId,
@@ -175,17 +195,35 @@ export async function getRecoveryLevelCompare(req: Request, res: Response): Prom
       },
       include: {
         template: true,
-        recoveryLevels: {
-          orderBy: { createdAt: 'desc' },
-          take: 1,
-        },
       },
       orderBy: { completedAt: 'desc' },
     })
 
+    // 2. 一次性获取所有 recoveryLevels（批量查询）
+    const planIds = completedPlans.map(p => p.id)
+    const recoveryLevels = await prisma.userRecoveryLevel.findMany({
+      where: {
+        userId,
+        userPlanId: { in: planIds },
+      },
+      select: {
+        userPlanId: true,
+        recoveryLevel: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    })
+
+    // 3. 在内存中构建 map，每个 planId 只取最新的 recoveryLevel
+    const recoveryMap = new Map<string, number>()
+    for (const level of recoveryLevels) {
+      if (!recoveryMap.has(level.userPlanId)) {
+        recoveryMap.set(level.userPlanId, level.recoveryLevel)
+      }
+    }
+
     // 构建对比数据
     const compareData = completedPlans.map((plan) => {
-      const userRecovery = plan.recoveryLevels[0]?.recoveryLevel || null
+      const userRecovery = recoveryMap.get(plan.id) || null
       const templateRecovery = plan.template.recoveryLevel || 0
       const diff = userRecovery !== null ? userRecovery - templateRecovery : null
 

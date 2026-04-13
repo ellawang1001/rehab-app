@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { PlanListSkeleton } from '@/components/skeletons'
+import { ImageUpload } from '@/components/ImageUpload'
 import {
   getRehabTemplates,
   deleteRehabTemplate,
@@ -31,6 +32,9 @@ export default function RehabTemplatesPage() {
     rehabType: 'REHAB',
     descriptionZh: '',
     recoveryLevel: 0,
+    bodyPart: '',
+    standardImageZh: '',
+    standardImageEn: '',
   })
 
   const loadTemplates = useCallback(async () => {
@@ -71,9 +75,12 @@ export default function RehabTemplatesPage() {
         rehabType: formData.rehabType,
         descriptionZh: formData.descriptionZh || undefined,
         recoveryLevel: formData.recoveryLevel,
+        bodyPart: formData.bodyPart || undefined,
+        standardImageZh: formData.standardImageZh || undefined,
+        standardImageEn: formData.standardImageEn || undefined,
       })
       setShowCreateForm(false)
-      setFormData({ nameZh: '', nameEn: '', rehabType: 'REHAB', descriptionZh: '', recoveryLevel: 0.0 })
+      setFormData({ nameZh: '', nameEn: '', rehabType: 'REHAB', descriptionZh: '', recoveryLevel: 0.0, bodyPart: '', standardImageZh: '', standardImageEn: '' })
       loadTemplates()
     } catch (err) {
       alert(err instanceof Error ? err.message : '创建失败')
@@ -220,6 +227,39 @@ export default function RehabTemplatesPage() {
                     />
                   </div>
                 </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1 text-gray-700">身体部位</label>
+                  <select
+                    value={formData.bodyPart}
+                    onChange={(e) => setFormData({ ...formData, bodyPart: e.target.value })}
+                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  >
+                    <option value="">请选择</option>
+                    <option value="SHOULDER">肩关节</option>
+                    <option value="KNEE">膝关节</option>
+                    <option value="HIP">髋关节</option>
+                    <option value="ANKLE">踝关节</option>
+                    <option value="ELBOW">肘关节</option>
+                    <option value="WRIST">腕关节</option>
+                    <option value="SPINE">脊柱</option>
+                  </select>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <ImageUpload
+                      label="中文标准图"
+                      value={formData.standardImageZh}
+                      onChange={(url) => setFormData({ ...formData, standardImageZh: url })}
+                    />
+                  </div>
+                  <div>
+                    <ImageUpload
+                      label="英文标准图"
+                      value={formData.standardImageEn}
+                      onChange={(url) => setFormData({ ...formData, standardImageEn: url })}
+                    />
+                  </div>
+                </div>
                 <div className="flex gap-2 pt-2">
                   <Button type="submit" disabled={creating}>
                     {creating ? '创建中...' : '创建模板'}
@@ -302,6 +342,11 @@ export default function RehabTemplatesPage() {
                     <Link to={`/admin/rehab-templates/${template.id}`} className="flex-1">
                       <Button variant="outline" size="sm" className="w-full">
                         编辑
+                      </Button>
+                    </Link>
+                    <Link to={`/admin/rehab-templates/${template.id}/edit`} className="flex-1">
+                      <Button variant="default" size="sm" className="w-full">
+                        修改模板
                       </Button>
                     </Link>
                     <Button

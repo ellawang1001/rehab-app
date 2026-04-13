@@ -13,6 +13,9 @@ import fitnessPlanRoutes from './routes/fitness-plans.routes.js'
 import { recoveryLevelRouter } from './routes/recovery-level.routes.js'
 import uploadRoutes from './routes/upload.routes.js'
 import userPlansRoutes from './routes/user-plans.routes.js'
+import romMeasurementRoutes from './routes/rom-measurement.routes.js'
+import surveyRoutes from './routes/survey.routes.js'
+import aiCoachRoutes from './routes/ai-coach.routes.js'
 import { initScheduledTasks } from './lib/scheduler.js'
 
 dotenv.config()
@@ -23,8 +26,24 @@ const PORT = process.env.PORT || 3001
 // 安全配置
 const isDev = process.env.NODE_ENV !== 'production'
 
-// Middleware
-app.use(helmet())
+// Middleware - 配置 helmet 时排除 /uploads 路由的 CSP 限制
+app.use(helmet({
+  contentSecurityPolicy: false, // 开发环境禁用 CSP，允许跨域加载图片
+  crossOriginEmbedderPolicy: false, // 禁用 COEP
+  crossOriginOpenerPolicy: false, // 禁用 COOP
+  crossOriginResourcePolicy: false, // 禁用 CORP
+}))
+
+// 静态文件服务 - 图片上传（在 CORS 之前注册，添加 CORS 头）
+app.use('/uploads', (req, res, next) => {
+  res.setHeader('Access-Control-Allow-Origin', '*')
+  res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS')
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
+  res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin')
+  next()
+})
+app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')))
+
 app.use(
   cors({
     origin: (origin, callback) => {
@@ -68,9 +87,6 @@ app.use(
 app.use(express.json({ limit: '1mb' }))
 app.use(express.urlencoded({ extended: true, limit: '1mb' }))
 
-// 静态文件服务 - 图片上传
-app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')))
-
 // Health check
 app.get('/health', (_req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() })
@@ -103,6 +119,9 @@ app.use('/api/fitness-plans', fitnessPlanRoutes)
 app.use('/api/user/recovery-levels', recoveryLevelRouter)
 app.use('/api/upload', uploadRoutes)
 app.use('/api/user-plans', userPlansRoutes)
+app.use('/api/user/rom-measurements', romMeasurementRoutes)
+app.use('/api/user/surveys', surveyRoutes)
+app.use('/api/ai-coach', aiCoachRoutes)
 
 // 404 处理器
 app.use((_req, res) => {

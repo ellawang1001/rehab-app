@@ -59,6 +59,7 @@ export const AllTrainingView = React.memo(({
   t,
   i18n,
 }: AllTrainingViewProps) => {
+  const isZh = i18n.language === 'zh'
   const selectedDay = trainingDays[selectedDayIndex]
 
   return (
@@ -86,7 +87,7 @@ export const AllTrainingView = React.memo(({
                       <span className={isToday ? 'text-blue-600 font-medium' : isPast ? 'text-gray-400' : ''}>
                         {formatDate(day.date, i18n.language)}
                       </span>
-                      {isToday && <span className="text-blue-600 text-xs">今日计划</span>}
+                      {isToday && <span className="text-blue-600 text-xs">{isZh ? '今日计划' : "Today's Plan"}</span>}
                       {hasCheckin && <span className="text-green-500">✓</span>}
                       {!hasCheckin && isPast && <span className="text-red-500">✕</span>}
                     </div>

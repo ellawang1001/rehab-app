@@ -12,6 +12,8 @@ import {
   addExerciseToTemplate,
   removeExerciseFromTemplate,
   deleteRehabTemplate,
+  updateRehabTemplate,
+  updateRehabTemplateStatus,
   addDescriptionToTemplate,
   updateTemplateDescription,
   deleteTemplateDescription,
@@ -35,6 +37,8 @@ router.delete('/rehab-phases/:id', deleteRehabPhase)
 router.get('/rehab-templates', getRehabTemplates)
 router.post('/rehab-templates', createRehabTemplate)
 router.get('/rehab-templates/:id', getRehabTemplate)
+router.put('/rehab-templates/:id', updateRehabTemplate)
+router.put('/rehab-templates/:id/status', updateRehabTemplateStatus)
 router.post('/rehab-templates/:id/exercises', addExerciseToTemplate)
 router.delete('/rehab-templates/:templateId/exercises/:exerciseId', removeExerciseFromTemplate)
 router.delete('/rehab-templates/:id', deleteRehabTemplate)

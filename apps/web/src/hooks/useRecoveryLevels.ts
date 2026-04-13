@@ -28,8 +28,9 @@ export function useRecoveryOverview(options?: UseRecoveryOptions) {
     queryKey: queryKeys.recoveryLevels.overview(),
     queryFn: getRecoveryOverview,
     select: (data) => data,
-    staleTime: 5 * 60 * 1000, // 5 分钟
-    gcTime: 10 * 60 * 1000, // 10 分钟
+    staleTime: 10 * 60 * 1000, // 10 分钟
+    gcTime: 30 * 60 * 1000, // 30 分钟
+    retry: 1, // 失败后重试 1 次
     enabled: options?.enabled ?? true,
   })
 }
@@ -42,7 +43,9 @@ export function useRecoveryLevelCompare() {
     queryKey: queryKeys.recoveryLevels.compare(),
     queryFn: getRecoveryLevelCompare,
     select: (data) => data.compareData,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 10 * 60 * 1000, // 10 分钟
+    gcTime: 30 * 60 * 1000, // 30 分钟
+    retry: 1, // 失败后重试 1 次
   })
 }
 

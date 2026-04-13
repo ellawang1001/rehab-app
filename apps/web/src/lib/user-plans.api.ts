@@ -15,6 +15,7 @@ export interface UserPlanListItem {
   template: {
     nameZh: string
     nameEn: string
+    bodyPart: string | null
   }
 }
 

@@ -325,6 +325,7 @@ export default function PlanDetailPage() {
     exerciseName: string
     videoUrl?: string | null
     mediaUrl?: string | null
+    aiCoachConfigId?: string | null
   } | null>(null)
   const [previewMedia, setPreviewMedia] = useState<MediaPreview | null>(null)
   const [guideExercise, setGuideExercise] = useState<{
@@ -333,6 +334,7 @@ export default function PlanDetailPage() {
     description: string
     videoUrl?: string | null
     mediaUrl?: string | null
+    aiCoachConfigId?: string | null
   } | null>(null)
   const [showConfirmModal, setShowConfirmModal] = useState(false)
   const [confirmAction, setConfirmAction] = useState<(() => void) | null>(null)
@@ -606,6 +608,9 @@ export default function PlanDetailPage() {
           exerciseName={monitoringExercise.exerciseName}
           videoUrl={monitoringExercise.videoUrl}
           mediaUrl={monitoringExercise.mediaUrl}
+          aiCoachConfigId={monitoringExercise.aiCoachConfigId}
+          weekNumber={todayData?.week}
+          userPlanId={id}
           onClose={() => setMonitoringExercise(null)}
           t={t}
           i18n={i18n}
@@ -625,15 +630,8 @@ export default function PlanDetailPage() {
       {guideExercise && (
         <ExerciseGuideModal
           guideExercise={guideExercise}
+          weekNumber={todayData?.week}
           onClose={() => setGuideExercise(null)}
-          onMonitor={() => {
-            setMonitoringExercise({
-              exerciseName: guideExercise.exerciseName,
-              videoUrl: guideExercise.videoUrl,
-              mediaUrl: guideExercise.mediaUrl,
-            })
-            setGuideExercise(null)
-          }}
           t={t}
           i18n={i18n}
         />

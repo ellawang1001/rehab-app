@@ -15,6 +15,7 @@ export interface TodayTrainingExercise {
     descriptionEn: string
     videoUrl: string | null
     mediaUrl: string | null
+    aiCoachConfigId: string | null
   }
 }
 

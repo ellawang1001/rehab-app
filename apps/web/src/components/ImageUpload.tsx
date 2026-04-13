@@ -117,6 +117,7 @@ export function ImageUpload({
             <img
               src={value}
               alt="预览"
+              crossOrigin="anonymous"
               className="max-w-xs max-h-48 object-contain rounded-lg border border-gray-200 bg-gray-50"
             />
             <button

@@ -103,6 +103,7 @@ export async function createExercise(req: Request, res: Response): Promise<void>
       descriptionEn,
       mediaUrl,
       videoUrl,
+      aiCoachConfigId,
     } = req.body
 
     // 验证必填字段
@@ -120,6 +121,7 @@ export async function createExercise(req: Request, res: Response): Promise<void>
         descriptionEn,
         mediaUrl: mediaUrl || null,
         videoUrl: videoUrl || null,
+        aiCoachConfigId: aiCoachConfigId || null,
         createdBy: (req as any).user?.id,
       },
       include: {
@@ -150,7 +152,7 @@ export async function createExercise(req: Request, res: Response): Promise<void>
 export async function updateExercise(req: Request, res: Response): Promise<void> {
   try {
     const { id } = req.params
-    const { nameZh, nameEn, type, descriptionZh, descriptionEn, mediaUrl, videoUrl, isActive } = req.body
+    const { nameZh, nameEn, type, descriptionZh, descriptionEn, mediaUrl, videoUrl, isActive, aiCoachConfigId } = req.body
 
     // 检查动作是否存在
     const existing = await prisma.exercise.findUnique({ where: { id } })
@@ -170,6 +172,7 @@ export async function updateExercise(req: Request, res: Response): Promise<void>
         mediaUrl,
         videoUrl,
         isActive,
+        aiCoachConfigId: aiCoachConfigId || null,
       },
       include: {
         creator: {

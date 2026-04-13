@@ -9,20 +9,21 @@ const globalForPrisma = globalThis as unknown as {
   heartbeatInterval: NodeJS.Timeout | undefined
 }
 
-// Prisma 连接池配置
-const prismaConfig = {
-  datasources: {
-    db: {
-      url: process.env.DATABASE_URL,
+// Prisma 连接池配置 - 使用函数方式避免类型问题
+function createPrismaClient() {
+  return new PrismaClient({
+    datasources: {
+      db: {
+        url: process.env.DATABASE_URL,
+      },
     },
-  },
-  // 生产环境减少日志，开发环境保留详细日志便于调试
-  log: process.env.NODE_ENV === 'production'
-    ? ['error']
-    : ['query', 'info', 'warn', 'error'],
+    log: process.env.NODE_ENV === 'production'
+      ? ['error']
+      : ['query', 'info', 'warn', 'error'],
+  })
 }
 
-export const prisma = globalForPrisma.prisma || new PrismaClient(prismaConfig)
+export const prisma = globalForPrisma.prisma || createPrismaClient()
 
 // 生产环境启用心跳机制（保持数据库连接活跃，防止空闲超时断开）
 // 每 5 分钟执行一次简单查询，占用资源可忽略不计

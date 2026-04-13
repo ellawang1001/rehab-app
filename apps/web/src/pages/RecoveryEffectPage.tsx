@@ -1,14 +1,12 @@
-import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react'
-import { Link } from 'react-router-dom'
+import React, { useState, useEffect, useMemo } from 'react'
+import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { StatsCardSkeleton, CardListSkeleton } from '@/components/skeletons'
-import { getExerciseName } from '@/lib/localization'
-import { useToast } from '@/components/ui/Toast'
-import { useRecoveryOverview, useCreateOrUpdateRecoveryLevel } from '@/hooks/useRecoveryLevels'
-import type { PendingPlan, CompletedWithRecovery } from '@/lib/recovery-level.api'
+import { useRecoveryOverview } from '@/hooks/useRecoveryLevels'
+import { useUserPlans } from '@/hooks/useUserPlans'
 import {
   Select,
   SelectContent,
@@ -16,331 +14,382 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/Select'
+import { useToast } from '@/components/ui/Toast'
+import { useRomWeeks, useRomMeasurements, useBatchUpsertRomMeasurements, useRomCompareData } from '@/hooks/useRomMeasurements'
+import RomComparePage from './RomComparePage'
+import BaselineSurveyContent from '@/components/BaselineSurveyContent'
+import FinalSurveyContent from '@/components/FinalSurveyContent'
 
-// 独立的表单卡片组件 - 待输入恢复等级
-interface PendingPlanCardProps {
-  plan: {
-    planId: string
-    nameZh: string
-    nameEn?: string | null
-    completedAt: string
-    templateRecoveryLevel: number
-  }
-  isExpanded: boolean
-  isSaving: boolean
-  onSave: (planId: string, recoveryLevel: string, notes: string) => Promise<void>
-  onToggle: (planId: string) => void
-  t: (key: string) => string
-  i18n: { language: string }
+interface RomItem {
+  item: string
+  value: string
+  notes?: string
 }
 
-const PendingPlanCard = ({
-  plan,
-  isExpanded,
-  isSaving,
-  onSave,
-  onToggle,
-  t,
-  i18n,
-}: PendingPlanCardProps) => {
-  // 每个卡片内部管理自己的表单状态
-  const [recoveryLevel, setRecoveryLevel] = useState('')
-  const [notes, setNotes] = useState('')
-  const prevExpandedRef = useRef(isExpanded)
+// ROM 输入内容组件
+function RomInputContent({ planId, bodyPart: planBodyPart }: { planId: string; bodyPart?: string | null }) {
+  const { t, i18n } = useTranslation()
+  const { showToast, ToastComponent } = useToast()
+  const isZh = i18n.language === 'zh'
 
-  // 收起时清空表单
-  useEffect(() => {
-    if (!isExpanded && prevExpandedRef.current) {
-      setRecoveryLevel('')
-      setNotes('')
+  // ROM 项目名称翻译
+  const translateItemName = (name: string) => {
+    const labels: Record<string, string> = {
+      '前屈': isZh ? '前屈' : 'Flexion',
+      '外展': isZh ? '外展' : 'Abduction',
+      '外旋': isZh ? '外旋' : 'Ext Rotation',
+      '内旋': isZh ? '内旋' : 'Int Rotation',
+      '屈曲': isZh ? '屈曲' : 'Flexion',
+      '伸直': isZh ? '伸直' : 'Extension',
+      '内收': isZh ? '内收' : 'Adduction',
+      '背屈': isZh ? '背屈' : 'Dorsiflexion',
+      '跖屈': isZh ? '跖屈' : 'Plantarflexion',
+      '桡偏': isZh ? '桡偏' : 'Radial Deviation',
+      '尺偏': isZh ? '尺偏' : 'Ulnar Deviation',
+      '活动度': isZh ? '活动度' : 'ROM',
     }
-    prevExpandedRef.current = isExpanded
-  }, [isExpanded])
+    return labels[name] || name
+  }
 
-  const handleSave = useCallback(() => {
-    onSave(plan.planId, recoveryLevel, notes)
-  }, [plan.planId, recoveryLevel, notes, onSave])
+  // 获取周数列表
+  const { data: weeks, isLoading: weeksLoading } = useRomWeeks(planId)
+
+  // 使用计划的 bodyPart，如果没有则从已有数据中提取
+  const bodyParts = useMemo(() => {
+    const planPart = planBodyPart ? [planBodyPart] : []
+    const existingParts = weeks ? Array.from(new Set(weeks.map(w => w.bodyPart))) : []
+    return [...new Set([...planPart, ...existingParts])]
+  }, [weeks, planBodyPart])
+
+  // 选中的周和部位
+  const [selectedWeek, setSelectedWeek] = useState<number | ''>('')
+  const [selectedBodyPart, setSelectedBodyPart] = useState<string>('')
+
+  // 获取当前选择的 ROM 数据
+  const { data: measurements, isLoading: measurementsLoading, refetch } = useRomMeasurements(
+    planId && selectedWeek && selectedBodyPart ? {
+      userPlanId: planId,
+      week: typeof selectedWeek === 'number' ? selectedWeek : undefined,
+      bodyPart: selectedBodyPart || undefined,
+    } : undefined
+  )
+
+  // 保存突变
+  const saveMutation = useBatchUpsertRomMeasurements()
+
+  // ROM 输入项
+  const [romItems, setRomItems] = useState<RomItem[]>([])
+
+  // 当计划有 bodyPart 时，立即自动选中
+  useEffect(() => {
+    if (planBodyPart && !selectedBodyPart) {
+      setSelectedBodyPart(planBodyPart)
+    }
+  }, [planBodyPart, selectedBodyPart])
+
+  // 当 bodyParts 只有一个且没有选中时，自动选中（备用逻辑）
+  useEffect(() => {
+    if (bodyParts.length === 1 && !selectedBodyPart) {
+      setSelectedBodyPart(bodyParts[0])
+    }
+  }, [bodyParts, selectedBodyPart])
+
+  // 当选择新的周/部位时，加载现有数据
+  useEffect(() => {
+    // 获取当前身体部位的默认 ROM 项目
+    const defaultItems = getDefaultRomItems(selectedBodyPart)
+
+    if (measurements && measurements.length > 0) {
+      // 有数据时，只保留默认项目中的数据
+      const filteredMeasurements = measurements.filter(m => defaultItems.includes(m.item))
+      setRomItems(
+        filteredMeasurements.map(m => ({
+          item: m.item,
+          value: m.value.toString(),
+          notes: m.notes || '',
+        }))
+      )
+    } else {
+      // 没有数据时使用默认项目
+      setRomItems(defaultItems.map(item => ({ item, value: '', notes: '' })))
+    }
+  }, [measurements, selectedBodyPart])
+
+  // 处理保存
+  const handleSave = async () => {
+    if (!planId || !selectedWeek || !selectedBodyPart) {
+      showToast(t('rom.selectWeekAndPart'), 'error')
+      return
+    }
+
+    const validItems = romItems.filter(item => item.value && parseFloat(item.value) > 0)
+    if (validItems.length === 0) {
+      showToast(t('rom.enterValidValue'), 'error')
+      return
+    }
+
+    try {
+      await saveMutation.mutateAsync({
+        userPlanId: planId,
+        week: typeof selectedWeek === 'number' ? selectedWeek : 0,
+        bodyPart: selectedBodyPart,
+        measurements: validItems.map(item => ({
+          item: item.item,
+          value: parseFloat(item.value),
+          notes: item.notes,
+        })),
+      })
+      showToast(t('rom.saveSuccess'), 'success')
+      refetch()
+    } catch (err) {
+      showToast(t('common.saveFailed'), 'error')
+    }
+  }
+
+  // 更新某个 ROM 项的值
+  const updateRomItem = (index: number, field: keyof RomItem, value: string) => {
+    setRomItems(prev => prev.map((item, i) =>
+      i === index ? { ...item, [field]: value } : item
+    ))
+  }
+
+  // 添加新的 ROM 项
+  const addRomItem = () => {
+    setRomItems(prev => [...prev, { item: '', value: '', notes: '' }])
+  }
+
+  // 删除 ROM 项
+  const deleteRomItem = (index: number) => {
+    setRomItems(prev => prev.filter((_, i) => i !== index))
+  }
+
+  // 可用周数列表（所有已有数据的周）
+  const availableWeeks = useMemo(() => {
+    if (!weeks) return []
+    return Array.from(new Set(weeks.map(w => w.week))).sort((a, b) => a - b)
+  }, [weeks])
+
+  // 当前选择的身体部位已有数据的周数
+  const weeksWithDataForBodyPart = useMemo(() => {
+    if (!weeks || !selectedBodyPart) return []
+    return Array.from(new Set(
+      weeks.filter(w => w.bodyPart === selectedBodyPart).map(w => w.week)
+    )).sort((a, b) => a - b)
+  }, [weeks, selectedBodyPart])
 
   return (
-    <div className="bg-background rounded-lg p-4 border border-gray-200">
-      <div className="flex items-center justify-between mb-2">
-        <div className="flex-1">
-          <h3 className="font-medium text-lg text-foreground">{getExerciseName(plan, i18n.language)}</h3>
-          <p className="text-sm text-muted-foreground">
-            {t('recovery.completedAt')}: {new Date(plan.completedAt).toLocaleDateString(i18n.language === 'zh' ? 'zh-CN' : 'en-US')}
-          </p>
-          <p className="text-sm text-muted-foreground mt-1">
-            {t('recovery.industryAverage')}: {plan.templateRecoveryLevel}
-          </p>
+    <div className="space-y-4">
+      {/* 选择周和部位 */}
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <label className="block text-sm font-medium mb-1 text-foreground">{t('rom.week')}</label>
+          <Select
+            value={selectedWeek ? selectedWeek.toString() : ''}
+            onValueChange={(value) => setSelectedWeek(value ? parseInt(value) : '')}
+          >
+            <SelectTrigger className="bg-white border-gray-300">
+              <SelectValue placeholder={t('rom.selectWeek')} />
+            </SelectTrigger>
+            <SelectContent className="bg-white">
+              {Array.from({ length: 12 }, (_, i) => i + 1).map((week) => (
+                <SelectItem key={week} value={week.toString()}>
+                  {t('rom.weekNum', { week })}
+                  {weeksWithDataForBodyPart.includes(week) ? ' ✓' : ''}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
-        <Button
-          onClick={() => onToggle(plan.planId)}
-          className="bg-gradient-to-r from-orange-500 to-pink-500 text-white"
-        >
-          {isExpanded ? t('common.cancel') : t('recovery.saveRecovery')}
-        </Button>
+        <div>
+          <label className="block text-sm font-medium mb-1 text-foreground">{t('rom.bodyPart')}</label>
+          <Select
+            value={selectedBodyPart || (bodyParts.length === 1 ? bodyParts[0] : '')}
+            onValueChange={setSelectedBodyPart}
+            disabled={bodyParts.length === 1 || !!selectedBodyPart}
+          >
+            <SelectTrigger className="bg-white border-gray-300">
+              <SelectValue placeholder={t('rom.selectBodyPart')} />
+            </SelectTrigger>
+            <SelectContent className="bg-white">
+              {bodyParts.length > 0 ? (
+                bodyParts.map((part) => (
+                  <SelectItem key={part} value={part}>
+                    {t(`bodyPart.${part.toLowerCase()}`)}
+                  </SelectItem>
+                ))
+              ) : (
+                <>
+                  <SelectItem value="SHOULDER">{t('bodyPart.shoulder')}</SelectItem>
+                  <SelectItem value="KNEE">{t('bodyPart.knee')}</SelectItem>
+                  <SelectItem value="HIP">{t('bodyPart.hip')}</SelectItem>
+                  <SelectItem value="ANKLE">{t('bodyPart.ankle')}</SelectItem>
+                  <SelectItem value="ELBOW">{t('bodyPart.elbow')}</SelectItem>
+                  <SelectItem value="WRIST">{t('bodyPart.wrist')}</SelectItem>
+                </>
+              )}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
-      {/* 展开的输入框 */}
-      {isExpanded && (
-        <div className="mt-4 pt-4 border-t border-orange-100 space-y-4">
-          <div>
-            <label className="block text-sm font-medium mb-1 text-foreground">{t('recovery.recoveryLevel')}</label>
-            <Input
-              type="number"
-              step="0.1"
-              min="0"
-              max="100"
-              value={recoveryLevel}
-              onChange={(e) => setRecoveryLevel(e.target.value)}
-              placeholder="e.g. 75.5"
-              className="bg-white border-gray-300 text-foreground"
-            />
-            <p className="text-xs text-muted-foreground mt-1">{t('recovery.recoveryLevelDesc')}</p>
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1 text-foreground">{t('recovery.notes')}</label>
-            <textarea
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              rows={3}
-              className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-foreground"
-              placeholder={t('recovery.notesPlaceholder')}
-            />
-          </div>
-          <div className="flex gap-2">
-            <Button
-              onClick={handleSave}
-              disabled={isSaving || !recoveryLevel}
-              className="bg-gradient-to-r from-orange-500 to-pink-500 text-white"
-            >
-              {isSaving ? t('common.saving') : t('common.save')}
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => onToggle(plan.planId)}
-            >
-              {t('common.cancel')}
-            </Button>
-          </div>
-        </div>
+      {/* ROM 数据输入 */}
+      {selectedWeek && selectedBodyPart && (
+        <Card className="bg-white border-gray-200">
+          <CardHeader>
+            <CardTitle>
+              {t('rom.inputData', {
+                week: selectedWeek,
+                bodyPart: t(`bodyPart.${selectedBodyPart.toLowerCase()}`),
+              })}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {measurementsLoading ? (
+              <div className="text-center py-8">{t('common.loading')}</div>
+            ) : (
+              <>
+                <div className="space-y-4 mb-6">
+                  {romItems.map((romItem, index) => (
+                    <div key={index} className="grid grid-cols-12 gap-4 items-start">
+                      <div className="col-span-4">
+                        {romItem.item && getDefaultRomItems(selectedBodyPart).includes(romItem.item) ? (
+                          <div className="py-2 px-3 bg-gray-50 rounded-md text-sm border border-gray-300 text-gray-700">
+                            {translateItemName(romItem.item)}
+                          </div>
+                        ) : (
+                          <Input
+                            value={romItem.item}
+                            onChange={(e) => updateRomItem(index, 'item', e.target.value)}
+                            placeholder={t('rom.itemName')}
+                            className="bg-white border-gray-300"
+                          />
+                        )}
+                      </div>
+                      <div className="col-span-3">
+                        <Input
+                          type="number"
+                          step="0.1"
+                          min="0"
+                          max="180"
+                          value={romItem.value}
+                          onChange={(e) => updateRomItem(index, 'value', e.target.value)}
+                          placeholder={t('rom.value')}
+                          className="bg-white border-gray-300"
+                        />
+                      </div>
+                      <div className="col-span-4">
+                        <Input
+                          value={romItem.notes || ''}
+                          onChange={(e) => updateRomItem(index, 'notes', e.target.value)}
+                          placeholder={t('rom.notes')}
+                          className="bg-white border-gray-300"
+                        />
+                      </div>
+                      <div className="col-span-1">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => deleteRomItem(index)}
+                          className="text-red-500 hover:text-red-700"
+                        >
+                          ×
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex gap-4">
+                  <Button
+                    variant="outline"
+                    onClick={addRomItem}
+                    className="bg-white border-gray-300"
+                  >
+                    + {t('rom.addItem')}
+                  </Button>
+                  <Button
+                    onClick={handleSave}
+                    disabled={saveMutation.isPending}
+                    className="bg-gradient-to-r from-blue-500 to-blue-600 text-white"
+                  >
+                    {saveMutation.isPending ? t('common.saving') : t('common.save')}
+                  </Button>
+                </div>
+              </>
+            )}
+          </CardContent>
+        </Card>
       )}
+
+      {/* 提示说明 */}
+      {!selectedWeek || !selectedBodyPart ? (
+        <div className="text-center py-8 text-muted-foreground">
+          {t('rom.selectWeekAndPartDesc')}
+        </div>
+      ) : null}
+
+      {ToastComponent}
     </div>
   )
 }
 
-// 使用 React.memo 避免不必要的重渲染
-const MemoizedPendingPlanCard = React.memo(PendingPlanCard)
-
-// 独立的表单卡片组件 - 已完成对比历史
-interface CompletedPlanCardProps {
-  item: CompletedWithRecovery
-  isExpanded: boolean
-  isSaving: boolean
-  onSave: (planId: string, recoveryLevel: string, notes: string) => Promise<void>
-  onToggle: (planId: string) => void
-  initialRecoveryLevel: string
-  t: (key: string) => string
-  i18n: { language: string }
+// 默认 ROM 项目
+function getDefaultRomItems(bodyPart: string): string[] {
+  switch (bodyPart) {
+    case 'SHOULDER':
+      return ['前屈', '外展', '外旋']
+    case 'KNEE':
+      return ['屈曲', '伸直']
+    case 'HIP':
+      return ['屈曲', '外展', '内收', '外旋', '内旋']
+    case 'ANKLE':
+      return ['背屈', '跖屈']
+    case 'ELBOW':
+      return ['屈曲', '伸直']
+    case 'WRIST':
+      return ['屈曲', '伸直', '桡偏', '尺偏']
+    default:
+      return ['活动度']
+  }
 }
-
-const CompletedPlanCard = ({
-  item,
-  isExpanded,
-  isSaving,
-  onSave,
-  onToggle,
-  initialRecoveryLevel,
-  t,
-  i18n,
-}: CompletedPlanCardProps) => {
-  // 每个卡片内部管理自己的表单状态
-  const [recoveryLevel, setRecoveryLevel] = useState(initialRecoveryLevel)
-  const [notes, setNotes] = useState('')
-
-  // 同步初始值变化
-  React.useEffect(() => {
-    if (!isExpanded) {
-      setRecoveryLevel(initialRecoveryLevel)
-      setNotes('')
-    }
-  }, [isExpanded, initialRecoveryLevel])
-
-  const handleSave = useCallback(() => {
-    onSave(item.planId, recoveryLevel, notes)
-  }, [item.planId, recoveryLevel, notes, onSave])
-
-  return (
-    <Card className="bg-white border-gray-200 card-hover">
-      <CardContent className="pt-6">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex-1">
-            <h3 className="font-medium text-lg text-foreground">{getExerciseName(item, i18n.language)}</h3>
-            <p className="text-sm text-muted-foreground">
-              {t('recovery.completedAt')} {new Date(item.completedAt).toLocaleDateString(i18n.language === 'zh' ? 'zh-CN' : 'en-US')}
-            </p>
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => onToggle(item.planId)}
-          >
-            {isExpanded ? t('common.cancel') : t('common.edit')}
-          </Button>
-        </div>
-
-        {/* 展开的编辑框 */}
-        {isExpanded && (
-          <div className="mt-4 pt-4 border-t space-y-4 mb-4">
-            <div>
-              <label className="block text-sm font-medium mb-1 text-foreground">{t('recovery.recoveryLevel')}</label>
-              <Input
-                type="number"
-                step="0.1"
-                min="0"
-                max="100"
-                value={recoveryLevel}
-                onChange={(e) => setRecoveryLevel(e.target.value)}
-                placeholder="e.g. 75.5"
-                className="bg-white border-gray-300 text-foreground"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-1 text-foreground">{t('recovery.notes')}</label>
-              <textarea
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                rows={3}
-                className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-foreground"
-                placeholder={t('recovery.notesPlaceholder')}
-              />
-            </div>
-            <div className="flex gap-2">
-              <Button
-                onClick={handleSave}
-                disabled={isSaving || !recoveryLevel}
-                className="bg-gradient-to-r from-orange-500 to-pink-500 text-white"
-              >
-                {isSaving ? t('common.saving') : t('common.save')}
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => onToggle(item.planId)}
-              >
-                {t('common.cancel')}
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {/* 进度条对比 */}
-        <div className="grid grid-cols-2 gap-4">
-          <div className="text-center p-3 bg-purple-50 dark:bg-purple-900/20 rounded-lg">
-            <p className="text-xs text-muted-foreground mb-2">{t('recovery.yourRecovery')}</p>
-            <p className={`text-2xl font-bold ${item.userRecoveryLevel !== null ? 'text-purple-600 dark:text-purple-400' : 'text-muted-foreground'}`}>
-              {item.userRecoveryLevel !== null ? item.userRecoveryLevel.toFixed(1) : '-'}
-            </p>
-            <div className="mt-2 h-2 bg-muted rounded-full overflow-hidden">
-              <div
-                className="h-full bg-gradient-to-r from-purple-500 to-purple-600 transition-all"
-                style={{ width: `${item.userRecoveryLevel !== null ? item.userRecoveryLevel : 0}%` }}
-              />
-            </div>
-          </div>
-          <div className="text-center p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
-            <p className="text-xs text-muted-foreground mb-2">{t('recovery.industryAverage')}</p>
-            <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">{item.templateRecoveryLevel.toFixed(1)}</p>
-            <div className="mt-2 h-2 bg-muted rounded-full overflow-hidden">
-              <div
-                className="h-full bg-gradient-to-r from-blue-500 to-blue-600 transition-all"
-                style={{ width: `${(item.templateRecoveryLevel / 100) * 100}%` }}
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* 等级和差异 */}
-        <div className="flex items-center justify-between mt-4">
-          <div>
-            <span className="text-sm">{item.gradeIcon}</span>
-            <span className="ml-2 text-sm font-medium text-foreground">{item.recoveryGrade}</span>
-          </div>
-          <div className={`text-lg font-bold ${
-            item.difference === null ? 'text-muted-foreground' :
-            item.difference > 0 ? 'text-green-600 dark:text-green-400' :
-            item.difference < 0 ? 'text-red-600 dark:text-red-400' : 'text-foreground'
-          }`}>
-            {item.difference === null ? '-' :
-              item.difference > 0 ? `+${item.difference.toFixed(1)} ${t('recovery.higherThanAverage')}` :
-              item.difference < 0 ? `${item.difference.toFixed(1)} ${t('recovery.lowerThanAverage')}` :
-              `±0.0 ${t('recovery.equalAverage')}`
-            }
-          </div>
-        </div>
-      </CardContent>
-    </Card>
-  )
-}
-
-// 使用 React.memo 避免不必要的重渲染
-const MemoizedCompletedPlanCard = React.memo(CompletedPlanCard)
 
 export default function RecoveryEffectPage() {
   const { t, i18n } = useTranslation()
-  const { showToast, ToastComponent } = useToast()
+  const { planId } = useParams<{ planId: string }>()
 
   // React Query hooks
   const { data: overview, isLoading } = useRecoveryOverview()
-  const createOrUpdateRecoveryLevel = useCreateOrUpdateRecoveryLevel()
+  const { data: userPlans } = useUserPlans({ status: 'all', planType: 'REHAB' })
 
-  const [filterType, setFilterType] = useState<'all' | 'pending' | 'completed'>('all')
-  const [tempFilterType, setTempFilterType] = useState<'all' | 'pending' | 'completed'>('all')
-  const [savingRecovery, setSavingRecovery] = useState<string | null>(null)
-  const [expandedPlanId, setExpandedPlanId] = useState<string | null>(null)
+  // 选中的计划
+  const [selectedPlanId, setSelectedPlanId] = useState<string>(planId || '')
+  const [confirmedPlanId, setConfirmedPlanId] = useState<string>(planId || '')
 
-  // 使用后端返回的已排序合并列表
-  const allPlans = overview?.allPlans ?? []
+  // 获取当前选中计划的 bodyPart
+  const selectedPlanBodyPart = useMemo(() => {
+    if (!userPlans || !confirmedPlanId) return null
+    const plan = userPlans.find(p => p.id === confirmedPlanId)
+    return plan?.template?.bodyPart || null
+  }, [userPlans, confirmedPlanId])
 
-  // 根据筛选条件过滤计划
-  const filteredPlans = useMemo(() => {
-    if (filterType === 'all') {
-      return allPlans
-    }
-    return allPlans.filter((plan) => plan.type === filterType)
-  }, [allPlans, filterType])
+  // Tab 状态
+  const [activeTab, setActiveTab] = useState<'rom-input' | 'rom-compare' | 'baseline-survey' | 'final-survey'>('rom-input')
 
-  // 统一的保存处理函数
-  const handleSaveRecovery = useCallback(async (planId: string, recoveryLevel: string, notes: string) => {
-    setSavingRecovery(planId)
-    try {
-      await createOrUpdateRecoveryLevel.mutateAsync({
-        userPlanId: planId,
-        recoveryLevel: parseFloat(recoveryLevel),
-        notes: notes || undefined,
-      })
-      showToast(t('recovery.recoveryLevelSaved'), 'success')
-      setExpandedPlanId(null)
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : t('common.saveFailed'), 'error')
-    } finally {
-      setSavingRecovery(null)
-    }
-  }, [createOrUpdateRecoveryLevel, t, showToast])
+  // 处理选择器变化
+  const handlePlanChange = (value: string) => {
+    setSelectedPlanId(value)
+  }
 
-  const handleToggleExpanded = useCallback((planId: string) => {
-    setExpandedPlanId(prev => prev === planId ? null : planId)
-  }, [])
+  // 处理确认按钮
+  const handleConfirm = () => {
+    setConfirmedPlanId(selectedPlanId)
+  }
 
-  // 处理筛选器变化（临时状态）
-  const handleFilterChange = useCallback((value: string) => {
-    setTempFilterType(value as 'all' | 'pending' | 'completed')
-  }, [])
-
-  // 应用筛选（点击确定按钮）
-  const handleApplyFilter = useCallback(() => {
-    setFilterType(tempFilterType)
-    setExpandedPlanId(null) // 切换筛选时收起展开的卡片
-  }, [tempFilterType])
+  // 处理取消按钮
+  const handleCancel = () => {
+    setConfirmedPlanId('')
+    setSelectedPlanId('')
+    setActiveTab('rom-input')
+  }
 
   if (isLoading) {
     return (
@@ -440,139 +489,125 @@ export default function RecoveryEffectPage() {
       {/* Main Content */}
       <main className="container mx-auto px-4 py-8">
         <div className="max-w-4xl mx-auto">
-          {/* 上部状态区 */}
-          {overview.status === 'NO_PLANS' && (
-            <Card className="mb-8 bg-gradient-to-br from-gray-100 to-gray-200 border-0">
-              <CardContent className="py-12 text-center">
-                <div className="text-6xl mb-4">📋</div>
-                <h2 className="text-xl font-semibold mb-2 text-foreground">{t('recovery.noPlans')}</h2>
-                <p className="text-muted-foreground mb-6">
-                  {t('recovery.noPlansDesc')}
-                </p>
-                <Link to="/exercises">
-                  <Button className="bg-gradient-to-r from-blue-500 to-blue-600 text-white">
-                    {t('recovery.browseExercises')}
-                  </Button>
-                </Link>
-              </CardContent>
-            </Card>
-          )}
-
-          {overview.status === 'HAS_ACTIVE' && (
-            <Card className="mb-8 bg-gradient-to-br from-blue-50 to-indigo-100 border-0">
-              <CardHeader>
-                <div className="flex items-center gap-3">
-                  <span className="text-3xl">💪</span>
-                  <div>
-                    <CardTitle>{t('recovery.inProgress')}</CardTitle>
-                    <CardDescription className="text-muted-foreground">
-                      {t('recovery.inProgressDesc', { count: overview.activePlans.length })}
-                    </CardDescription>
-                  </div>
+          {/* 计划选择器和操作区 */}
+          <Card className="mb-8 bg-white border-gray-200">
+            <CardHeader>
+              <CardTitle>{t('recovery.selectPlan')}</CardTitle>
+              <CardDescription>{t('recovery.selectPlanDesc')}</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex gap-4">
+                <div className="flex-1">
+                  <Select value={selectedPlanId} onValueChange={handlePlanChange}>
+                    <SelectTrigger className="bg-white border-gray-300">
+                      <SelectValue placeholder={t('recovery.selectPlan')} />
+                    </SelectTrigger>
+                    <SelectContent className="bg-white">
+                      {userPlans?.map((plan) => (
+                        <SelectItem key={plan.id} value={plan.id}>
+                          {i18n.language === 'zh'
+                            ? (plan.template?.nameZh || plan.template?.nameEn)
+                            : (plan.template?.nameEn || plan.template?.nameZh)} - {new Date(plan.startDate).toLocaleDateString(i18n.language === 'zh' ? 'zh-CN' : 'en-US')}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {overview.activePlans.map((plan) => (
-                    <div key={plan.planId} className="bg-background rounded-lg p-4 border border-gray-200">
-                      <div className="flex items-center justify-between mb-2">
-                        <h3 className="font-medium text-lg text-foreground">{getExerciseName(plan, i18n.language)}</h3>
-                      </div>
-                      <div className="flex items-center justify-between text-sm text-muted-foreground">
-                        <span>{t('myPlans.expectedEnd')}: {new Date(plan.expectedEndDate).toLocaleDateString(i18n.language === 'zh' ? 'zh-CN' : 'en-US')}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-6 p-4 bg-blue-100/50 rounded-lg">
-                  <p className="text-sm text-blue-800">
-                    💡 {t('recovery.title')}
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* 筛选器 */}
-          {(overview.pendingPlans.length > 0 || overview.completedWithRecovery.length > 0) && (
-            <Card className="mb-8 bg-white border-gray-200">
-              <CardContent className="py-4">
-                <div className="flex items-center gap-4">
-                  <div className="flex-1">
-                    <Select value={tempFilterType} onValueChange={handleFilterChange}>
-                      <SelectTrigger className="bg-white border-gray-300">
-                        <SelectValue placeholder={t('recovery.filterAll')} />
-                      </SelectTrigger>
-                      <SelectContent className="bg-white">
-                        <SelectItem value="all">{t('recovery.filterAll')}</SelectItem>
-                        <SelectItem value="pending">{t('recovery.filterPending')}</SelectItem>
-                        <SelectItem value="completed">{t('recovery.filterCompleted')}</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <Button onClick={handleApplyFilter} className="bg-gradient-to-r from-blue-500 to-blue-600 text-white">
+                {!confirmedPlanId ? (
+                  <Button
+                    onClick={handleConfirm}
+                    disabled={!selectedPlanId}
+                    className="bg-gradient-to-r from-blue-500 to-blue-600 text-white"
+                  >
                     {t('common.confirm')}
                   </Button>
-                </div>
-                <div className="mt-3 text-sm text-muted-foreground">
-                  {t('recovery.totalCount', { count: filteredPlans.length })}
-                </div>
-              </CardContent>
-            </Card>
-          )}
+                ) : (
+                  <Button
+                    onClick={handleCancel}
+                    variant="outline"
+                  >
+                    {t('common.cancel')}
+                  </Button>
+                )}
+              </div>
 
-          {/* 计划列表 - 按创建时间倒序 */}
-          {filteredPlans.length > 0 ? (
-            <div className="space-y-4">
-              {filteredPlans.map((plan) => {
-                if (plan.type === 'pending') {
-                  return (
-                    <MemoizedPendingPlanCard
-                      key={plan.planId}
-                      plan={plan}
-                      isExpanded={expandedPlanId === plan.planId}
-                      isSaving={savingRecovery === plan.planId}
-                      onSave={handleSaveRecovery}
-                      onToggle={handleToggleExpanded}
-                      t={t}
-                      i18n={i18n}
-                    />
-                  )
-                } else {
-                  return (
-                    <MemoizedCompletedPlanCard
-                      key={plan.planId}
-                      item={plan}
-                      isExpanded={expandedPlanId === plan.planId}
-                      isSaving={savingRecovery === plan.planId}
-                      onSave={handleSaveRecovery}
-                      onToggle={handleToggleExpanded}
-                      initialRecoveryLevel={plan.userRecoveryLevel?.toString() || ''}
-                      t={t}
-                      i18n={i18n}
-                    />
-                  )
-                }
-              })}
-            </div>
-          ) : (
-            <Card className="bg-white border-gray-200">
-              <CardContent className="py-12 text-center">
-                <p className="text-muted-foreground">
-                  {filterType === 'all'
-                    ? t('recovery.noPlansToShow')
-                    : filterType === 'pending'
-                    ? t('recovery.noPendingPlans')
-                    : t('recovery.noCompletedPlans')}
-                </p>
-              </CardContent>
-            </Card>
-          )}
+              {/* 四个 Tab 按钮 */}
+              {confirmedPlanId && (
+                <>
+                  <div className="flex gap-2 border-b border-gray-200 pb-1">
+                    <button
+                      onClick={() => setActiveTab('rom-input')}
+                      className={`px-4 py-2 text-sm font-medium transition-colors ${
+                        activeTab === 'rom-input'
+                          ? 'text-blue-600 border-b-2 border-blue-600'
+                          : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      📏 {t('recovery.romInput')}
+                    </button>
+                    <button
+                      onClick={() => setActiveTab('rom-compare')}
+                      className={`px-4 py-2 text-sm font-medium transition-colors ${
+                        activeTab === 'rom-compare'
+                          ? 'text-purple-600 border-b-2 border-purple-600'
+                          : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      📊 {t('recovery.romCompare')}
+                    </button>
+                    <button
+                      onClick={() => setActiveTab('baseline-survey')}
+                      className={`px-4 py-2 text-sm font-medium transition-colors ${
+                        activeTab === 'baseline-survey'
+                          ? 'text-green-600 border-b-2 border-green-600'
+                          : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      📝 {t('recovery.baselineSurvey')}
+                    </button>
+                    <button
+                      onClick={() => setActiveTab('final-survey')}
+                      className={`px-4 py-2 text-sm font-medium transition-colors ${
+                        activeTab === 'final-survey'
+                          ? 'text-orange-600 border-b-2 border-orange-600'
+                          : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      ✅ {t('recovery.finalSurvey')}
+                    </button>
+                  </div>
+
+                  {/* Tab 内容区 */}
+                  <div className="mt-4">
+                    {activeTab === 'rom-input' && (
+                      <RomInputContent planId={confirmedPlanId} bodyPart={selectedPlanBodyPart} />
+                    )}
+                    {activeTab === 'rom-compare' && (
+                      <RomComparePage planId={confirmedPlanId} />
+                    )}
+                    {activeTab === 'baseline-survey' && (
+                      <BaselineSurveyContent planId={confirmedPlanId} />
+                    )}
+                    {activeTab === 'final-survey' && (
+                      <FinalSurveyContent planId={confirmedPlanId} />
+                    )}
+                  </div>
+                </>
+              )}
+
+              {/* 操作说明 - 根据当前 Tab 显示对应说明 */}
+              {confirmedPlanId && (
+                <div className="text-sm text-muted-foreground pt-2">
+                  {activeTab === 'rom-input' && t('recovery.romInputDesc')}
+                  {activeTab === 'rom-compare' && t('recovery.romCompareDesc')}
+                  {activeTab === 'baseline-survey' && t('recovery.baselineSurveyDesc')}
+                  {activeTab === 'final-survey' && t('recovery.finalSurveyDesc')}
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </div>
       </main>
-
-      {/* Toast 通知 */}
-      {ToastComponent}
     </div>
   )
 }

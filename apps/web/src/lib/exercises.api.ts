@@ -14,6 +14,7 @@ export interface Exercise {
   createdAt: string
   updatedAt: string
   createdBy?: string
+  aiCoachConfigId?: string | null
   creator?: {
     id: string
     name: string | null
@@ -30,6 +31,7 @@ export interface ExerciseFormData {
   mediaUrl?: string
   videoUrl?: string
   isActive?: boolean
+  aiCoachConfigId?: string | null
 }
 
 /**

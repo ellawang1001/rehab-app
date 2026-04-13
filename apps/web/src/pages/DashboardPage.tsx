@@ -82,7 +82,7 @@ export default function DashboardPage() {
         <div className="mb-6">
           <div className="rounded-2xl p-6 shadow-lg bg-white border-gray-200">
             <p className="text-lg text-gray-900">
-              {t('dashboard.welcome')}, {userEmail?.split('@')[0] || '用户'}! {t('dashboard.today')} {formatDateWithWeekday(new Date(), i18n.language)}！
+              {t('dashboard.welcome')}, {userEmail?.split('@')[0] || t('common.user', 'User')}! {t('dashboard.today')} {formatDateWithWeekday(new Date(), i18n.language)}！
             </p>
           </div>
         </div>
@@ -138,6 +138,26 @@ export default function DashboardPage() {
             <CardContent>
               <Link to="/exercises">
                 <Button className="w-full bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white shadow-md hover:shadow-lg">{t('dashboard.createPlan')}</Button>
+              </Link>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-white border-gray-200">
+            <CardHeader>
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-amber-400 to-yellow-500 flex items-center justify-center text-2xl shadow-md">
+                  🤖
+                </div>
+                <div>
+                  <CardTitle className="text-lg text-gray-900">{t('dashboard.aiCoach')}</CardTitle>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <Link to="/ai-coach">
+                <Button className="w-full bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-white shadow-md hover:shadow-lg">
+                  {t('dashboard.aiCoachStart')}
+                </Button>
               </Link>
             </CardContent>
           </Card>

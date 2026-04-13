@@ -209,7 +209,25 @@
       "Bash(git config:*)",
       "Bash(git remote:*)",
       "Bash(du -sh dist/assets/*.js)",
-      "Bash(npm search:*)"
+      "Bash(npm search:*)",
+      "Bash(git pull:*)",
+      "Bash(git stash:*)",
+      "Bash(sort -k5 -n)",
+      "Bash(wc -l *.tsx admin/*.tsx plan-detail/components/*.tsx)",
+      "Bash(sort -k1 -n)",
+      "Bash(PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION=\"可以重置开发环境数据库，但未来不要重置生产环境的数据库\" npx prisma:*)",
+      "Bash(TaskStop)",
+      "Bash(TASKKILL /F /IM node.exe)",
+      "Bash(cmd.exe:*)",
+      "Read(//d/claude/rehab-project/**)",
+      "Bash(rm -rf node_modules/.prisma)",
+      "Bash(awk '{print $NF}')",
+      "Bash(xargs -I {} taskkill //F //PID {})",
+      "Bash(netstat -aon)",
+      "Bash(lsof -ti:3005)",
+      "Bash(findstr \":3003\")",
+      "Bash(findstr \"42380\")",
+      "Bash(/c:*)"
     ]
   }
 }

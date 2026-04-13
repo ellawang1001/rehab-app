@@ -236,6 +236,7 @@ export async function getTodayTraining(req: Request, res: Response): Promise<voi
             descriptionEn: true,
             videoUrl: true,
             mediaUrl: true,
+            aiCoachConfigId: true,
           },
         },
       },
@@ -318,6 +319,7 @@ export async function getUserPlans(req: Request, res: Response): Promise<void> {
           select: {
             nameZh: true,
             nameEn: true,
+            bodyPart: true,
           },
         },
       },

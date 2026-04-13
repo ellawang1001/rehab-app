@@ -9,7 +9,7 @@ interface TodayPlanViewLiteProps {
   checkinStatus: Record<string, string>
   checkingIn: boolean
   onCheckin: () => void
-  onMonitor: (exercise: { exerciseName: string; videoUrl?: string | null; mediaUrl?: string | null }) => void
+  onMonitor: (exercise: { exerciseName: string; videoUrl?: string | null; mediaUrl?: string | null; aiCoachConfigId?: string | null }) => void
   onPreviewMedia: (media: { type: 'video' | 'image'; url: string; exerciseName: string }) => void
   setGuideExercise: (exercise: {
     exerciseName: string
@@ -17,6 +17,7 @@ interface TodayPlanViewLiteProps {
     description: string
     videoUrl?: string | null
     mediaUrl?: string | null
+    aiCoachConfigId?: string | null
   }) => void
   t: (key: string) => string
   i18n: { language: string }
@@ -126,6 +127,7 @@ export const TodayPlanViewLite = React.memo(({
                       description: getExerciseDescription(exercise.exercise, i18n.language),
                       videoUrl: exercise.exercise.videoUrl,
                       mediaUrl: exercise.exercise.mediaUrl,
+                      aiCoachConfigId: exercise.exercise.aiCoachConfigId,
                     })}
                     className="ml-auto px-3 py-1 bg-green-500 text-white rounded-md text-xs hover:bg-green-600 flex items-center gap-1"
                   >
@@ -139,6 +141,7 @@ export const TodayPlanViewLite = React.memo(({
                       exerciseName: getExerciseName(exercise.exercise, i18n.language),
                       videoUrl: exercise.exercise.videoUrl,
                       mediaUrl: exercise.exercise.mediaUrl,
+                      aiCoachConfigId: exercise.exercise.aiCoachConfigId,
                     })}
                     className="px-3 py-1 bg-green-500 text-white rounded-md text-xs hover:bg-green-600 flex items-center gap-1"
                   >

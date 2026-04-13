@@ -28,6 +28,9 @@ model User {
   userPlans               UserPlan[]
   recoveryLevels          UserRecoveryLevel[]         @relation("UserRecoveryLevels")
 
+  UserBaselineSurvey      UserBaselineSurvey[]
+  UserFinalSurvey         UserFinalSurvey[]
+  UserRomMeasurement      UserRomMeasurement[]
   @@index([email])
 }
 
@@ -43,14 +46,17 @@ model Exercise {
   isActive          Boolean                 @default(true)
   createdAt         DateTime                @default(now())
   updatedAt         DateTime                @updatedAt
-  createdBy         String?
-  creator           User?                   @relation("ExerciseCreator", fields: [createdBy], references: [id])
-  templateExercises RehabTemplateExercise[]
-  checkins          UserCheckin[]
-  userPlanExercises UserPlanExercise[]
+  createdBy             String?
+  creator               User?                      @relation("ExerciseCreator", fields: [createdBy], references: [id])
+  aiCoachConfigId       String?
+  aiCoachConfig         AiCoachExerciseConfig?     @relation(fields: [aiCoachConfigId], references: [id])
+  templateExercises     RehabTemplateExercise[]
+  checkins              UserCheckin[]
+  userPlanExercises     UserPlanExercise[]
 
   @@index([type])
   @@index([isActive])
+  @@index([aiCoachConfigId])
 }
 
 model RehabPhase {
@@ -80,6 +86,9 @@ model RehabTemplate {
   createdBy     String?
   recoveryLevel Float                      @default(0.0)
   rehabType     String
+  bodyPart      String?
+  standardImageZh String?
+  standardImageEn String?
   creator       User?                      @relation("RehabTemplateCreator", fields: [createdBy], references: [id])
   descriptions  RehabTemplateDescription[]
   exercises     RehabTemplateExercise[]
@@ -169,6 +178,9 @@ model UserPlan {
   user            User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   planExercises   UserPlanExercise[]
   recoveryLevels  UserRecoveryLevel[] @relation("PlanRecoveryLevels")
+  baselineSurvey  UserBaselineSurvey? @relation("UserPlanBaselineSurvey")
+  finalSurvey     UserFinalSurvey? @relation("UserPlanFinalSurvey")
+  romMeasurements UserRomMeasurement[] @relation("UserPlanRomMeasurement")
 
   @@index([userId])
   @@index([planType])
@@ -348,4 +360,164 @@ enum NotificationStatus {
   PENDING
   SENT
   FAILED
+}
+model UserBaselineSurvey {
+  id              String   @id @default(cuid())
+  userId          String
+  userPlanId      String   @unique
+  createdAt       DateTime @default(now())
+  age             Int
+  gender          String
+  surgeryType     String
+  surgeryDate     DateTime
+  weeksPostop     Int
+  city            String
+  occupation      String?
+  contact         String?
+  confidenceT0    Int
+  worryT0         Int
+  difficultyT0    Int
+  maxBarrierMulti String[]
+  maxBarrierText  String?
+  weeklyVisits    Int
+  costPerVisit    Int
+  insuranceRate   Int
+  travelTime      Int
+  transportCost   Int
+  needLeave       Boolean
+  User            User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  UserPlan        UserPlan @relation("UserPlanBaselineSurvey", fields: [userPlanId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([userId])
+  @@index([userPlanId])
+}
+
+model UserFinalSurvey {
+  id                String   @id @default(cuid())
+  userId            String
+  userPlanId        String   @unique
+  createdAt         DateTime @default(now())
+  vasPainT1         Int
+  improvementLevel  String
+  confidenceT1      Int
+  worryT1           Int
+  difficultyT1      Int
+  confidenceChange  String?
+  worryChange       String?
+  susQ1             Int      @default(0)
+  susQ2             Int      @default(0)
+  susQ3             Int      @default(0)
+  susQ4             Int      @default(0)
+  susQ5             Int      @default(0)
+  susQ6             Int      @default(0)
+  susQ7             Int      @default(0)
+  susQ8             Int      @default(0)
+  susQ9             Int      @default(0)
+  susQ10            Int      @default(0)
+  susTotal          Float?
+  savedVisits       Int
+  savedTime         Int
+  savedMoney        Int
+  withoutApp        String?
+  nps               Int
+  openBefore        String?
+  openHelpful       String?
+  familyObservation String?
+  openSuggestion    String?
+  openContinue      String?
+  User              User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  UserPlan          UserPlan @relation("UserPlanFinalSurvey", fields: [userPlanId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([userId])
+  @@index([userPlanId])
+}
+
+model UserRomMeasurement {
+  id         String   @id @default(cuid())
+  userId     String
+  userPlanId String
+  week       Int
+  bodyPart   String
+  item       String
+  value      Float
+  notes      String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now()) @updatedAt
+  User       User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  UserPlan   UserPlan @relation("UserPlanRomMeasurement", fields: [userPlanId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([userPlanId, week, bodyPart, item])
+  @@index([userId])
+  @@index([userPlanId])
+  @@index([week])
+}
+
+// ==================== AI Coach Models ====================
+
+model AiCoachExerciseConfig {
+  id                   String   @id @default(uuid())
+  exerciseNameZh       String
+  exerciseNameEn       String
+  bodyPart             String
+  aiTargetJoints       Json
+  aiAngleConfig        Json
+  aiRepDetectionConfig Json
+  aiCompensationConfig Json
+  isActive             Boolean  @default(true)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  standards            AiCoachPhaseStandard[]
+  sessions             AiCoachExerciseSession[]
+  Exercise             Exercise[]
+
+  @@index([bodyPart])
+  @@index([isActive])
+}
+
+model AiCoachPhaseStandard {
+  id              String   @id @default(uuid())
+  configId        String
+  templateId      String?
+  weekNumber      Int
+  aiStandardAngle Json
+  aiTempoConfig   Json?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  config AiCoachExerciseConfig @relation(fields: [configId], references: [id], onDelete: Cascade)
+
+  @@unique([configId, templateId, weekNumber])
+  @@index([configId])
+  @@index([templateId])
+}
+
+model AiCoachExerciseSession {
+  id                   String   @id @default(uuid())
+  userId               String
+  configId             String
+  userPlanId           String?
+  templateId           String?
+  weekNumber           Int?
+  startTime            DateTime
+  endTime              DateTime
+  durationSeconds      Int
+  totalReps            Int      @default(0)
+  totalSets            Int      @default(0)
+  avgScore             Float?
+  maxRomAngle          Float?
+  targetRomAngle       Float?
+  romAchievement       Float?
+  voiceCorrectionCount Int      @default(0)
+  voiceEnabled         Boolean  @default(true)
+  compensationEvents   Int      @default(0)
+  notes                String?
+  createdAt            DateTime @default(now())
+
+  config AiCoachExerciseConfig @relation(fields: [configId], references: [id])
+
+  @@index([userId])
+  @@index([userId, startTime(sort: Desc)])
+  @@index([configId])
+  @@index([userPlanId])
 }

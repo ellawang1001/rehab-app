@@ -10,6 +10,9 @@ export interface RehabTemplate {
   isActive: boolean
   createdAt: string
   recoveryLevel?: number
+  bodyPart?: string | null
+  standardImageZh?: string | null
+  standardImageEn?: string | null
   exercises?: TemplateExercise[]
   descriptions?: TemplateDescription[]
 }
@@ -101,6 +104,9 @@ export async function createRehabTemplate(data: {
   rehabType: string
   descriptionZh?: string
   recoveryLevel?: number
+  bodyPart?: string
+  standardImageZh?: string
+  standardImageEn?: string
 }): Promise<{ template: RehabTemplate }> {
   const response = await fetch(`${API_BASE_URL}/api/admin/rehab-templates`, {
     method: 'POST',
@@ -116,6 +122,28 @@ export async function deleteRehabTemplate(id: string): Promise<{ message: string
     ...getApiOptions(true),
   })
   return handleApiResponse<{ message: string }>(response)
+}
+
+export async function updateRehabTemplate(
+  id: string,
+  data: {
+    nameZh?: string
+    nameEn?: string
+    rehabType?: string
+    descriptionZh?: string
+    descriptionEn?: string
+    recoveryLevel?: number
+    bodyPart?: string
+    standardImageZh?: string
+    standardImageEn?: string
+  }
+): Promise<{ template: RehabTemplate }> {
+  const response = await fetch(`${API_BASE_URL}/api/admin/rehab-templates/${id}`, {
+    method: 'PUT',
+    ...getApiOptions(true),
+    body: JSON.stringify(data),
+  })
+  return handleApiResponse<{ template: RehabTemplate }>(response)
 }
 
 export async function addExerciseToTemplate(

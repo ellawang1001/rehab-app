@@ -41,7 +41,7 @@ export async function getRehabTemplates(_req: Request, res: Response): Promise<v
 export async function createRehabTemplate(req: Request, res: Response): Promise<void> {
   try {
     const userId = (req as any).user?.userId
-    const { nameZh, nameEn, rehabType, descriptionZh, descriptionEn, recoveryLevel } = req.body
+    const { nameZh, nameEn, rehabType, descriptionZh, descriptionEn, recoveryLevel, bodyPart, standardImageZh, standardImageEn } = req.body
 
     if (!nameZh || !rehabType) {
       res.status(400).json({ error: '缺少必填字段' })
@@ -57,6 +57,9 @@ export async function createRehabTemplate(req: Request, res: Response): Promise<
         descriptionEn: descriptionEn || nameEn || nameZh,
         createdBy: userId,
         recoveryLevel: recoveryLevel !== undefined ? parseFloat(recoveryLevel) : 0.0,
+        bodyPart: bodyPart || null,
+        standardImageZh: standardImageZh || null,
+        standardImageEn: standardImageEn || null,
       },
       include: {
         creator: {
@@ -296,6 +299,46 @@ export async function updateRehabTemplateStatus(req: Request, res: Response): Pr
       stack: error instanceof Error ? error.stack : undefined,
     })
     res.status(500).json({ error: '更新模板状态失败' })
+  }
+}
+
+/**
+ * 更新康复计划模板信息
+ * PUT /api/admin/rehab-templates/:id
+ */
+export async function updateRehabTemplate(req: Request, res: Response): Promise<void> {
+  try {
+    const { id } = req.params
+    const { nameZh, nameEn, rehabType, descriptionZh, descriptionEn, recoveryLevel, bodyPart, standardImageZh, standardImageEn } = req.body
+
+    const existing = await prisma.rehabTemplate.findUnique({ where: { id } })
+    if (!existing) {
+      res.status(404).json({ error: '模板不存在' })
+      return
+    }
+
+    const template = await prisma.rehabTemplate.update({
+      where: { id },
+      data: {
+        ...(nameZh && { nameZh }),
+        ...(nameEn && { nameEn }),
+        ...(rehabType && { rehabType }),
+        ...(descriptionZh !== undefined && { descriptionZh }),
+        ...(descriptionEn !== undefined && { descriptionEn }),
+        ...(recoveryLevel !== undefined && { recoveryLevel: parseFloat(recoveryLevel) }),
+        ...(bodyPart !== undefined && { bodyPart }),
+        ...(standardImageZh !== undefined && { standardImageZh }),
+        ...(standardImageEn !== undefined && { standardImageEn }),
+      },
+    })
+
+    res.json({ template, message: '模板信息更新成功' })
+  } catch (error) {
+    console.error('更新康复计划模板失败:', {
+      message: error instanceof Error ? error.message : '未知错误',
+      stack: error instanceof Error ? error.stack : undefined,
+    })
+    res.status(500).json({ error: '更新模板失败' })
   }
 }
 
@@ -676,83 +719,88 @@ export async function generateRehabPlan(req: Request, res: Response): Promise<vo
     const expectedEndDate = new Date(start)
     expectedEndDate.setDate(expectedEndDate.getDate() + (maxEndWeek * 7))
 
-    // Create user rehab plan
-    const userPlan = await prisma.userPlan.create({
-      data: {
-        userId,
-        planType: 'REHAB',
-        surgeryDate: surgeryDateObj,
-        templateId,
-        startDate: start,
-        currentWeek: 1,
-        expectedEndDate,
-        status: 'ACTIVE',
-        userTimezone: timezone,
-      },
-      include: {
-        template: true,
-      },
-    })
-
-    // Get all template exercises
-    const allTemplateExercises = await prisma.rehabTemplateExercise.findMany({
-      where: { templateId },
-      include: {
-        exercise: true,
-      },
-    })
-
-    // Get user language preference
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { languagePreference: true },
-    })
-    const isEnglish = user?.languagePreference === 'EN'
-
-    // Create UserPlanExercise records
-    for (const te of allTemplateExercises) {
-      // Parse frequency for backward compatibility
-      let weeklyFreq: number | null = null
-      if (te.dailyFrequencyZh) {
-        const numStr = te.dailyFrequencyZh.replace(/[^0-9]/g, '')
-        const parsed = parseInt(numStr)
-        weeklyFreq = isNaN(parsed) ? null : parsed
-      }
-
-      // Calculate scheduledDays for weekly mode fallback
-      let scheduledDays: number[] | undefined = undefined
-      if (weeklyFreq !== null && weeklyFreq > 0) {
-        scheduledDays = calculateScheduledDays(weeklyFreq)
-      }
-
-      // Select fields based on language preference
-      const reps = isEnglish ? (te.setsRepsEn || te.setsRepsZh) : te.setsRepsZh
-      let frequency = isEnglish ? (te.dailyFrequencyEn || te.dailyFrequencyZh) : te.dailyFrequencyZh
-
-      if (isEnglish && !te.dailyFrequencyEn && te.dailyFrequencyZh) {
-        const match = te.dailyFrequencyZh.match(/每周 (\d+) 次/)
-        if (match) {
-          const count = match[1]
-          frequency = `${count} time${count !== '1' ? 's' : ''} per week`
-        }
-      }
-
-      await prisma.userPlanExercise.create({
+    // Use transaction to ensure atomicity
+    const userPlan = await prisma.$transaction(async (tx) => {
+      // Create user rehab plan
+      const userPlan = await tx.userPlan.create({
         data: {
-          userPlanId: userPlan.id,
+          userId,
           planType: 'REHAB',
-          exerciseId: te.exerciseId,
-          reps,
-          frequency,
-          notes: null,
-          startWeek: te.startWeek,
-          endWeek: te.endWeek,
-          weeklyFrequency: weeklyFreq ?? undefined,
-          scheduledDays: scheduledDays ?? undefined,
-          intervalDays: te.intervalDays ?? null,
+          surgeryDate: surgeryDateObj,
+          templateId,
+          startDate: start,
+          currentWeek: 1,
+          expectedEndDate,
+          status: 'ACTIVE',
+          userTimezone: timezone,
+        },
+        include: {
+          template: true,
         },
       })
-    }
+
+      // Get all template exercises
+      const allTemplateExercises = await tx.rehabTemplateExercise.findMany({
+        where: { templateId },
+        include: {
+          exercise: true,
+        },
+      })
+
+      // Get user language preference
+      const user = await tx.user.findUnique({
+        where: { id: userId },
+        select: { languagePreference: true },
+      })
+      const isEnglish = user?.languagePreference === 'EN'
+
+      // Create UserPlanExercise records
+      for (const te of allTemplateExercises) {
+        // Parse frequency for backward compatibility
+        let weeklyFreq: number | null = null
+        if (te.dailyFrequencyZh) {
+          const numStr = te.dailyFrequencyZh.replace(/[^0-9]/g, '')
+          const parsed = parseInt(numStr)
+          weeklyFreq = isNaN(parsed) ? null : parsed
+        }
+
+        // Calculate scheduledDays for weekly mode fallback
+        let scheduledDays: number[] | undefined = undefined
+        if (weeklyFreq !== null && weeklyFreq > 0) {
+          scheduledDays = calculateScheduledDays(weeklyFreq)
+        }
+
+        // Select fields based on language preference
+        const reps = isEnglish ? (te.setsRepsEn || te.setsRepsZh) : te.setsRepsZh
+        let frequency = isEnglish ? (te.dailyFrequencyEn || te.dailyFrequencyZh) : te.dailyFrequencyZh
+
+        if (isEnglish && !te.dailyFrequencyEn && te.dailyFrequencyZh) {
+          const match = te.dailyFrequencyZh.match(/每周 (\d+) 次/)
+          if (match) {
+            const count = match[1]
+            frequency = `${count} time${count !== '1' ? 's' : ''} per week`
+          }
+        }
+
+        await tx.userPlanExercise.create({
+          data: {
+            userPlanId: userPlan.id,
+            planType: 'REHAB',
+            exerciseId: te.exerciseId,
+            reps,
+            frequency,
+            notes: null,
+            startWeek: te.startWeek,
+            endWeek: te.endWeek,
+            weeklyFrequency: weeklyFreq ?? undefined,
+            scheduledDays: scheduledDays ?? undefined,
+            intervalDays: te.intervalDays ?? null,
+          },
+        })
+      }
+
+      return userPlan
+    })
 
     res.json({
       plan: userPlan,
