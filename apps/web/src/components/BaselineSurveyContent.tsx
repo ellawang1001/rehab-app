@@ -119,8 +119,6 @@ export default function BaselineSurveyContent({ planId }: BaselineSurveyContentP
       const payload = {
         ...formData,
         userPlanId: planId,
-        // 转换日期格式为 Date 对象
-        surgeryDate: new Date(formData.surgeryDate),
       }
       console.log('Saving baseline survey:', payload)
       await createMutation.mutateAsync(payload)

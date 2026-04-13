@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { useToast } from '@/components/ui/Toast'
 import { useCreateFinalSurvey, useSurveyStatus, useSurveyDetails } from '@/hooks/useSurveys'
-import type { FinalSurveyData } from '@/lib/surveys.api'
+import type { FinalSurveyData, FinalSurvey } from '@/lib/surveys.api'
 
 interface FinalSurveyContentProps {
   planId: string
@@ -196,7 +196,7 @@ export default function FinalSurveyContent({ planId }: FinalSurveyContentProps) 
           </CardHeader>
           <CardContent className="space-y-3">
             {susQuestions.map((q, index) => {
-              const score = data[q.key as keyof FinalSurvey] as number
+              const score = data[q.key as keyof FinalSurvey as keyof typeof data] as number
               return (
                 <div key={q.key} className="flex justify-between items-center py-2 border-b last:border-0">
                   <span className="text-sm text-foreground flex-1">{index + 1}. {q.text}</span>
@@ -460,8 +460,8 @@ export default function FinalSurveyContent({ planId }: FinalSurveyContentProps) 
                       type="radio"
                       name={q.key}
                       value={score + 1}
-                      checked={formData[q.key as keyof FinalSurveyData] === score + 1}
-                      onChange={(e) => updateField(q.key, parseInt(e.target.value))}
+                      checked={formData[q.key as keyof typeof formData] === score + 1}
+                      onChange={(e) => updateField(q.key as keyof FinalSurveyData, parseInt(e.target.value))}
                       className="mx-auto mb-1"
                     />
                     <span className="text-xs text-muted-foreground">{score + 1}</span>
