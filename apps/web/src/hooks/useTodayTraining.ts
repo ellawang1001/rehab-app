@@ -33,6 +33,7 @@ export interface TodayTrainingData {
     nameEn: string
     totalWeeks: number
   }
+  side: string | null
   exercises: TodayTrainingExercise[]
 }
 

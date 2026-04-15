@@ -7,15 +7,38 @@ export interface AiCoachExerciseInfo {
   bodyPart: string
 }
 
+export interface AiCoachAngleConfig {
+  side: 'left' | 'right'
+  name: string
+  landmarks: string[]
+  labelZh: string
+}
+
+export interface AiCoachCompensationConfig {
+  side?: 'left' | 'right'
+  type: string
+  watchJoints: string[]
+  threshold: number
+  tipZh: string
+  tipEn: string
+}
+
+export interface AiCoachRepDetectionConfig {
+  angleName: string
+  thresholdMin: number
+  thresholdMax: number
+  direction: string
+}
+
 export interface AiCoachConfigResponse {
   configId: string
   exerciseNameZh: string
   exerciseNameEn: string
   bodyPart: string
   targetJoints: string[]
-  angleConfig: any[]
-  repDetectionConfig: any
-  compensationConfig: any[]
+  angleConfig: AiCoachAngleConfig[]
+  repDetectionConfig: AiCoachRepDetectionConfig
+  compensationConfig: AiCoachCompensationConfig[]
   standardAngle: any[] | null
   tempoConfig: any | null
   weekNumber: number

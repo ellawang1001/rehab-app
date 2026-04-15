@@ -16,17 +16,19 @@ import { calculateAngle, calculateScore, speak, drawSkeleton, drawAngleHighlight
 interface ExerciseSelectorProps {
   exercises: Record<string, AiCoachExerciseInfo[]>
   selectedConfigId: string | null
+  selectedSide: 'left' | 'right'
   weekNumber: number
   voiceEnabled: boolean
   onConfigSelect: (configId: string) => void
+  onSideChange: (side: 'left' | 'right') => void
   onWeekChange: (w: number) => void
   onVoiceToggle: () => void
   onStart: () => void
 }
 
 const ExerciseSelector: React.FC<ExerciseSelectorProps> = ({
-  exercises, selectedConfigId, weekNumber, voiceEnabled,
-  onConfigSelect, onWeekChange, onVoiceToggle, onStart,
+  exercises, selectedConfigId, selectedSide, weekNumber, voiceEnabled,
+  onConfigSelect, onSideChange, onWeekChange, onVoiceToggle, onStart,
 }) => {
   const { t, i18n } = useTranslation()
   const bodyPartLabels: Record<string, string> = {
@@ -75,6 +77,35 @@ const ExerciseSelector: React.FC<ExerciseSelectorProps> = ({
                 {bodyPartLabels[part] || part}
               </button>
             ))}
+          </div>
+        </div>
+
+        {/* 左右侧选择 */}
+        <div>
+          <label className="block text-sm font-medium mb-2">
+            {i18n.language === 'zh' ? '训练侧' : 'Training Side'}
+          </label>
+          <div className="flex gap-2">
+            <button
+              onClick={() => onSideChange('left')}
+              className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
+                selectedSide === 'left'
+                  ? 'bg-blue-500 text-white shadow'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              }`}
+            >
+              {i18n.language === 'zh' ? '左侧' : 'Left'}
+            </button>
+            <button
+              onClick={() => onSideChange('right')}
+              className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
+                selectedSide === 'right'
+                  ? 'bg-blue-500 text-white shadow'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              }`}
+            >
+              {i18n.language === 'zh' ? '右侧' : 'Right'}
+            </button>
           </div>
         </div>
 
@@ -155,7 +186,8 @@ function AngleGuideDiagram({
   landmarks: string[]
   bodyPart: string
 }) {
-  const isZh = typeof window !== 'undefined'
+  const { i18n } = useTranslation()
+  const isZh = i18n.language === 'zh'
 
   // MediaPipe landmark positions for drawing a reference skeleton
   const landmarkNames: Record<string, number> = {
@@ -308,6 +340,7 @@ function AngleGuideDiagram({
 /** 训练预览/确认弹窗 */
 interface TrainingPreviewProps {
   config: AiCoachConfigResponse
+  selectedSide: 'left' | 'right'
   weekNumber: number
   voiceEnabled: boolean
   onVoiceToggle: () => void
@@ -316,10 +349,13 @@ interface TrainingPreviewProps {
 }
 
 const TrainingPreview: React.FC<TrainingPreviewProps> = ({
-  config, weekNumber, voiceEnabled, onVoiceToggle, onConfirm, onCancel,
+  config, selectedSide, weekNumber, voiceEnabled, onVoiceToggle, onConfirm, onCancel,
 }) => {
   const { i18n } = useTranslation()
   const isZh = i18n.language === 'zh'
+
+  // Filter angleConfig by selected side
+  const sideAngleConfig = config.angleConfig?.find((ac: any) => ac.side === selectedSide) || config.angleConfig?.[0]
 
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
@@ -359,9 +395,9 @@ const TrainingPreview: React.FC<TrainingPreviewProps> = ({
           )}
 
           {/* 角度测量示意图 */}
-          {config.angleConfig?.length > 0 && (
+          {sideAngleConfig && (
             <AngleGuideDiagram
-              landmarks={config.angleConfig[0].landmarks}
+              landmarks={sideAngleConfig.landmarks}
               bodyPart={config.bodyPart}
             />
           )}
@@ -420,17 +456,53 @@ const TrainingPreview: React.FC<TrainingPreviewProps> = ({
             </div>
           )}
 
-          {/* 代偿检测 */}
-          {config.compensationConfig?.length > 0 && (
-            <div>
-              <div className="text-sm font-medium mb-2">{isZh ? '代偿检测' : 'Compensation Detection'}</div>
-              {config.compensationConfig.map((c: any, i: number) => (
-                <div key={i} className="text-xs text-gray-600 py-1">
-                  ⚠️ {isZh ? c.tipZh : c.tipEn}
+          {/* 计分规则 */}
+          {config.standardAngle?.[0] && (() => {
+            const target = config.standardAngle[0].targetAngle
+            const tol = config.standardAngle[0].tolerance
+            const holdRequired = config.tempoConfig?.phaseHold || 0
+            return (
+              <div className="rounded-lg bg-indigo-50 border border-indigo-200 p-3">
+                <div className="text-sm font-medium mb-2">
+                  {isZh ? '📊 评分规则' : '📊 Scoring Rules'}
                 </div>
-              ))}
-            </div>
-          )}
+                <div className="text-xs text-gray-700 space-y-1.5">
+                  <div>① {isZh ? `角度达到` : `Reach`} <b>{target}°</b> → rep 开始{isZh ? '，计时' : ', timer starts'}</div>
+                  <div>② {isZh ? `在目标区保持` : `Hold in target zone`} → {isZh ? '时间越长分越高' : 'longer = higher score'}{holdRequired > 0 && `（${isZh ? '目标' : 'target'} ${holdRequired}s）`}</div>
+                  <div>③ {isZh ? `下降到` : `Drop below`} <b>{target - tol}°</b> {isZh ? '以下 → rep 结束，显示分数' : '→ rep ends, show score'}</div>
+                  <div>④ {isZh ? `重新上升 → 自动开始下一个 rep` : `Rise again → next rep starts automatically`}</div>
+                  <div className="pt-1 border-t border-indigo-100 mt-2">
+                    <div className="text-gray-600">
+                      {isZh ? `✅ 满分：达到角度 + 保持满额` : `✅ 100pts: reach target + hold full`}
+                    </div>
+                    <div className="text-gray-600">
+                      {isZh ? `~75分：达到角度 + 保持一半` : `~75pts: reach target + hold half`}
+                    </div>
+                    <div className="text-gray-600">
+                      {isZh ? `~50分：秒进秒出（到了就放下）` : `~50pts: touch & go`}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )
+          })()}
+
+          {/* 代偿检测（按侧别过滤） */}
+          {config.compensationConfig?.length > 0 && (() => {
+            const sideCompensations = config.compensationConfig.filter(
+              (c: any) => !c.side || c.side === selectedSide
+            )
+            return sideCompensations.length > 0 ? (
+              <div>
+                <div className="text-sm font-medium mb-2">{isZh ? '代偿检测' : 'Compensation Detection'}</div>
+                {sideCompensations.map((c: any, i: number) => (
+                  <div key={i} className="text-xs text-gray-600 py-1">
+                    ⚠️ {isZh ? c.tipZh : c.tipEn}
+                  </div>
+                ))}
+              </div>
+            ) : null
+          })()}
 
           {/* 语音开关 */}
           <div className="flex items-center justify-between">
@@ -559,6 +631,7 @@ export default function AICoachPage() {
   // 状态
   const [exercises, setExercises] = useState<Record<string, AiCoachExerciseInfo[]>>({})
   const [selectedConfigId, setSelectedConfigId] = useState<string | null>(null)
+  const [selectedSide, setSelectedSide] = useState<'left' | 'right'>('left')
   const [weekNumber, setWeekNumber] = useState(1)
   const [voiceEnabled, setVoiceEnabled] = useState(true)
   const [config, setConfig] = useState<AiCoachConfigResponse | null>(null)
@@ -572,10 +645,11 @@ export default function AICoachPage() {
   const [startTime, setStartTime] = useState<Date | null>(null)
   const [elapsed, setElapsed] = useState(0)
   const [currentAngle, setCurrentAngle] = useState(0)
-  const [currentScore, setCurrentScore] = useState(100)
+  const [currentScore, setCurrentScore] = useState(0)
   const [totalReps, setTotalReps] = useState(0)
   const [totalSets, setTotalSets] = useState(0)
   const [maxRom, setMaxRom] = useState(0)
+  const [avgScore, setAvgScore] = useState<number | null>(null)
   const [voiceCorrections, setVoiceCorrections] = useState(0)
   const [compensations, setCompensations] = useState(0)
   const [lastVoicePrompt, setLastVoicePrompt] = useState('')
@@ -591,6 +665,13 @@ export default function AICoachPage() {
   const repStateRef = useRef<{ phase: string }>({ phase: 'idle' })
   const lastVoiceTimeRef = useRef(0)
   const cameraStreamRef = useRef<MediaStream | null>(null)
+  // 新 Rep 评分 refs
+  const isRepActiveRef = useRef(false)           // 当前 rep 是否在进行中
+  const currentHoldRef = useRef(0)               // 当前连续保持在目标区的时间（秒）
+  const maxHoldRef = useRef(0)                   // 当前 rep 最长连续保持时间（秒）
+  const repLastTimestampRef = useRef(0)          // 上一帧时间戳（用于计算 hold 时间）
+  const repScoresRef = useRef<number[]>([])      // 所有 rep 的分数
+  const angleBufferRef = useRef<number[]>([])    // 5 帧角度滑动窗口
   const [cameraReady, setCameraReady] = useState(false)
   const [videoMounted, setVideoMounted] = useState(false)
   const graphReadyRef = useRef(false) // tracks whether MediaPipe graph is loaded
@@ -637,6 +718,11 @@ export default function AICoachPage() {
       console.error('Failed to load config:', e)
     }
   }, [weekNumber])
+
+  // 切换训练侧
+  const handleSideChange = useCallback((side: 'left' | 'right') => {
+    setSelectedSide(side)
+  }, [])
 
   // 开始训练 → 先显示预览
   const handleStart = useCallback(async () => {
@@ -688,11 +774,19 @@ export default function AICoachPage() {
     setTotalReps(0)
     setTotalSets(0)
     setMaxRom(0)
+    setAvgScore(null)
     setVoiceCorrections(0)
     setCompensations(0)
     setCameraReady(false)
     setVideoMounted(false)
     repStateRef.current = { phase: 'idle' }
+    isRepActiveRef.current = false
+    currentHoldRef.current = 0
+    maxHoldRef.current = 0
+    repScoresRef.current = []
+    maxHoldRef.current = 0
+    angleBufferRef.current = []
+    repLastTimestampRef.current = 0
 
     // 计时器
     timerRef.current = window.setInterval(() => {
@@ -743,7 +837,7 @@ export default function AICoachPage() {
         durationSeconds: elapsed,
         totalReps,
         totalSets: Math.max(1, totalSets),
-        avgScore: currentScore > 0 ? currentScore : null,
+        avgScore: avgScore != null ? avgScore : (repScoresRef.current.length > 0 ? Math.round(repScoresRef.current.reduce((a, b) => a + b, 0) / repScoresRef.current.length) : null),
         maxRomAngle: maxRom > 0 ? maxRom : null,
         targetRomAngle: config?.standardAngle?.[0]?.targetAngle || null,
         romAchievement: maxRom > 0 && config?.standardAngle?.[0]?.targetAngle
@@ -800,10 +894,11 @@ export default function AICoachPage() {
       canvas.width = video.videoWidth || 640
       canvas.height = video.videoHeight || 480
 
-      // 捕获当前 config、ctx 和语言状态
+      // 捕获当前 config、ctx、语言和侧别状态
       const currentConfig = config
       const currentCtx = ctx!
       const currentIsZh = isZh
+      const currentSide = selectedSide
 
       // 创建全新的 Pose 实例（每次训练都新建）
       // console.log('[runDetection] Loading MediaPipe Pose module...')
@@ -855,9 +950,9 @@ export default function AICoachPage() {
           const landmarks = results.poseLandmarks
           drawSkeleton(currentCtx, landmarks, canvas.width, canvas.height, currentIsZh)
 
-          // 计算角度
+          // 计算角度（按选择的侧别过滤）
           if (currentConfig.angleConfig?.length > 0) {
-            const angleDef = currentConfig.angleConfig[0]
+            const angleDef = currentConfig.angleConfig.find((ac: any) => ac.side === currentSide) || currentConfig.angleConfig[0]
             const lmA = landmarks[MEDIAPIPE_LANDMARKS[angleDef.landmarks[0]]]
             const lmB = landmarks[MEDIAPIPE_LANDMARKS[angleDef.landmarks[1]]]
             const lmC = landmarks[MEDIAPIPE_LANDMARKS[angleDef.landmarks[2]]]
@@ -869,135 +964,183 @@ export default function AICoachPage() {
               const visC = lmC.visibility ?? 0
               const minVis = Math.min(visA, visB, visC)
 
-              // 首次检测时打印调试信息（只打印一次）— DEBUG: 已关闭
-              // if (lastVoiceTimeRef.current === 0) {
-              //   console.log('[Landmark Debug] angleConfig:', angleDef)
-              //   console.log('[Landmark Debug] landmarks:', {
-              //     A: angleDef.landmarks[0], visA,
-              //     B: angleDef.landmarks[1], visB,
-              //     C: angleDef.landmarks[2], visC,
-              //   })
-              //   console.log(`[Landmark Debug] minVisibility: ${minVis}, threshold: 0.5`)
-              // }
-
               const isBodyVisible = minVis >= 0.5
 
+              // 【可见性修复】只有在身体可见时才计算角度、更新 ROM 和计数
+              let rawAngle = 0
+              let rounded = 0
               if (isBodyVisible) {
                 // 高亮显示角度测量的三个关键点
                 drawAngleHighlight(currentCtx, lmA, lmB, lmC, canvas.width, canvas.height)
-              }
 
-              const angle = calculateAngle(
-                { x: lmA.x, y: lmA.y },
-                { x: lmB.x, y: lmB.y },
-                { x: lmC.x, y: lmC.y }
-              )
-              const rounded = Math.round(angle)
-              setCurrentAngle(rounded)
+                const angle = calculateAngle(
+                  { x: lmA.x, y: lmA.y },
+                  { x: lmB.x, y: lmB.y },
+                  { x: lmC.x, y: lmC.y }
+                )
+                rawAngle = Math.round(angle)
 
-              // 更新最大 ROM
-              if (rounded > maxRom) setMaxRom(rounded)
+                // 5 帧滑动平均：push 新角度，保留最近 5 帧
+                const buf = angleBufferRef.current
+                buf.push(rawAngle)
+                if (buf.length > 5) buf.shift()
+                // 平均值至少 2 帧才生效，否则用原始值
+                const avgAngle = buf.length >= 2
+                  ? buf.reduce((a, b) => a + b, 0) / buf.length
+                  : rawAngle
+                rounded = Math.round(avgAngle)
 
-              // 评分和语音（只在关键点可见且有标准数据时）
-              if (isBodyVisible && currentConfig.standardAngle?.[0]) {
-                const std = currentConfig.standardAngle[0]
-                const sc = calculateScore(rounded, std.targetAngle, std.tolerance)
-                setCurrentScore(sc)
+                setCurrentAngle(rounded)
 
-                // 首次评分时打印完整信息（只打印一次）— DEBUG: 已关闭
-                // if (voiceEnabled && lastVoiceTimeRef.current === 0) {
-                //   console.log(`[Score Init] angle=${rounded}°, target=${std.targetAngle}°, tol=${std.tolerance}°, score=${sc}`)
-                //   console.log(`[Score Init] angleConfig=`, currentConfig.angleConfig)
-                // }
+                // 更新最大 ROM
+                if (rounded > maxRom) setMaxRom(rounded)
 
-                // 语音反馈（每 3 秒最多一次）
-                const now = Date.now()
-                if (voiceEnabled && now - lastVoiceTimeRef.current > 3000) {
-                  // console.log(`[Voice] angle=${rounded}°, target=${std.targetAngle}°, tol=${std.tolerance}°, score=${sc}`)
-                  if (sc < 50) {
-                    const msg = i18n.language === 'zh'
-                      ? `角度太低，目标 ${std.targetAngle}°，现在 ${rounded}°，请再抬高一点`
-                      : `Angle too low, target ${std.targetAngle}°, now ${rounded}°, lift more`
-                    speak(msg, i18n.language)
-                    setLastVoicePrompt(msg)
-                    setVoiceCorrections((c) => c + 1)
-                    lastVoiceTimeRef.current = now
-                  } else if (sc >= 50 && sc < 90) {
-                    const msg = i18n.language === 'zh'
-                      ? `不错，角度 ${rounded}°，继续加油`
-                      : `Good, angle ${rounded}°, keep going`
-                    speak(msg, i18n.language)
-                    setLastVoicePrompt(msg)
-                    lastVoiceTimeRef.current = now
-                  } else if (sc >= 90) {
-                    const msg = i18n.language === 'zh'
-                      ? `很好，达到了目标角度 ${std.targetAngle}°！`
-                      : `Great, reached target ${std.targetAngle}°!`
-                    speak(msg, i18n.language)
-                    setLastVoicePrompt(msg)
-                    lastVoiceTimeRef.current = now
+                // ===== 新 Rep 评分逻辑 =====
+                if (currentConfig.standardAngle?.[0]) {
+                  const std = currentConfig.standardAngle[0]
+                  const targetAngle = std.targetAngle
+                  const tolerance = std.tolerance
+                  const phaseHold = currentConfig.tempoConfig?.phaseHold || 0
+                  const repEndThreshold = targetAngle - tolerance
+
+                  const now = Date.now()
+                  const dt = repLastTimestampRef.current
+                    ? (now - repLastTimestampRef.current) / 1000
+                    : 0
+                  repLastTimestampRef.current = now
+
+                  // Rep 开始：角度 >= targetAngle
+                  if (!isRepActiveRef.current && rounded >= targetAngle) {
+                    isRepActiveRef.current = true
+                    currentHoldRef.current = 0
+                    maxHoldRef.current = 0
                   }
-                }
-              } else {
-                // 没有标准角度数据或关键点不可见时
-                // DEBUG: 已关闭
-                // console.log(`[No standard/hidden] angle=${rounded}°, visible=${isBodyVisible}, standardAngle=`, currentConfig.standardAngle)
-              }
 
-              // 计数检测
-              if (currentConfig.repDetectionConfig) {
-                const rep = currentConfig.repDetectionConfig
-                const prev = repStateRef.current
-                if (rounded >= rep.thresholdMax && prev.phase === 'down') {
-                  setTotalReps((r) => {
-                    const newReps = r + 1
-                    if (newReps % 10 === 0) {
-                      setTotalSets((s) => s + 1)
-                      if (voiceEnabled) {
+                  // Rep 进行中
+                  if (isRepActiveRef.current) {
+                    if (rounded >= targetAngle) {
+                      // 在目标区内：累加连续保持时间
+                      currentHoldRef.current += dt > 0 ? dt : 0
+                    } else {
+                      // 掉出目标区：更新 maxHold，重置当前连续计时
+                      if (currentHoldRef.current > maxHoldRef.current) {
+                        maxHoldRef.current = currentHoldRef.current
+                      }
+                      currentHoldRef.current = 0
+                    }
+
+                    // Rep 结束：角度 <= targetAngle - tolerance
+                    if (rounded <= repEndThreshold) {
+                      isRepActiveRef.current = false
+                      // 最终 hold 时间取 max(最长连续, 当前还在保持的)
+                      const finalHold = Math.max(maxHoldRef.current, currentHoldRef.current)
+                      // 评分：100 × (holdTime / phaseHold)，phaseHold=0 则直接 100
+                      const score = phaseHold > 0
+                        ? Math.round(100 * Math.min(finalHold / phaseHold, 1))
+                        : 100
+                      repScoresRef.current.push(score)
+                      setCurrentScore(score)
+
+                      const total = repScoresRef.current.length
+                      const avg = Math.round(repScoresRef.current.reduce((a, b) => a + b, 0) / total)
+                      setAvgScore(avg)
+
+                      // 语音报分
+                      if (voiceEnabled && now - lastVoiceTimeRef.current > 2000) {
                         const msg = i18n.language === 'zh'
-                          ? `完成一组！已做 ${newReps} 次`
-                          : `Set complete! ${newReps} reps done`
+                          ? `${score}分，下一个`
+                          : `${score} points, next`
                         speak(msg, i18n.language)
                         setLastVoicePrompt(msg)
+                        lastVoiceTimeRef.current = now
+                      }
+
+                      setTotalReps(total)
+                      if (total > 0 && total % 10 === 0) {
+                        setTotalSets((s) => s + 1)
+                        if (voiceEnabled) {
+                          speak(i18n.language === 'zh' ? `第 ${total / 10} 组完成！` : `Set ${total / 10} complete!`, i18n.language)
+                        }
                       }
                     }
-                    return newReps
-                  })
-                  repStateRef.current = { phase: 'idle' }
-                } else if (rounded <= rep.thresholdMin) {
-                  repStateRef.current = { phase: 'down' }
-                } else if (rounded >= rep.thresholdMax * 0.8) {
-                  repStateRef.current = { phase: 'up' }
+                  }
+
+                  // 实时分数显示（rep 进行中用 calculateScore）
+                  const sc = calculateScore(rounded, targetAngle, tolerance)
+                  if (isRepActiveRef.current) {
+                    setCurrentScore(sc)
+                  }
                 }
               }
 
-              // 在画面上显示角度
-              currentCtx.save()
-              if (!isBodyVisible) {
-                currentCtx.fillStyle = 'rgba(255, 0, 0, 0.7)'
-              } else {
-                currentCtx.fillStyle = 'rgba(0,0,0,0.6)'
+              // 在画面上显示角度 + rep 信息
+              const reps = repScoresRef.current.length
+              const targetAngle = currentConfig.standardAngle?.[0]?.targetAngle ?? '--'
+              const phaseHold = currentConfig.tempoConfig?.phaseHold ?? 0
+
+              // 构建监测点名称（中文/英文）
+              const angleDef = currentConfig.angleConfig?.find((ac: any) => ac.side === currentSide) || currentConfig.angleConfig?.[0]
+              const landmarkLabelsZh: Record<string, string> = {
+                nose: '鼻', leftShoulder: '左肩', rightShoulder: '右肩',
+                leftElbow: '左肘', rightElbow: '右肘', leftWrist: '左腕', rightWrist: '右腕',
+                leftHip: '左髋', rightHip: '右髋', leftKnee: '左膝', rightKnee: '右膝',
+                leftAnkle: '左踝', rightAnkle: '右踝', leftFootIndex: '左脚', rightFootIndex: '右脚',
+                leftHeel: '左脚跟', rightHeel: '右脚跟',
               }
-              currentCtx.fillRect(10, 10, 320, 70)
+              const landmarkLabelsEn: Record<string, string> = {
+                nose: 'Nose', leftShoulder: 'L.Shldr', rightShoulder: 'R.Shldr',
+                leftElbow: 'L.Elbow', rightElbow: 'R.Elbow', leftWrist: 'L.Wrist', rightWrist: 'R.Wrist',
+                leftHip: 'L.Hip', rightHip: 'R.Hip', leftKnee: 'L.Knee', rightKnee: 'R.Knee',
+                leftAnkle: 'L.Ankle', rightAnkle: 'R.Ankle', leftFootIndex: 'L.Foot', rightFootIndex: 'R.Foot',
+                leftHeel: 'L.Heel', rightHeel: 'R.Heel',
+              }
+              const pointLabels = (angleDef?.landmarks || []).map((lm: string) =>
+                currentIsZh ? (landmarkLabelsZh[lm] || lm) : (landmarkLabelsEn[lm] || lm)
+              )
+              const pointsStr = pointLabels.join('→')
+
+              // 计算浮层高度：5 行 + 可能多一行警告
+              const overlayHeight = isBodyVisible ? 130 : 148
+
+              currentCtx.save()
+              currentCtx.fillStyle = 'rgba(0,0,0,0.65)'
+              currentCtx.fillRect(10, 10, 360, overlayHeight)
+              currentCtx.fillStyle = '#fff'
+              currentCtx.font = 'bold 14px sans-serif'
+
+              // 第 1 行：监测点
+              currentCtx.fillStyle = '#93c5fd'
+              currentCtx.fillText(pointsStr, 20, 30)
+
+              // 第 2 行：目标角度 + 保持目标
+              currentCtx.fillText(`${currentIsZh ? '目标' : 'Target'}: ${targetAngle}°  |  ${currentIsZh ? '保持' : 'Hold'}: ${phaseHold}s`, 20, 50)
+
+              // 第 3 行：实时角度 + 当前连续保持
               currentCtx.fillStyle = '#fff'
               currentCtx.font = 'bold 18px sans-serif'
-              currentCtx.fillText(`${i18n.language === 'zh' ? '角度' : 'Angle'}: ${rounded}°`, 20, 35)
+              const currentHold = currentHoldRef.current.toFixed(1)
+              currentCtx.fillText(`${currentIsZh ? '角度' : 'Angle'}: ${rounded}°  |  ${currentIsZh ? '当前' : 'Now'}: ${currentHold}s`, 20, 74)
+
+              // 第 4 行：Rep 计数 + 最长连续保持
+              currentCtx.font = '14px sans-serif'
+              const maxHold = maxHoldRef.current.toFixed(1)
+              currentCtx.fillStyle = '#86efac'
+              currentCtx.fillText(`Rep: ${reps}  |  ${currentIsZh ? '最长' : 'Best'}: ${maxHold}s`, 20, 96)
+
+              // 第 5 行：Score（进行中显示 0，结束后显示分数）
+              const lastScore = repScoresRef.current.length > 0 ? repScoresRef.current[repScoresRef.current.length - 1] : 0
+              const displayScore = isRepActiveRef.current ? 0 : lastScore
+              const scoreColor = displayScore >= 80 ? '#4ade80' : displayScore >= 50 ? '#fbbf24' : '#f87171'
+              currentCtx.fillStyle = scoreColor
+              currentCtx.fillText(`Score: ${displayScore}`, 20, 116)
+
+              // 关键点不可见警告
               if (!isBodyVisible) {
-                currentCtx.font = 'bold 14px sans-serif'
                 currentCtx.fillStyle = '#fca5a5'
+                currentCtx.font = 'bold 12px sans-serif'
                 currentCtx.fillText(
-                  i18n.language === 'zh'
-                    ? '⚠️ 关键点不可见，请调整摄像头'
-                    : '⚠️ Landmarks not visible, adjust camera',
-                  20, 55
-                )
-              } else if (currentConfig.standardAngle?.[0]) {
-                const std = currentConfig.standardAngle[0]
-                currentCtx.font = '14px sans-serif'
-                currentCtx.fillStyle = '#86efac'
-                currentCtx.fillText(
-                  `${i18n.language === 'zh' ? '目标' : 'Target'}: ${std.targetAngle}° ±${std.tolerance}°`,
-                  20, 55
+                  currentIsZh ? '⚠️ 关键点不可见，请调整摄像头' : '⚠️ Landmarks not visible',
+                  20, 130
                 )
               }
               currentCtx.restore()
@@ -1057,7 +1200,7 @@ export default function AICoachPage() {
       }
       graphReadyRef.current = false
     }
-  }, [isTraining, config, voiceEnabled, i18n.language, cameraReady])
+  }, [isTraining, config, voiceEnabled, i18n.language, cameraReady, selectedSide])
 
   // 训练结束后显示结果（必须在 !isTraining 之前检查）
   if (!isTraining && startTime) {
@@ -1074,7 +1217,7 @@ export default function AICoachPage() {
             duration={elapsed}
             reps={totalReps}
             sets={Math.max(1, totalSets)}
-            avgScore={currentScore > 0 ? currentScore : null}
+            avgScore={avgScore}
             maxRom={maxRom > 0 ? maxRom : null}
             targetRom={config?.standardAngle?.[0]?.targetAngle || null}
             voiceCorrections={voiceCorrections}
@@ -1101,9 +1244,11 @@ export default function AICoachPage() {
             <ExerciseSelector
               exercises={exercises}
               selectedConfigId={selectedConfigId}
+              selectedSide={selectedSide}
               weekNumber={weekNumber}
               voiceEnabled={voiceEnabled}
               onConfigSelect={handleConfigSelect}
+              onSideChange={handleSideChange}
               onWeekChange={setWeekNumber}
               onVoiceToggle={() => setVoiceEnabled((v) => !v)}
               onStart={handleStart}
@@ -1115,6 +1260,7 @@ export default function AICoachPage() {
         {showPreview && config && (
           <TrainingPreview
             config={config}
+            selectedSide={selectedSide}
             weekNumber={weekNumber}
             voiceEnabled={voiceEnabled}
             onVoiceToggle={() => setVoiceEnabled((v) => !v)}
@@ -1129,24 +1275,6 @@ export default function AICoachPage() {
   // 训练中 UI
   return (
     <div className="min-h-screen bg-black">
-      {/* 顶部栏 */}
-      <div className="fixed top-0 left-0 right-0 z-50 bg-black/80 backdrop-blur px-4 py-2 flex items-center justify-between">
-        <button onClick={handleEnd} className="text-white text-sm flex items-center gap-1">
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-          </svg>
-          {i18n.language === 'zh' ? '结束' : 'End'}
-        </button>
-        <span className="text-white font-medium text-sm">
-          {config ? (i18n.language === 'zh' ? config.exerciseNameZh : config.exerciseNameEn) : ''}
-        </span>
-        <button onClick={handlePause} className="text-white text-sm">
-          {isPaused
-            ? (i18n.language === 'zh' ? '继续' : 'Resume')
-            : (i18n.language === 'zh' ? '暂停' : 'Pause')}
-        </button>
-      </div>
-
       {/* 视频 + Canvas */}
       <div className="relative w-full h-screen">
         <video
@@ -1165,36 +1293,49 @@ export default function AICoachPage() {
         />
         <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" />
 
-        {/* 实时数据面板 */}
-        {!isPaused && (
-          <div className="absolute bottom-0 left-0 right-0 bg-black/70 backdrop-blur px-4 py-3">
-            <div className="grid grid-cols-4 gap-2 text-center text-white">
-              <div>
-                <div className="text-xs opacity-70">{i18n.language === 'zh' ? '角度' : 'Angle'}</div>
-                <div className="text-xl font-bold">{currentAngle}°</div>
-              </div>
-              <div>
-                <div className="text-xs opacity-70">{i18n.language === 'zh' ? '评分' : 'Score'}</div>
-                <div className="text-xl font-bold" style={{ color: currentScore >= 80 ? '#4ade80' : currentScore >= 50 ? '#fbbf24' : '#f87171' }}>
-                  {currentScore}
-                </div>
-              </div>
-              <div>
-                <div className="text-xs opacity-70">{i18n.language === 'zh' ? '次数' : 'Reps'}</div>
-                <div className="text-xl font-bold">{totalReps}</div>
-              </div>
-              <div>
-                <div className="text-xs opacity-70">{i18n.language === 'zh' ? '时间' : 'Time'}</div>
-                <div className="text-xl font-bold">{Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, '0')}</div>
+        {/* 底部控制面板 */}
+        <div className="absolute bottom-0 left-0 right-0 bg-black/70 backdrop-blur px-4 py-3">
+          <div className="grid grid-cols-3 gap-2 text-center text-white">
+            <div>
+              <div className="text-xs opacity-70">{i18n.language === 'zh' ? '时间' : 'Time'}</div>
+              <div className="text-xl font-bold">{Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, '0')}</div>
+            </div>
+            <div>
+              <div className="text-xs opacity-70">{i18n.language === 'zh' ? '次数' : 'Reps'}</div>
+              <div className="text-xl font-bold">{totalReps}</div>
+            </div>
+            <div>
+              <div className="text-xs opacity-70">{i18n.language === 'zh' ? '平均得分' : 'Avg Score'}</div>
+              <div className="text-xl font-bold" style={{ color: (avgScore ?? currentScore) >= 80 ? '#4ade80' : (avgScore ?? currentScore) >= 50 ? '#fbbf24' : '#f87171' }}>
+                {avgScore != null ? avgScore : '--'}
               </div>
             </div>
-            {lastVoicePrompt && (
-              <div className="mt-2 text-center text-sm text-amber-300">
-                🔊 {lastVoicePrompt}
-              </div>
-            )}
           </div>
-        )}
+          {lastVoicePrompt && (
+            <div className="mt-2 text-center text-sm text-amber-300">
+              🔊 {lastVoicePrompt}
+            </div>
+          )}
+          <div className="flex items-center justify-between mt-3 pt-2 border-t border-white/10">
+            <button
+              onClick={handleEnd}
+              className="flex items-center gap-1.5 text-white text-sm hover:text-red-400 transition-colors"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+              </svg>
+              {i18n.language === 'zh' ? '结束' : 'End'}
+            </button>
+            <button
+              onClick={handlePause}
+              className="text-white text-sm hover:text-blue-400 transition-colors"
+            >
+              {isPaused
+                ? (i18n.language === 'zh' ? '▶ 继续' : '▶ Resume')
+                : (i18n.language === 'zh' ? '⏸ 暂停' : '⏸ Pause')}
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   )

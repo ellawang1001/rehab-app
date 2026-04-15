@@ -119,6 +119,7 @@ export async function createFitnessPlan(data: {
   templateId: string
   startDate?: string
   userTimezone?: string
+  side?: string
 }): Promise<{ plan: FitnessPlan; message: string }> {
   const response = await fetch(`${API_BASE_URL}/api/fitness-plans/generate`, {
     method: 'POST',

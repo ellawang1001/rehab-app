@@ -604,17 +604,20 @@ export default function PlanDetailPage() {
 
       {/* 实时监测模态框 */}
       {monitoringExercise && (
-        <PoseMonitorModal
-          exerciseName={monitoringExercise.exerciseName}
-          videoUrl={monitoringExercise.videoUrl}
-          mediaUrl={monitoringExercise.mediaUrl}
-          aiCoachConfigId={monitoringExercise.aiCoachConfigId}
-          weekNumber={todayData?.week}
-          userPlanId={id}
-          onClose={() => setMonitoringExercise(null)}
-          t={t}
-          i18n={i18n}
-        />
+        <Suspense fallback={<div className="fixed inset-0 bg-black z-50 flex items-center justify-center"><span className="text-white text-xl">{t('common.loading')}</span></div>}>
+          <PoseMonitorModal
+            exerciseName={monitoringExercise.exerciseName}
+            videoUrl={monitoringExercise.videoUrl}
+            mediaUrl={monitoringExercise.mediaUrl}
+            aiCoachConfigId={monitoringExercise.aiCoachConfigId}
+            weekNumber={todayData?.week}
+            userPlanId={id}
+            selectedSide={todayData?.side as 'left' | 'right' | undefined}
+            onClose={() => setMonitoringExercise(null)}
+            t={t}
+            i18n={i18n}
+          />
+        </Suspense>
       )}
 
       {/* 媒体预览模态框 */}

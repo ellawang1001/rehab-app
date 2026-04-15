@@ -77,7 +77,7 @@ export function useCreateFitnessPlan() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (data: { templateId: string; startDate?: string; userTimezone?: string }) =>
+    mutationFn: (data: { templateId: string; startDate?: string; userTimezone?: string; side?: string }) =>
       createFitnessPlan(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.fitnessPlans.lists() })

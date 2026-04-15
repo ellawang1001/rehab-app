@@ -103,6 +103,7 @@ export async function generateRehabPlan(data: {
   surgeryDate: string
   templateId: string
   userTimezone?: string
+  side?: string
 }): Promise<{ plan: RehabPlan; message: string }> {
   const response = await fetch(`${API_BASE_URL}/api/rehab-plans/generate`, {
     method: 'POST',

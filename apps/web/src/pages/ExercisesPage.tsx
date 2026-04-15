@@ -104,11 +104,13 @@ export default function ExercisesPage() {
   const [showSurgeryModal, setShowSurgeryModal] = useState(false)
   const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null)
   const [surgeryDate, setSurgeryDate] = useState('')
+  const [rehabSide, setRehabSide] = useState<'left' | 'right'>('left')
 
   // 健身计划开始日期模态框状态
   const [showStartDateModal, setShowStartDateModal] = useState(false)
   const [selectedFitnessTemplate, setSelectedFitnessTemplate] = useState<string | null>(null)
   const [startDate, setStartDate] = useState('')
+  const [fitnessSide, setFitnessSide] = useState<'left' | 'right' | null>(null)
 
   // 开始康复计划 - 打开手术日期模态框
   const handleStartRehabPlan = useCallback((template: TemplateListData) => {
@@ -143,6 +145,7 @@ export default function ExercisesPage() {
         startDate,
         templateId: selectedFitnessTemplate,
         userTimezone: getUserTimezone(),
+        side: fitnessSide || undefined,
       })
 
       const template = templates.find(tmp => tmp.id === selectedFitnessTemplate)
@@ -151,6 +154,7 @@ export default function ExercisesPage() {
       setShowStartDateModal(false)
       setStartDate('')
       setSelectedFitnessTemplate(null)
+      setFitnessSide(null)
       navigate('/my-plans')
     } catch (err: any) {
       const errorCode = err.error || err.errorCode
@@ -161,7 +165,7 @@ export default function ExercisesPage() {
         showToast(err.message || t('errors.generic'), 'error')
       }
     }
-  }, [startDate, selectedFitnessTemplate, createFitnessPlan.isPending, templates, i18n.language, t, showToast, navigate])
+  }, [startDate, selectedFitnessTemplate, fitnessSide, createFitnessPlan.isPending, templates, i18n.language, t, showToast, navigate])
 
   // 确认手术日期，生成康复计划
   const handleConfirmSurgery = useCallback(async () => {
@@ -184,6 +188,7 @@ export default function ExercisesPage() {
         surgeryDate,
         templateId: selectedTemplate,
         userTimezone: getUserTimezone(),
+        side: rehabSide,
       })
 
       const template = templates.find(tmp => tmp.id === selectedTemplate)
@@ -192,6 +197,7 @@ export default function ExercisesPage() {
       setShowSurgeryModal(false)
       setSurgeryDate('')
       setSelectedTemplate(null)
+      setRehabSide('left')
       navigate('/my-plans')
     } catch (err: any) {
       const errorCode = err.error || err.errorCode
@@ -208,7 +214,7 @@ export default function ExercisesPage() {
         showToast(err.message || t('errors.generic'), 'error')
       }
     }
-  }, [surgeryDate, selectedTemplate, generateRehabPlan.isPending, templates, i18n.language, t, showToast, navigate])
+  }, [surgeryDate, selectedTemplate, rehabSide, generateRehabPlan.isPending, templates, i18n.language, t, showToast, navigate])
 
   // 处理筛选确认
   const handleFilterConfirm = useCallback(() => {
@@ -332,6 +338,36 @@ export default function ExercisesPage() {
                 className="mb-4"
               />
             </Suspense>
+
+            {/* 训练侧选择 - 康复计划 */}
+            <div className="mb-4">
+              <label className="block text-sm font-medium mb-2 text-primary">
+                {i18n.language === 'zh' ? '训练侧' : 'Training Side'}
+              </label>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setRehabSide('left')}
+                  className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-colors border ${
+                    rehabSide === 'left'
+                      ? 'bg-blue-500 text-white border-blue-500 shadow'
+                      : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700'
+                  }`}
+                >
+                  {i18n.language === 'zh' ? '左侧' : 'Left'}
+                </button>
+                <button
+                  onClick={() => setRehabSide('right')}
+                  className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-colors border ${
+                    rehabSide === 'right'
+                      ? 'bg-blue-500 text-white border-blue-500 shadow'
+                      : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700'
+                  }`}
+                >
+                  {i18n.language === 'zh' ? '右侧' : 'Right'}
+                </button>
+              </div>
+            </div>
+
             <div className="flex gap-2 justify-end">
               <Button
                 variant="outline"
@@ -339,6 +375,7 @@ export default function ExercisesPage() {
                   setShowSurgeryModal(false)
                   setSurgeryDate('')
                   setSelectedTemplate(null)
+                  setRehabSide('left')
                 }}
                 disabled={generateRehabPlan.isPending}
               >
@@ -374,6 +411,46 @@ export default function ExercisesPage() {
                 className="mb-4"
               />
             </Suspense>
+
+            {/* 训练侧选择 - 健身计划（可选，含"不指定"） */}
+            <div className="mb-4">
+              <label className="block text-sm font-medium mb-2 text-primary">
+                {i18n.language === 'zh' ? '训练侧（可选）' : 'Training Side (Optional)'}
+              </label>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setFitnessSide(null)}
+                  className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-colors border ${
+                    fitnessSide === null
+                      ? 'bg-gray-500 text-white border-gray-500 shadow'
+                      : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700'
+                  }`}
+                >
+                  {i18n.language === 'zh' ? '不指定' : 'Not Specified'}
+                </button>
+                <button
+                  onClick={() => setFitnessSide('left')}
+                  className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-colors border ${
+                    fitnessSide === 'left'
+                      ? 'bg-blue-500 text-white border-blue-500 shadow'
+                      : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700'
+                  }`}
+                >
+                  {i18n.language === 'zh' ? '左侧' : 'Left'}
+                </button>
+                <button
+                  onClick={() => setFitnessSide('right')}
+                  className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-colors border ${
+                    fitnessSide === 'right'
+                      ? 'bg-blue-500 text-white border-blue-500 shadow'
+                      : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700'
+                  }`}
+                >
+                  {i18n.language === 'zh' ? '右侧' : 'Right'}
+                </button>
+              </div>
+            </div>
+
             <div className="flex gap-2 justify-end">
               <Button
                 variant="outline"
@@ -381,6 +458,7 @@ export default function ExercisesPage() {
                   setShowStartDateModal(false)
                   setStartDate('')
                   setSelectedFitnessTemplate(null)
+                  setFitnessSide(null)
                 }}
                 disabled={createFitnessPlan.isPending}
               >

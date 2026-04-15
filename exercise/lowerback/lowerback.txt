@@ -1,29 +1,65 @@
+腰部锻炼   Lower back exercises
+
+
+序言
 腰部的锻炼动作主要分为两大类：一类是增强腰部核心肌群力量的强化训练，另一类是放松肌肉、增加灵活性的拉伸动作。
 
+Preface
+Lower back exercises can generally be divided into two main categories: one focuses on strengthening the core muscles of the lower back, while the other emphasizes stretching to relax muscles and improve flexibility.
 
 💪 强化训练动作
 这些动作旨在增强腰背部和腹部的肌肉力量，为腰椎提供更稳定的支撑。
+Strengthening Exercises
+These exercises aim to build strength in the lower back and abdominal muscles, providing better support for the lumbar spine.
 
 1. 飞燕点水法
 这是一个非常经典的腰背肌锻炼动作。
-●     动作要领：俯卧在床上，腹部贴床，头部和四肢伸直。然后，以腹部为支点，同时将头、胸、四肢向上抬起，使身体呈反弓形，像一只飞翔的燕子。
-●     保持时间：保持5-15秒，然后缓慢放下。
-●     建议次数：重复5-10次为一组。
+动作要领：俯卧在床上，腹部贴床，头部和四肢伸直。然后，以腹部为支点，同时将头、胸、四肢向上抬起，使身体呈反弓形，像一只飞翔的燕子。
+
+保持5-15秒，然后缓慢放下。重复5-10次为一组。
+
 feiyan.gif
+1. Prone Back Extension (“Superman” Exercise)
+
+This is a classic exercise for strengthening the lower back muscles.
+Lie face down on a bed with your abdomen against the surface, and your head and limbs extended. Using your abdomen as the pivot point, simultaneously lift your head, chest, and limbs upward, 
+forming a slight arch in your body—like a flying swallow.
+
+Hold for 5–15 seconds, then slowly lower down.  5–10 reps per set
 
 2. 拱桥功 (臀桥)
 这个动作可以有效锻炼腰背、臀部和腹部肌群。
-●     动作要领：仰卧在床上，双膝弯曲，双脚平放于床面。然后用双肘、双脚和头部作为支撑（五点支撑），用力将腰臀部向上拱起，使身体呈一座桥。
-●     保持时间：保持5-30秒。
-●     建议次数：重复5-10次为一组。随着力量增强，可以尝试只用头和双脚支撑（三点支撑）。
+仰卧在床上，双膝弯曲，双脚平放于床面。然后用双肘、双脚和头部作为支撑（五点支撑），用力将腰臀部向上拱起，使身体呈一座桥。
+
+保持5-30秒  重复5-10次为一组。随着力量增强，可以尝试只用头和双脚支撑（三点支撑）。
 tunqiao.gif
+
+2. Bridge Exercise (Glute Bridge)
+
+This exercise effectively strengthens the lower back, glutes, and abdominal muscles.
+Lie on your back with your knees bent and feet flat on the surface. Using your elbows, feet, and head as support (five-point support), lift your hips upward to form a bridge.
+
+Hold for 5–30 seconds.  5–10 reps per set. As strength improves, you can progress to three-point support (head and feet only).
+
 
 3. 抬腿功
 这个动作主要锻炼腹部和屈髋肌群的力量。
-●     动作要领：仰卧，双腿伸直并拢。缓慢地将双腿同时向上抬起，与床面成30°-60°角。
-●     保持时间：在最高点保持5-10秒。
-●     建议次数：缓慢放下，重复5-10次为一组。
+仰卧，双腿伸直并拢。缓慢地将双腿同时向上抬起，与床面成30°-60°角。
+
+在最高点保持5-10秒。 缓慢放下，重复5-10次为一组。
 taitui.gif
+
+3. Leg Raise Exercise
+This exercise mainly targets the abdominal muscles and hip flexors.
+Lie on your back with both legs straight and together. Slowly raise both legs to form a 30°–60° angle with the surface.
+
+Hold at the highest point for 5–10 seconds. Slowly lower your legs and repeat 5–10 times per set.
+
+
+
+
+
+
 
 
 Lower back exercises can generally be divided into two main categories: one focuses on strengthening the core muscles of the lower back, while the other emphasizes stretching to relax muscles and improve flexibility.
@@ -80,3 +116,26 @@ Repetitions: Slowly lower your legs and repeat 5–10 times per set.
 ●     持之以恒：腰部锻炼需要长期坚持才能看到效果。
 ●     注意感受：如果在锻炼过程中感到疼痛加剧或不适，请立即停止，并咨询医生或专业康复师。
 ●     急性期休息：在腰部疼痛的急性期，应以休息为主，避免进行剧烈的锻炼。
+
+
+
+
+
+
+
+Request URL
+https://rehab-app-production.up.railway.app/api/fitness-plans/cmnkljg0t0001l301z9mc9vck
+Request Method
+GET
+Status Code
+404 Not Found
+Remote Address
+127.0.0.1:15236
+Referrer Policy
+strict-origin-when-cross-origin
+
+rehab&fitness resource的create plan进去：
+rehab plans 里的view details 页面按back to list应该回到rehab plans ， 而从fitness plans 里的view details 页面按back to list应该回到fitness plans 
+
+在My plans的manage plans进去
+rehab plans 里的view details 页面Back to home 需要改为back to list， 而且按back to list应该回到rehab plans ， 而从fitness plans 里的view details 页面的Back to home 需要改为back to list，按back to list应该回到fitness plans 

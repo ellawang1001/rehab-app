@@ -18,6 +18,7 @@ interface PoseMonitorModalProps {
   aiCoachConfigId?: string | null
   weekNumber?: number
   userPlanId?: string
+  selectedSide?: 'left' | 'right'
   onClose: () => void
   t: (key: string) => string
   i18n: { language: string }
@@ -30,6 +31,7 @@ export const PoseMonitorModal = React.memo(({
   aiCoachConfigId,
   weekNumber,
   userPlanId,
+  selectedSide = 'left',
   onClose,
   t,
   i18n,
@@ -45,7 +47,8 @@ export const PoseMonitorModal = React.memo(({
   const isAiMode = !!aiCoachConfigId
   const [aiConfig, setAiConfig] = useState<AiCoachConfigResponse | null>(null)
   const [currentAngle, setCurrentAngle] = useState(0)
-  const [currentScore, setCurrentScore] = useState(100)
+  const [currentScore, setCurrentScore] = useState(0)
+  const [avgScore, setAvgScore] = useState<number | null>(null)
   const [totalReps, setTotalReps] = useState(0)
   const [totalSets, setTotalSets] = useState(0)
   const [maxRom, setMaxRom] = useState(0)
@@ -53,11 +56,20 @@ export const PoseMonitorModal = React.memo(({
   const [elapsed, setElapsed] = useState(0)
   const [showResult, setShowResult] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [isPaused, setIsPaused] = useState(false)
   const startTimeRef = useRef<Date | null>(null)
   const timerRef = useRef<number | undefined>(undefined)
   const repStateRef = useRef<{ phase: string }>({ phase: 'idle' })
   const lastVoiceTimeRef = useRef(0)
   const voiceCorrectionsRef = useRef(0)
+  const isPausedRef = useRef(false)
+  // 新 Rep 评分 refs
+  const isRepActiveRef = useRef(false)
+  const currentHoldRef = useRef(0)              // 当前连续保持在目标区的时间
+  const maxHoldRef = useRef(0)                  // 当前 rep 最长连续保持时间
+  const repScoresRef = useRef<number[]>([])
+  const repLastTimestampRef = useRef(0)
+  const angleBufferRef = useRef<number[]>([])   // 5 帧角度滑动窗口
   const configRef = useRef<AiCoachConfigResponse | null>(null)
   const poseRef = useRef<any>(null)
   const runningRef = useRef(false)
@@ -134,6 +146,26 @@ export const PoseMonitorModal = React.memo(({
     }
   }, [])
 
+  // Canvas 尺寸同步
+  useEffect(() => {
+    const video = videoRef.current
+    const canvas = canvasRef.current
+    if (!video || !canvas || !isAiMode) return
+
+    const resize = () => {
+      canvas.width = video.videoWidth || 640
+      canvas.height = video.videoHeight || 480
+    }
+    video.addEventListener('loadedmetadata', resize)
+    video.addEventListener('resize', resize)
+    resize()
+
+    return () => {
+      video.removeEventListener('loadedmetadata', resize)
+      video.removeEventListener('resize', resize)
+    }
+  }, [isAiMode])
+
   // AI 模式：MediaPipe 推理（cameraReady 后启动）
   useEffect(() => {
     if (!isAiMode || !aiConfig || !cameraReady) return
@@ -172,63 +204,169 @@ export const PoseMonitorModal = React.memo(({
           const landmarks = results.poseLandmarks
           drawSkeleton(ctx, landmarks, canvas.width, canvas.height, i18n.language === 'zh')
 
-          const angleDef = cfg.angleConfig[0]
+          // 按选择的侧别过滤 angleConfig
+          const angleDef = cfg.angleConfig.find((ac: any) => ac.side === selectedSide) || cfg.angleConfig[0]
           const lmA = landmarks[MEDIAPIPE_LANDMARKS[angleDef.landmarks[0]]]
           const lmB = landmarks[MEDIAPIPE_LANDMARKS[angleDef.landmarks[1]]]
           const lmC = landmarks[MEDIAPIPE_LANDMARKS[angleDef.landmarks[2]]]
 
           if (lmA && lmB && lmC) {
             const minVis = Math.min(lmA.visibility ?? 0, lmB.visibility ?? 0, lmC.visibility ?? 0)
-            if (minVis >= 0.5) {
+            const isBodyVisible = minVis >= 0.5
+
+            // 【可见性修复】只有在身体可见时才计算角度、更新 ROM 和计数
+            if (isBodyVisible) {
               drawAngleHighlight(ctx, lmA, lmB, lmC, canvas.width, canvas.height)
+
+              const rawAngle = Math.round(calculateAngle({ x: lmA.x, y: lmA.y }, { x: lmB.x, y: lmB.y }, { x: lmC.x, y: lmC.y }))
+
+              // 5 帧滑动平均：push 新角度，保留最近 5 帧
+              const buf = angleBufferRef.current
+              buf.push(rawAngle)
+              if (buf.length > 5) buf.shift()
+              const angle = buf.length >= 2
+                ? Math.round(buf.reduce((a, b) => a + b, 0) / buf.length)
+                : rawAngle
+
+              setCurrentAngle(angle)
+              setMaxRom((prev) => (angle > prev ? angle : prev))
+
+              // ===== 新 Rep 评分逻辑 =====
+              if (cfg.standardAngle?.[0]) {
+                const std = cfg.standardAngle[0]
+                const targetAngle = std.targetAngle
+                const tolerance = std.tolerance
+                const phaseHold = cfg.tempoConfig?.phaseHold || 0
+                const repEndThreshold = targetAngle - tolerance
+
+                const now = Date.now()
+                const dt = repLastTimestampRef.current
+                  ? (now - repLastTimestampRef.current) / 1000
+                  : 0
+                repLastTimestampRef.current = now
+
+                // Rep 开始：角度 >= targetAngle
+                if (!isRepActiveRef.current && angle >= targetAngle) {
+                  isRepActiveRef.current = true
+                  currentHoldRef.current = 0
+                  maxHoldRef.current = 0
+                }
+
+                // Rep 进行中
+                if (isRepActiveRef.current) {
+                  if (angle >= targetAngle) {
+                    // 在目标区内：累加连续保持时间
+                    currentHoldRef.current += dt > 0 ? dt : 0
+                  } else {
+                    // 掉出目标区：更新 maxHold，重置当前连续计时
+                    if (currentHoldRef.current > maxHoldRef.current) {
+                      maxHoldRef.current = currentHoldRef.current
+                    }
+                    currentHoldRef.current = 0
+                  }
+
+                  // Rep 结束：角度 <= targetAngle - tolerance
+                  if (isRepActiveRef.current && angle <= repEndThreshold) {
+                    isRepActiveRef.current = false
+                    const finalHold = Math.max(maxHoldRef.current, currentHoldRef.current)
+                    const score = phaseHold > 0
+                      ? Math.round(100 * Math.min(finalHold / phaseHold, 1))
+                      : 100
+                    repScoresRef.current.push(score)
+                    setCurrentScore(score)
+
+                    const total = repScoresRef.current.length
+                    const avg = Math.round(repScoresRef.current.reduce((a, b) => a + b, 0) / total)
+                    setAvgScore(avg)
+
+                    // 语音报分
+                    if (voiceEnabled && now - lastVoiceTimeRef.current > 2000) {
+                      speak(i18n.language === 'zh' ? `${score}分，下一个` : `${score} points, next`, i18n.language)
+                      lastVoiceTimeRef.current = now
+                    }
+
+                    setTotalReps(total)
+                  }
+                }
+
+                // 实时分数（rep 进行中用 calculateScore）
+                const sc = calculateScore(angle, targetAngle, tolerance)
+                if (isRepActiveRef.current) {
+                  setCurrentScore(sc)
+                }
+              }
             }
 
-            const angle = Math.round(calculateAngle({ x: lmA.x, y: lmA.y }, { x: lmB.x, y: lmB.y }, { x: lmC.x, y: lmC.y }))
-            setCurrentAngle(angle)
-            setMaxRom((prev) => (angle > prev ? angle : prev))
-
+            // Canvas 浮层：5 行信息（与 AICoachPage 一致）
             if (cfg.standardAngle?.[0]) {
               const std = cfg.standardAngle[0]
-              const sc = calculateScore(angle, std.targetAngle, std.tolerance)
-              setCurrentScore(sc)
+              const targetAngle = std.targetAngle
+              const phaseHoldCfg = cfg.tempoConfig?.phaseHold || 0
+              const rounded = currentAngle
+              const currentHold = currentHoldRef.current.toFixed(1)
+              const maxHold = maxHoldRef.current.toFixed(1)
+              const reps = totalReps
+              const lastScore = repScoresRef.current.length > 0 ? repScoresRef.current[repScoresRef.current.length - 1] : 0
+              const displayScore = isRepActiveRef.current ? 0 : lastScore
+              const scoreColor = displayScore >= 80 ? '#4ade80' : displayScore >= 50 ? '#fbbf24' : '#f87171'
 
-              // 语音反馈
-              const now = Date.now()
-              if (voiceEnabled && now - lastVoiceTimeRef.current > 3000) {
-                if (sc < 50) {
-                  speak(i18n.language === 'zh' ? `角度太低，目标 ${std.targetAngle}°，现在 ${angle}°，请再抬高一点` : `Angle too low, target ${std.targetAngle}°, now ${angle}°`, i18n.language)
-                  voiceCorrectionsRef.current += 1
-                } else if (sc >= 50 && sc < 90) {
-                  speak(i18n.language === 'zh' ? `不错，角度 ${angle}°，继续加油` : `Good, angle ${angle}°, keep going`, i18n.language)
-                } else if (sc >= 90) {
-                  speak(i18n.language === 'zh' ? `很好，达到目标角度 ${std.targetAngle}°！` : `Great, reached target ${std.targetAngle}°!`, i18n.language)
-                }
-                lastVoiceTimeRef.current = now
+              const landmarkLabelsZh: Record<string, string> = {
+                nose: '鼻', leftShoulder: '左肩', rightShoulder: '右肩',
+                leftElbow: '左肘', rightElbow: '右肘', leftWrist: '左腕', rightWrist: '右腕',
+                leftHip: '左髋', rightHip: '右髋', leftKnee: '左膝', rightKnee: '右膝',
+                leftAnkle: '左踝', rightAnkle: '右踝', leftFootIndex: '左脚', rightFootIndex: '右脚',
+                leftHeel: '左脚跟', rightHeel: '右脚跟',
               }
+              const landmarkLabelsEn: Record<string, string> = {
+                nose: 'Nose', leftShoulder: 'L.Shldr', rightShoulder: 'R.Shldr',
+                leftElbow: 'L.Elbow', rightElbow: 'R.Elbow', leftWrist: 'L.Wrist', rightWrist: 'R.Wrist',
+                leftHip: 'L.Hip', rightHip: 'R.Hip', leftKnee: 'L.Knee', rightKnee: 'R.Knee',
+                leftAnkle: 'L.Ankle', rightAnkle: 'R.Ankle', leftFootIndex: 'L.Foot', rightFootIndex: 'R.Foot',
+                leftHeel: 'L.Heel', rightHeel: 'R.Heel',
+              }
+              const currentIsZh = i18n.language === 'zh'
+              const pointLabels = (angleDef?.landmarks || []).map((lm: string) =>
+                currentIsZh ? (landmarkLabelsZh[lm] || lm) : (landmarkLabelsEn[lm] || lm)
+              )
+              const pointsStr = pointLabels.join('→')
 
-              // 计数（3状态机：idle/up/down，防误触）
-              if (cfg.repDetectionConfig) {
-                const rep = cfg.repDetectionConfig
-                const prev = repStateRef.current
-                if (angle >= rep.thresholdMax && prev.phase === 'down') {
-                  setTotalReps((r) => r + 1)
-                  // 每10次为一组
-                  setTotalReps((r) => {
-                    if (r % 10 === 0 && r > 0) {
-                      setTotalSets((s) => s + 1)
-                      if (voiceEnabled) {
-                        speak(i18n.language === 'zh' ? `第 ${Math.ceil(r / 10)} 组完成，已做 ${r} 次` : `Set ${Math.ceil(r / 10)} complete, ${r} reps done`, i18n.language)
-                      }
-                    }
-                    return r
-                  })
-                  repStateRef.current = { phase: 'idle' }
-                } else if (angle <= rep.thresholdMin) {
-                  repStateRef.current = { phase: 'down' }
-                } else if (angle >= rep.thresholdMax * 0.8) {
-                  repStateRef.current = { phase: 'up' }
-                }
+              const overlayHeight = isBodyVisible ? 130 : 148
+
+              ctx.save()
+              ctx.fillStyle = 'rgba(0,0,0,0.65)'
+              ctx.fillRect(10, 10, 360, overlayHeight)
+              ctx.font = 'bold 14px sans-serif'
+
+              // 第 1 行：监测点
+              ctx.fillStyle = '#93c5fd'
+              ctx.fillText(pointsStr, 20, 30)
+
+              // 第 2 行：目标角度 + 保持
+              ctx.fillText(`${currentIsZh ? '目标' : 'Target'}: ${targetAngle}°  |  ${currentIsZh ? '保持' : 'Hold'}: ${phaseHoldCfg}s`, 20, 50)
+
+              // 第 3 行：实时角度 + 当前
+              ctx.fillStyle = '#fff'
+              ctx.font = 'bold 18px sans-serif'
+              ctx.fillText(`${currentIsZh ? '角度' : 'Angle'}: ${rounded}°  |  ${currentIsZh ? '当前' : 'Now'}: ${currentHold}s`, 20, 74)
+
+              // 第 4 行：Rep + 最长
+              ctx.font = '14px sans-serif'
+              ctx.fillStyle = '#86efac'
+              ctx.fillText(`Rep: ${reps}  |  ${currentIsZh ? '最长' : 'Best'}: ${maxHold}s`, 20, 96)
+
+              // 第 5 行：Score
+              ctx.fillStyle = scoreColor
+              ctx.fillText(`Score: ${displayScore}`, 20, 116)
+
+              if (!isBodyVisible) {
+                ctx.fillStyle = '#fca5a5'
+                ctx.font = 'bold 12px sans-serif'
+                ctx.fillText(
+                  currentIsZh ? '⚠️ 关键点不可见，请调整摄像头' : '⚠️ Landmarks not visible',
+                  20, 130
+                )
               }
+              ctx.restore()
             }
           }
         })
@@ -259,6 +397,10 @@ export const PoseMonitorModal = React.memo(({
       // 持续推理循环
       const loop = async () => {
         if (!runningRef.current || !poseRef.current) return
+        if (isPausedRef.current) {
+          animFrameRef.current = requestAnimationFrame(loop)
+          return
+        }
         try {
           await poseRef.current.send({ image: video })
         } catch { /* ignore */ }
@@ -276,7 +418,7 @@ export const PoseMonitorModal = React.memo(({
         animFrameRef.current = undefined
       }
     }
-  }, [isAiMode, aiConfig, cameraReady, voiceEnabled, i18n.language])
+  }, [isAiMode, aiConfig, cameraReady, voiceEnabled, i18n.language, selectedSide])
 
   // 清理（组件卸载时执行）
   useEffect(() => {
@@ -292,6 +434,12 @@ export const PoseMonitorModal = React.memo(({
         poseRef.current.close?.()
         poseRef.current = null
       }
+      isRepActiveRef.current = false
+      currentHoldRef.current = 0
+      maxHoldRef.current = 0
+      repScoresRef.current = []
+      repLastTimestampRef.current = 0
+      angleBufferRef.current = []
     }
   }, [])
 
@@ -310,7 +458,7 @@ export const PoseMonitorModal = React.memo(({
         durationSeconds: elapsed,
         totalReps,
         totalSets: totalSets > 0 ? totalSets : Math.max(1, Math.ceil(totalReps / 10)),
-        avgScore: currentScore > 0 ? currentScore : null,
+        avgScore: avgScore != null ? avgScore : (repScoresRef.current.length > 0 ? Math.round(repScoresRef.current.reduce((a, b) => a + b, 0) / repScoresRef.current.length) : null),
         maxRomAngle: maxRom > 0 ? maxRom : null,
         targetRomAngle: aiConfig.standardAngle?.[0]?.targetAngle || null,
         romAchievement: maxRom > 0 && aiConfig.standardAngle?.[0]?.targetAngle
@@ -381,129 +529,81 @@ export const PoseMonitorModal = React.memo(({
   }, [getCameraErrorMessage])
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
-        <div className="p-4 border-b flex items-center justify-between">
-          <h3 className="text-lg font-medium">{t('planDetail.realtimeMonitor')} - {exerciseName}</h3>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
+    <div className="fixed inset-0 z-50 bg-black">
+      {/* 视频 + Canvas */}
+      <div className="relative w-full h-screen">
+        <video
+          ref={videoRef}
+          autoPlay
+          playsInline
+          muted
+          className="w-full h-full object-cover"
+          style={{ transform: 'scaleX(-1)' }}
+        />
+        {isAiMode && <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" />}
 
-        <div className="p-4">
-          {permissionRequested && !isAiMode && (
-            <div className="mb-4 p-4 bg-blue-50 border border-blue-200 rounded-md">
-              <h4 className="font-medium text-blue-900 mb-2">{t('planDetail.cameraPermissionTitle')}</h4>
-              <p className="text-sm text-blue-800 mb-2">{t('planDetail.cameraPermissionNotice')}</p>
-              <p className="text-xs text-blue-600">{t('planDetail.cameraPermissionTip')}</p>
-            </div>
-          )}
-
-          {error && !isAiMode && (
-            <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-md text-red-800 text-sm">
-              <p className="font-medium mb-1">{error}</p>
-              <div className="flex gap-2 mt-2">
-                <button onClick={handleRetry} className="px-3 py-1 bg-blue-500 text-white rounded text-xs hover:bg-blue-600">
-                  {t('planDetail.tryAgain')}
-                </button>
-                <button onClick={onClose} className="px-3 py-1 bg-gray-300 text-gray-700 rounded text-xs hover:bg-gray-400">
-                  {t('planDetail.cancel')}
-                </button>
-              </div>
-            </div>
-          )}
-
-          {(!error || isAiMode) && (
-            <>
-              {/* AI 模式：实时数据面板 + 摄像头 + Canvas */}
-              {isAiMode && aiConfig && (
-                <div className="mb-4">
-                  <div className="grid grid-cols-5 gap-2 text-center text-sm mb-3">
-                    <div className="bg-blue-50 rounded-lg p-2">
-                      <div className="text-xs text-blue-600">{t('planDetail.resultDuration')}</div>
-                      <div className="font-semibold">{Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, '0')}</div>
-                    </div>
-                    <div className="bg-green-50 rounded-lg p-2">
-                      <div className="text-xs text-green-600">{t('planDetail.resultReps')}</div>
-                      <div className="font-semibold">{totalReps}</div>
-                    </div>
-                    <div className="bg-purple-50 rounded-lg p-2">
-                      <div className="text-xs text-purple-600">{t('planDetail.resultScore')}</div>
-                      <div className="font-semibold">{currentScore}</div>
-                    </div>
-                    <div className="bg-orange-50 rounded-lg p-2">
-                      <div className="text-xs text-orange-600">{t('planDetail.resultAngle')}</div>
-                      <div className="font-semibold">{currentAngle}°</div>
-                    </div>
-                    <div className="bg-amber-50 rounded-lg p-2">
-                      <div className="text-xs text-amber-600">{t('planDetail.resultMaxRom')}</div>
-                      <div className="font-semibold">{maxRom > 0 ? `${maxRom}°` : '--'}</div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* 摄像头画面（不分栏） */}
-              <div className="mb-4">
-                <p className="text-sm font-medium mb-2 text-center">{t('planDetail.yourMovement')}</p>
-                <div className="aspect-video bg-gray-100 rounded-lg overflow-hidden relative">
-                  <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
-                  {isAiMode && <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" />}
-                </div>
-                <p className="text-xs text-gray-500 mt-2 text-center">
-                  {isAiMode
-                    ? (isZh ? '📷 AI 姿态检测运行中' : '📷 AI pose detection active')
-                    : (isZh ? '📹 摄像头已启动' : '📹 Camera started')}
-                </p>
-              </div>
-
-              {/* AI 模式：语音开关和结束按钮 */}
-              {isAiMode && aiConfig && (
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium">{isZh ? '语音指导' : 'Voice Guidance'}</span>
-                    <button
-                      onClick={() => setVoiceEnabled((v) => !v)}
-                      className={`w-12 h-6 rounded-full transition-colors ${voiceEnabled ? 'bg-green-500' : 'bg-gray-300'}`}
-                    >
-                      <div className={`w-5 h-5 rounded-full bg-white shadow transition-transform ${voiceEnabled ? 'translate-x-6' : 'translate-x-0.5'}`} />
-                    </button>
-                  </div>
-                  <button
-                    onClick={handleEndSession}
-                    className="px-4 py-2 bg-gray-600 text-white rounded-md text-sm hover:bg-gray-700"
-                  >
-                    {isZh ? '结束训练' : 'End Training'}
-                  </button>
-                </div>
-              )}
-
-              {!isAiMode && (
-                <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-md">
-                  <p className="text-sm text-blue-800">
-                    💡 <strong>{t('planDetail.tips')}</strong>：{t('planDetail.cameraTip')}
-                  </p>
-                  <p className="text-xs text-blue-600 mt-2">
-                    {t('planDetail.poseAnalysisTip')}
-                  </p>
-                </div>
-              )}
-            </>
-          )}
-        </div>
-
+        {/* 非 AI 模式：底部关闭按钮 */}
         {!isAiMode && (
-          <div className="p-4 border-t flex justify-end">
-            <Button onClick={onClose} variant="outline">{t('planDetail.closeMonitor')}</Button>
+          <div className="absolute bottom-0 left-0 right-0 bg-black/70 backdrop-blur px-4 py-3 flex justify-center">
+            <button
+              onClick={onClose}
+              className="px-8 py-2 bg-white/20 text-white rounded-md text-sm hover:bg-white/30 transition-colors"
+            >
+              {t('planDetail.closeMonitor')}
+            </button>
+          </div>
+        )}
+
+        {/* 底部控制面板 */}
+        {isAiMode && aiConfig && (
+          <div className="absolute bottom-0 left-0 right-0 bg-black/70 backdrop-blur px-4 py-3">
+            <div className="grid grid-cols-3 gap-2 text-center text-white">
+              <div>
+                <div className="text-xs opacity-70">{isZh ? '时间' : 'Time'}</div>
+                <div className="text-xl font-bold">{Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, '0')}</div>
+              </div>
+              <div>
+                <div className="text-xs opacity-70">{isZh ? '次数' : 'Reps'}</div>
+                <div className="text-xl font-bold">{totalReps}</div>
+              </div>
+              <div>
+                <div className="text-xs opacity-70">{isZh ? '平均得分' : 'Avg Score'}</div>
+                <div className="text-xl font-bold" style={{ color: (avgScore ?? currentScore) >= 80 ? '#4ade80' : (avgScore ?? currentScore) >= 50 ? '#fbbf24' : '#f87171' }}>
+                  {avgScore != null ? avgScore : '--'}
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center justify-between mt-3 pt-2 border-t border-white/10">
+              <button
+                onClick={handleEndSession}
+                className="flex items-center gap-1.5 text-white text-sm hover:text-red-400 transition-colors"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                </svg>
+                {isZh ? '结束' : 'End'}
+              </button>
+              <button
+                onClick={() => {
+                  setIsPaused((p) => {
+                    isPausedRef.current = !p
+                    return !p
+                  })
+                }}
+                className="text-white text-sm hover:text-blue-400 transition-colors"
+              >
+                {isPaused
+                  ? (isZh ? '▶ 继续' : '▶ Resume')
+                  : (isZh ? '⏸ 暂停' : '⏸ Pause')}
+              </button>
+            </div>
           </div>
         )}
       </div>
 
       {/* 训练结果弹窗 */}
       {showResult && isAiMode && (
-        <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-[60] p-4">
+        <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg max-w-md w-full">
             <div className="p-4 border-b">
               <h3 className="text-lg font-medium">{t('planDetail.trainingResult')}</h3>
@@ -520,7 +620,7 @@ export const PoseMonitorModal = React.memo(({
                 </div>
                 <div className="bg-purple-50 rounded-lg p-3 text-center">
                   <div className="text-xs text-purple-600">{t('planDetail.resultScore')}</div>
-                  <div className="font-semibold text-lg">{currentScore}</div>
+                  <div className="font-semibold text-lg">{avgScore ?? currentScore}</div>
                 </div>
                 <div className="bg-amber-50 rounded-lg p-3 text-center">
                   <div className="text-xs text-amber-600">{t('planDetail.resultMaxRom')}</div>

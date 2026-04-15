@@ -247,7 +247,7 @@ export async function updateFitnessPlanStatus(req: Request, res: Response): Prom
 export async function generateFitnessPlan(req: Request, res: Response): Promise<void> {
   try {
     const userId = (req as any).user?.userId
-    const { templateId, startDate, userTimezone } = req.body
+    const { templateId, startDate, userTimezone, side } = req.body
 
     if (!templateId) {
       res.status(400).json({ error: '模板 ID 是必填项' })
@@ -327,6 +327,7 @@ export async function generateFitnessPlan(req: Request, res: Response): Promise<
         expectedEndDate,
         status: 'ACTIVE',
         userTimezone: timezone,
+        side: side || null,
       },
       include: {
         template: true,

@@ -78,7 +78,7 @@ export function useGenerateRehabPlan() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (data: { surgeryDate: string; templateId: string; userTimezone?: string }) =>
+    mutationFn: (data: { surgeryDate: string; templateId: string; userTimezone?: string; side?: string }) =>
       generateRehabPlan(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.rehabPlans.lists() })

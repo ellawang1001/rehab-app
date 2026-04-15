@@ -646,7 +646,7 @@ export async function deleteTemplateDescription(req: Request, res: Response): Pr
 export async function generateRehabPlan(req: Request, res: Response): Promise<void> {
   try {
     const userId = (req as any).user?.userId
-    const { surgeryDate, templateId, startDate, userTimezone } = req.body
+    const { surgeryDate, templateId, startDate, userTimezone, side } = req.body
 
     if (!surgeryDate || !templateId) {
       res.status(400).json({ error: '手术日期和模板 ID 是必填项' })
@@ -733,6 +733,7 @@ export async function generateRehabPlan(req: Request, res: Response): Promise<vo
           expectedEndDate,
           status: 'ACTIVE',
           userTimezone: timezone,
+          side: side || null,
         },
         include: {
           template: true,

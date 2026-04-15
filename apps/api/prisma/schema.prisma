@@ -23,14 +23,14 @@ model User {
   createdFitnessTemplates FitnessTemplate[]           @relation("FitnessTemplateCreator")
   notifications           Notification[]              @relation("NotificationUser")
   createdRehabTemplates   RehabTemplate[]             @relation("RehabTemplateCreator")
+  UserBaselineSurvey      UserBaselineSurvey[]
   checkins                UserCheckin[]               @relation("UserCheckinUser")
+  UserFinalSurvey         UserFinalSurvey[]
   notificationPreferences UserNotificationPreference?
   userPlans               UserPlan[]
   recoveryLevels          UserRecoveryLevel[]         @relation("UserRecoveryLevels")
-
-  UserBaselineSurvey      UserBaselineSurvey[]
-  UserFinalSurvey         UserFinalSurvey[]
   UserRomMeasurement      UserRomMeasurement[]
+
   @@index([email])
 }
 
@@ -46,13 +46,13 @@ model Exercise {
   isActive          Boolean                 @default(true)
   createdAt         DateTime                @default(now())
   updatedAt         DateTime                @updatedAt
-  createdBy             String?
-  creator               User?                      @relation("ExerciseCreator", fields: [createdBy], references: [id])
-  aiCoachConfigId       String?
-  aiCoachConfig         AiCoachExerciseConfig?     @relation(fields: [aiCoachConfigId], references: [id])
-  templateExercises     RehabTemplateExercise[]
-  checkins              UserCheckin[]
-  userPlanExercises     UserPlanExercise[]
+  createdBy         String?
+  aiCoachConfigId   String?
+  aiCoachConfig     AiCoachExerciseConfig?  @relation(fields: [aiCoachConfigId], references: [id])
+  creator           User?                   @relation("ExerciseCreator", fields: [createdBy], references: [id])
+  templateExercises RehabTemplateExercise[]
+  checkins          UserCheckin[]
+  userPlanExercises UserPlanExercise[]
 
   @@index([type])
   @@index([isActive])
@@ -74,25 +74,25 @@ model RehabPhase {
 }
 
 model RehabTemplate {
-  id            String                     @id @default(cuid())
-  nameZh        String
-  nameEn        String
-  descriptionZh String?
-  descriptionEn String?
-  totalWeeks    Int                        @default(12)
-  isActive      Boolean                    @default(false)
-  createdAt     DateTime                   @default(now())
-  updatedAt     DateTime                   @updatedAt
-  createdBy     String?
-  recoveryLevel Float                      @default(0.0)
-  rehabType     String
-  bodyPart      String?
-  standardImageZh String?
+  id              String                     @id @default(cuid())
+  nameZh          String
+  nameEn          String
+  descriptionZh   String?
+  descriptionEn   String?
+  totalWeeks      Int                        @default(12)
+  isActive        Boolean                    @default(false)
+  createdAt       DateTime                   @default(now())
+  updatedAt       DateTime                   @updatedAt
+  createdBy       String?
+  recoveryLevel   Float                      @default(0.0)
+  rehabType       String
+  bodyPart        String?
   standardImageEn String?
-  creator       User?                      @relation("RehabTemplateCreator", fields: [createdBy], references: [id])
-  descriptions  RehabTemplateDescription[]
-  exercises     RehabTemplateExercise[]
-  userPlans     UserPlan[]
+  standardImageZh String?
+  creator         User?                      @relation("RehabTemplateCreator", fields: [createdBy], references: [id])
+  descriptions    RehabTemplateDescription[]
+  exercises       RehabTemplateExercise[]
+  userPlans       UserPlan[]
 
   @@index([rehabType])
   @@index([isActive])
@@ -103,15 +103,15 @@ model RehabTemplate {
 model RehabTemplateDescription {
   id         String        @id @default(cuid())
   templateId String
-  imageUrl   String?
-  videoUrl   String?
   sortOrder  Int           @default(0)
   createdAt  DateTime      @default(now())
-  updatedAt  DateTime      @updatedAt
   contentEn  String?
   contentZh  String?
+  imageUrl   String?
   titleEn    String        @default("")
   titleZh    String        @default("")
+  updatedAt  DateTime      @updatedAt
+  videoUrl   String?
   template   RehabTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
 
   @@index([templateId])
@@ -129,9 +129,9 @@ model RehabTemplateExercise {
   durationSeconds  Int?
   sortOrder        Int           @default(0)
   endWeek          Int
+  intervalDays     Int?
+  scheduledDays    Json?
   startWeek        Int
-  intervalDays     Int?          // Interval mode: every N days (1-7), priority over scheduledDays
-  scheduledDays    Json?         // Weekly mode fallback: [0,1,2,3,4,5,6] for backward compatibility
   exercise         Exercise      @relation(fields: [exerciseId], references: [id])
   template         RehabTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
 
@@ -158,28 +158,29 @@ model FitnessTemplate {
 }
 
 model UserPlan {
-  id              String              @id @default(cuid())
+  id              String               @id @default(cuid())
   userId          String
   planType        PlanType
   templateId      String
-  status          PlanStatus          @default(ACTIVE)
-  isCustomized    Boolean             @default(false)
+  status          PlanStatus           @default(ACTIVE)
+  isCustomized    Boolean              @default(false)
   startDate       DateTime
-  currentWeek     Int                 @default(1)
+  currentWeek     Int                  @default(1)
   expectedEndDate DateTime
   completedAt     DateTime?
-  createdAt       DateTime            @default(now())
-  updatedAt       DateTime            @updatedAt
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
   surgeryDate     DateTime?
-  userTimezone    String?             // User's timezone like "Asia/Shanghai", "America/New_York"
+  userTimezone    String?
+  side            String?
   dailyCheckins   DailyCheckin[]
+  baselineSurvey  UserBaselineSurvey?  @relation("UserPlanBaselineSurvey")
   checkins        UserCheckin[]
-  template        RehabTemplate       @relation(fields: [templateId], references: [id])
-  user            User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  finalSurvey     UserFinalSurvey?     @relation("UserPlanFinalSurvey")
+  template        RehabTemplate        @relation(fields: [templateId], references: [id])
+  user            User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   planExercises   UserPlanExercise[]
-  recoveryLevels  UserRecoveryLevel[] @relation("PlanRecoveryLevels")
-  baselineSurvey  UserBaselineSurvey? @relation("UserPlanBaselineSurvey")
-  finalSurvey     UserFinalSurvey? @relation("UserPlanFinalSurvey")
+  recoveryLevels  UserRecoveryLevel[]  @relation("PlanRecoveryLevels")
   romMeasurements UserRomMeasurement[] @relation("UserPlanRomMeasurement")
 
   @@index([userId])
@@ -206,10 +207,10 @@ model UserPlanExercise {
   isActive        Boolean   @default(true)
   createdAt       DateTime  @default(now())
   endWeek         Int       @default(1)
-  scheduledDays   Json?     // Weekly mode: [0,1,2,3,4,5,6] for backward compatibility
+  intervalDays    Int?
+  scheduledDays   Json?
   startWeek       Int       @default(1)
-  weeklyFrequency Int?      // Weekly mode fallback
-  intervalDays    Int?      // Interval mode: every N days (1-7), priority use
+  weeklyFrequency Int?
   exercise        Exercise  @relation(fields: [exerciseId], references: [id])
   userPlan        UserPlan? @relation(fields: [userPlanId], references: [id], onDelete: Cascade)
 
@@ -244,16 +245,16 @@ model UserCheckin {
 model DailyCheckin {
   id            String        @id @default(cuid())
   userId        String
-  planType      PlanType
+  userPlanId    String?
   scheduledDate DateTime
-  checkinDate   DateTime?
   status        CheckinStatus @default(COMPLETED)
   notes         String?
   rating        Int?
   painLevel     Int?
   createdAt     DateTime      @default(now())
-  userPlanId    String?
-  userTimezone  String?       // User's timezone at checkin time
+  checkinDate   DateTime?
+  planType      PlanType
+  userTimezone  String?
   user          User          @relation("DailyCheckinUser", fields: [userId], references: [id], onDelete: Cascade)
   userPlan      UserPlan?     @relation(fields: [userPlanId], references: [id], onDelete: Cascade)
 
@@ -286,13 +287,13 @@ model Notification {
 model UserNotificationPreference {
   id                  String   @id @default(cuid())
   userId              String   @unique
-  emailEnabled        Boolean  @default(false)
-  checkinReminderTime String?
-  missedCheckinAlert  Boolean  @default(false)
-  weeklySummary       Boolean  @default(false)
-  planCompletion      Boolean  @default(false)
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
+  checkinReminderTime String?
+  emailEnabled        Boolean  @default(false)
+  missedCheckinAlert  Boolean  @default(false)
+  planCompletion      Boolean  @default(false)
+  weeklySummary       Boolean  @default(false)
   user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
@@ -301,11 +302,11 @@ model UserNotificationPreference {
 model UserRecoveryLevel {
   id            String   @id @default(cuid())
   userId        String
-  recoveryLevel Float
+  userPlanId    String
   notes         String?
   createdAt     DateTime @default(now())
+  recoveryLevel Float
   updatedAt     DateTime @updatedAt
-  userPlanId    String
   user          User     @relation("UserRecoveryLevels", fields: [userId], references: [id], onDelete: Cascade)
   userPlan      UserPlan @relation("PlanRecoveryLevels", fields: [userPlanId], references: [id], onDelete: Cascade)
 
@@ -313,54 +314,6 @@ model UserRecoveryLevel {
   @@index([userPlanId])
 }
 
-enum Role {
-  ADMIN
-  USER
-}
-
-enum Language {
-  ZH
-  EN
-}
-
-enum ExerciseType {
-  REHAB
-  FITNESS
-}
-
-enum Difficulty {
-  BEGINNER
-  INTERMEDIATE
-  ADVANCED
-}
-
-enum PlanStatus {
-  ACTIVE
-  COMPLETED
-}
-
-enum PlanType {
-  REHAB
-  FITNESS
-}
-
-enum CheckinStatus {
-  COMPLETED
-  SKIPPED
-  MISSED
-}
-
-enum NotificationType {
-  EMAIL_CHECKIN_REMINDER
-  EMAIL_PLAN_COMPLETE
-  EMAIL_WEEKLY_SUMMARY
-}
-
-enum NotificationStatus {
-  PENDING
-  SENT
-  FAILED
-}
 model UserBaselineSurvey {
   id              String   @id @default(cuid())
   userId          String
@@ -452,10 +405,8 @@ model UserRomMeasurement {
   @@index([week])
 }
 
-// ==================== AI Coach Models ====================
-
 model AiCoachExerciseConfig {
-  id                   String   @id @default(uuid())
+  id                   String                   @id @default(uuid())
   exerciseNameZh       String
   exerciseNameEn       String
   bodyPart             String
@@ -463,12 +414,11 @@ model AiCoachExerciseConfig {
   aiAngleConfig        Json
   aiRepDetectionConfig Json
   aiCompensationConfig Json
-  isActive             Boolean  @default(true)
-  createdAt            DateTime @default(now())
-  updatedAt            DateTime @updatedAt
-
-  standards            AiCoachPhaseStandard[]
+  isActive             Boolean                  @default(true)
+  createdAt            DateTime                 @default(now())
+  updatedAt            DateTime                 @updatedAt
   sessions             AiCoachExerciseSession[]
+  standards            AiCoachPhaseStandard[]
   Exercise             Exercise[]
 
   @@index([bodyPart])
@@ -476,16 +426,15 @@ model AiCoachExerciseConfig {
 }
 
 model AiCoachPhaseStandard {
-  id              String   @id @default(uuid())
+  id              String                @id @default(uuid())
   configId        String
   templateId      String?
   weekNumber      Int
   aiStandardAngle Json
   aiTempoConfig   Json?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  config AiCoachExerciseConfig @relation(fields: [configId], references: [id], onDelete: Cascade)
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+  config          AiCoachExerciseConfig @relation(fields: [configId], references: [id], onDelete: Cascade)
 
   @@unique([configId, templateId, weekNumber])
   @@index([configId])
@@ -493,7 +442,7 @@ model AiCoachPhaseStandard {
 }
 
 model AiCoachExerciseSession {
-  id                   String   @id @default(uuid())
+  id                   String                @id @default(uuid())
   userId               String
   configId             String
   userPlanId           String?
@@ -502,22 +451,70 @@ model AiCoachExerciseSession {
   startTime            DateTime
   endTime              DateTime
   durationSeconds      Int
-  totalReps            Int      @default(0)
-  totalSets            Int      @default(0)
+  totalReps            Int                   @default(0)
+  totalSets            Int                   @default(0)
   avgScore             Float?
   maxRomAngle          Float?
   targetRomAngle       Float?
   romAchievement       Float?
-  voiceCorrectionCount Int      @default(0)
-  voiceEnabled         Boolean  @default(true)
-  compensationEvents   Int      @default(0)
+  voiceCorrectionCount Int                   @default(0)
+  voiceEnabled         Boolean               @default(true)
+  compensationEvents   Int                   @default(0)
   notes                String?
-  createdAt            DateTime @default(now())
-
-  config AiCoachExerciseConfig @relation(fields: [configId], references: [id])
+  createdAt            DateTime              @default(now())
+  config               AiCoachExerciseConfig @relation(fields: [configId], references: [id])
 
   @@index([userId])
   @@index([userId, startTime(sort: Desc)])
   @@index([configId])
   @@index([userPlanId])
+}
+
+enum Role {
+  ADMIN
+  USER
+}
+
+enum Language {
+  ZH
+  EN
+}
+
+enum ExerciseType {
+  REHAB
+  FITNESS
+}
+
+enum Difficulty {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum PlanStatus {
+  ACTIVE
+  COMPLETED
+}
+
+enum PlanType {
+  REHAB
+  FITNESS
+}
+
+enum CheckinStatus {
+  COMPLETED
+  SKIPPED
+  MISSED
+}
+
+enum NotificationType {
+  EMAIL_CHECKIN_REMINDER
+  EMAIL_PLAN_COMPLETE
+  EMAIL_WEEKLY_SUMMARY
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
 }

@@ -89,6 +89,7 @@ export async function getUserPlan(req: Request, res: Response): Promise<void> {
         surgeryDate: true,
         userTimezone: true,
         expectedEndDate: true,
+        side: true,
         template: {
           select: {
             nameZh: true,
@@ -192,6 +193,7 @@ export async function getTodayTraining(req: Request, res: Response): Promise<voi
         surgeryDate: true,
         userTimezone: true,
         expectedEndDate: true,
+        side: true,
         template: {
           select: {
             nameZh: true,
@@ -263,6 +265,7 @@ export async function getTodayTraining(req: Request, res: Response): Promise<voi
       surgeryDate: plan.surgeryDate?.toISOString() || null,
       expectedEndDate: plan.expectedEndDate.toISOString(),
       template: plan.template,
+      side: plan.side,
       exercises: todayExercises.map(ex => ({
         id: ex.id,
         exerciseId: ex.exerciseId,
