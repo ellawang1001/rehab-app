@@ -17,6 +17,7 @@ import romMeasurementRoutes from './routes/rom-measurement.routes.js'
 import surveyRoutes from './routes/survey.routes.js'
 import aiCoachRoutes from './routes/ai-coach.routes.js'
 import { initScheduledTasks } from './lib/scheduler.js'
+import { syncAiCoachConfig } from './lib/sync-ai-coach-config.js'
 
 dotenv.config()
 
@@ -170,6 +171,9 @@ app.listen(PORT, () => {
   console.log(`📅 Rehab plans: http://localhost:${PORT}/api/rehab-plans`)
   console.log(`✅ Check-ins: http://localhost:${PORT}/api/user/checkins`)
   console.log(`🔒 CORS: ${isDev ? 'Development mode (all localhost)' : process.env.FRONTEND_URL ? process.env.FRONTEND_URL : 'Production mode (all origins allowed)'}`)
+
+  // 同步 AI 教练配置到数据库
+  syncAiCoachConfig()
 
   // 初始化定时任务
   initScheduledTasks()

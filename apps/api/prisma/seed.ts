@@ -6,6 +6,7 @@
  */
 
 import { PrismaClient } from '@prisma/client'
+import { getAiCoachExerciseData } from '../src/lib/ai-coach-exercise-data.js'
 
 const prisma = new PrismaClient()
 
@@ -114,9 +115,6 @@ main()
     await prisma.$disconnect()
   })
 
-// ==================== AI 教练种子数据 ====================
-// 基于医学康复标准（Physiopedia, AAOS, PMC 研究）
-// 支持左/右侧肢体训练
 
 function getAiCoachExerciseData() {
   return [

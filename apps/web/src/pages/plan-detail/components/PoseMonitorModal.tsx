@@ -69,6 +69,7 @@ export const PoseMonitorModal = React.memo(({
   const maxHoldRef = useRef(0)                  // 当前 rep 最长连续保持时间
   const repScoresRef = useRef<number[]>([])
   const repLastTimestampRef = useRef(0)
+  const repStartTimeRef = useRef(0)
   const angleBufferRef = useRef<number[]>([])   // 5 帧角度滑动窗口
   const configRef = useRef<AiCoachConfigResponse | null>(null)
   const poseRef = useRef<any>(null)
@@ -215,21 +216,26 @@ export const PoseMonitorModal = React.memo(({
             const isBodyVisible = minVis >= 0.5
 
             // 【可见性修复】只有在身体可见时才计算角度、更新 ROM 和计数
+            let effectiveAngle = 0
             if (isBodyVisible) {
               drawAngleHighlight(ctx, lmA, lmB, lmC, canvas.width, canvas.height)
 
               const rawAngle = Math.round(calculateAngle({ x: lmA.x, y: lmA.y }, { x: lmB.x, y: lmB.y }, { x: lmC.x, y: lmC.y }))
 
-              // 5 帧滑动平均：push 新角度，保留最近 5 帧
+              // 20 帧滑动平均：push 新角度，保留最近 20 帧
               const buf = angleBufferRef.current
               buf.push(rawAngle)
-              if (buf.length > 5) buf.shift()
+              if (buf.length > 20) buf.shift()
               const angle = buf.length >= 2
                 ? Math.round(buf.reduce((a, b) => a + b, 0) / buf.length)
                 : rawAngle
 
-              setCurrentAngle(angle)
-              setMaxRom((prev) => (angle > prev ? angle : prev))
+              // decreasing 模式：翻转角度，统一按 increasing 处理
+              const repDir = cfg.repDetectionConfig?.repDirection || 'increasing'
+              effectiveAngle = repDir === 'decreasing' ? 180 - angle : angle
+
+              setCurrentAngle(effectiveAngle)
+              setMaxRom((prev) => (effectiveAngle > prev ? effectiveAngle : prev))
 
               // ===== 新 Rep 评分逻辑 =====
               if (cfg.standardAngle?.[0]) {
@@ -238,13 +244,8 @@ export const PoseMonitorModal = React.memo(({
                 const tolerance = std.tolerance
                 const phaseHold = cfg.tempoConfig?.phaseHold || 0
 
-                // 根据 repDirection 决定角度比较方向
-                const repDir = cfg.repDetectionConfig?.repDirection || 'increasing'
-                const isDecreasing = repDir === 'decreasing'
-                // increasing: 角度从 0° 到 target（如外展 0°→180°）
-                // decreasing: 角度从 180° 到 target（如屈肘 180°→30°）
-                const inTargetZone = isDecreasing ? angle <= targetAngle : angle >= targetAngle
-                const repEndThreshold = isDecreasing ? targetAngle + tolerance : targetAngle - tolerance
+                const inTargetZone = effectiveAngle >= targetAngle && effectiveAngle <= targetAngle + tolerance
+                const repEndThreshold = targetAngle - tolerance
 
                 const now = Date.now()
                 const dt = repLastTimestampRef.current
@@ -257,6 +258,7 @@ export const PoseMonitorModal = React.memo(({
                   isRepActiveRef.current = true
                   currentHoldRef.current = 0
                   maxHoldRef.current = 0
+                  repStartTimeRef.current = now
                 }
 
                 // Rep 进行中
@@ -273,12 +275,14 @@ export const PoseMonitorModal = React.memo(({
                   }
 
                   // Rep 结束：角度越过结束阈值
-                  if (isRepActiveRef.current && (isDecreasing ? angle >= repEndThreshold : angle <= repEndThreshold)) {
+                  if (isRepActiveRef.current && effectiveAngle <= repEndThreshold) {
                     isRepActiveRef.current = false
+                    const totalTime = (now - repStartTimeRef.current) / 1000
                     const finalHold = Math.max(maxHoldRef.current, currentHoldRef.current)
+                    const efficiencyRatio = Math.min(finalHold / Math.max(totalTime, 0.01), 1)
                     const score = phaseHold > 0
-                      ? Math.round(100 * Math.min(finalHold / phaseHold, 1))
-                      : 100
+                      ? Math.round(100 * Math.min(finalHold / phaseHold, 1) * Math.sqrt(efficiencyRatio))
+                      : Math.round(100 * Math.sqrt(efficiencyRatio))
                     repScoresRef.current.push(score)
                     setCurrentScore(score)
 
@@ -297,7 +301,7 @@ export const PoseMonitorModal = React.memo(({
                 }
 
                 // 实时分数（rep 进行中用 calculateScore）
-                const sc = calculateScore(angle, targetAngle, tolerance)
+                const sc = calculateScore(effectiveAngle, targetAngle, tolerance)
                 if (isRepActiveRef.current) {
                   setCurrentScore(sc)
                 }
@@ -354,7 +358,7 @@ export const PoseMonitorModal = React.memo(({
               // 第 3 行：实时角度 + 当前
               ctx.fillStyle = '#fff'
               ctx.font = 'bold 18px sans-serif'
-              ctx.fillText(`${currentIsZh ? '角度' : 'Angle'}: ${rounded}°  |  ${currentIsZh ? '当前' : 'Now'}: ${currentHold}s`, 20, 74)
+              ctx.fillText(`${currentIsZh ? '角度' : 'Angle'}: ${effectiveAngle}°  |  ${currentIsZh ? '当前' : 'Now'}: ${currentHold}s`, 20, 74)
 
               // 第 4 行：Rep + 最长
               ctx.font = '14px sans-serif'
@@ -446,6 +450,7 @@ export const PoseMonitorModal = React.memo(({
       maxHoldRef.current = 0
       repScoresRef.current = []
       repLastTimestampRef.current = 0
+      repStartTimeRef.current = 0
       angleBufferRef.current = []
     }
   }, [])

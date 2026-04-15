@@ -670,6 +670,7 @@ export default function AICoachPage() {
   const currentHoldRef = useRef(0)               // 当前连续保持在目标区的时间（秒）
   const maxHoldRef = useRef(0)                   // 当前 rep 最长连续保持时间（秒）
   const repLastTimestampRef = useRef(0)          // 上一帧时间戳（用于计算 hold 时间）
+  const repStartTimeRef = useRef(0)              // rep 开始时的时间戳
   const repScoresRef = useRef<number[]>([])      // 所有 rep 的分数
   const angleBufferRef = useRef<number[]>([])    // 5 帧角度滑动窗口
   const [cameraReady, setCameraReady] = useState(false)
@@ -787,6 +788,7 @@ export default function AICoachPage() {
     maxHoldRef.current = 0
     angleBufferRef.current = []
     repLastTimestampRef.current = 0
+    repStartTimeRef.current = 0
 
     // 计时器
     timerRef.current = window.setInterval(() => {
@@ -969,6 +971,7 @@ export default function AICoachPage() {
               // 【可见性修复】只有在身体可见时才计算角度、更新 ROM 和计数
               let rawAngle = 0
               let rounded = 0
+              let effectiveAngle = rounded
               if (isBodyVisible) {
                 // 高亮显示角度测量的三个关键点
                 drawAngleHighlight(currentCtx, lmA, lmB, lmC, canvas.width, canvas.height)
@@ -980,20 +983,24 @@ export default function AICoachPage() {
                 )
                 rawAngle = Math.round(angle)
 
-                // 5 帧滑动平均：push 新角度，保留最近 5 帧
+                // 20 帧滑动平均：push 新角度，保留最近 20 帧
                 const buf = angleBufferRef.current
                 buf.push(rawAngle)
-                if (buf.length > 5) buf.shift()
+                if (buf.length > 20) buf.shift()
                 // 平均值至少 2 帧才生效，否则用原始值
                 const avgAngle = buf.length >= 2
                   ? buf.reduce((a, b) => a + b, 0) / buf.length
                   : rawAngle
                 rounded = Math.round(avgAngle)
 
-                setCurrentAngle(rounded)
+                // decreasing 模式：翻转角度，统一按 increasing 处理
+                const repDir = currentConfig.repDetectionConfig?.repDirection || 'increasing'
+                effectiveAngle = repDir === 'decreasing' ? 180 - rounded : rounded
+
+                setCurrentAngle(effectiveAngle)
 
                 // 更新最大 ROM
-                if (rounded > maxRom) setMaxRom(rounded)
+                if (effectiveAngle > maxRom) setMaxRom(effectiveAngle)
 
                 // ===== 新 Rep 评分逻辑 =====
                 if (currentConfig.standardAngle?.[0]) {
@@ -1002,11 +1009,8 @@ export default function AICoachPage() {
                   const tolerance = std.tolerance
                   const phaseHold = currentConfig.tempoConfig?.phaseHold || 0
 
-                  // 根据 repDirection 决定角度比较方向
-                  const repDir = currentConfig.repDetectionConfig?.repDirection || 'increasing'
-                  const isDecreasing = repDir === 'decreasing'
-                  const inTargetZone = isDecreasing ? rounded <= targetAngle : rounded >= targetAngle
-                  const repEndThreshold = isDecreasing ? targetAngle + tolerance : targetAngle - tolerance
+                  const inTargetZone = effectiveAngle >= targetAngle && effectiveAngle <= targetAngle + tolerance
+                  const repEndThreshold = targetAngle - tolerance
 
                   const now = Date.now()
                   const dt = repLastTimestampRef.current
@@ -1019,6 +1023,7 @@ export default function AICoachPage() {
                     isRepActiveRef.current = true
                     currentHoldRef.current = 0
                     maxHoldRef.current = 0
+                    repStartTimeRef.current = now
                   }
 
                   // Rep 进行中
@@ -1035,14 +1040,17 @@ export default function AICoachPage() {
                     }
 
                     // Rep 结束：角度越过结束阈值
-                    if (isRepActiveRef.current && (isDecreasing ? rounded >= repEndThreshold : rounded <= repEndThreshold)) {
+                    if (isRepActiveRef.current && effectiveAngle <= repEndThreshold) {
                       isRepActiveRef.current = false
+                      const totalTime = (now - repStartTimeRef.current) / 1000
                       // 最终 hold 时间取 max(最长连续, 当前还在保持的)
                       const finalHold = Math.max(maxHoldRef.current, currentHoldRef.current)
-                      // 评分：100 × (holdTime / phaseHold)，phaseHold=0 则直接 100
+                      // 效率比：在目标区的时间占总时间的比例
+                      const efficiencyRatio = Math.min(finalHold / Math.max(totalTime, 0.01), 1)
+                      // 评分：hold 分数 × 开根号后的效率比
                       const score = phaseHold > 0
-                        ? Math.round(100 * Math.min(finalHold / phaseHold, 1))
-                        : 100
+                        ? Math.round(100 * Math.min(finalHold / phaseHold, 1) * Math.sqrt(efficiencyRatio))
+                        : Math.round(100 * Math.sqrt(efficiencyRatio))
                       repScoresRef.current.push(score)
                       setCurrentScore(score)
 
@@ -1071,7 +1079,7 @@ export default function AICoachPage() {
                   }
 
                   // 实时分数显示（rep 进行中用 calculateScore）
-                  const sc = calculateScore(rounded, targetAngle, tolerance)
+                  const sc = calculateScore(effectiveAngle, targetAngle, tolerance)
                   if (isRepActiveRef.current) {
                     setCurrentScore(sc)
                   }
@@ -1124,7 +1132,7 @@ export default function AICoachPage() {
               currentCtx.fillStyle = '#fff'
               currentCtx.font = 'bold 18px sans-serif'
               const currentHold = currentHoldRef.current.toFixed(1)
-              currentCtx.fillText(`${currentIsZh ? '角度' : 'Angle'}: ${rounded}°  |  ${currentIsZh ? '当前' : 'Now'}: ${currentHold}s`, 20, 74)
+              currentCtx.fillText(`${currentIsZh ? '角度' : 'Angle'}: ${effectiveAngle}°  |  ${currentIsZh ? '当前' : 'Now'}: ${currentHold}s`, 20, 74)
 
               // 第 4 行：Rep 计数 + 最长连续保持
               currentCtx.font = '14px sans-serif'
