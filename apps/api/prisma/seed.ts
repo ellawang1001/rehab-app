@@ -50,6 +50,35 @@ async function main() {
         })
         aiStandardCount++
       }
+    } else {
+      // 已存在时更新 JSON 配置（保证左右侧配置、补偿提示等与代码同步）
+      await (prisma as any).aiCoachExerciseConfig.updateMany({
+        where: { exerciseNameZh: ex.exerciseNameZh },
+        data: {
+          aiTargetJoints: ex.aiTargetJoints,
+          aiAngleConfig: ex.aiAngleConfig,
+          aiRepDetectionConfig: ex.aiRepDetectionConfig,
+          aiCompensationConfig: ex.aiCompensationConfig,
+        },
+      })
+      aiConfigCount++
+
+      // 同步阶段标准：删除旧的，重新创建
+      await (prisma as any).aiCoachPhaseStandard.deleteMany({
+        where: { configId: exists.id },
+      })
+      for (const std of ex.phaseStandards) {
+        await (prisma as any).aiCoachPhaseStandard.create({
+          data: {
+            configId: exists.id,
+            templateId: std.templateId || null,
+            weekNumber: std.weekNumber,
+            aiStandardAngle: std.aiStandardAngle,
+            aiTempoConfig: std.aiTempoConfig || null,
+          },
+        })
+        aiStandardCount++
+      }
     }
   }
   console.log(`  AI 教练配置导入完成: ${aiConfigCount} 个动作, ${aiStandardCount} 条阶段标准\n`)

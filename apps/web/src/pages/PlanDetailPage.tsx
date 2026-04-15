@@ -612,7 +612,7 @@ export default function PlanDetailPage() {
             aiCoachConfigId={monitoringExercise.aiCoachConfigId}
             weekNumber={todayData?.week}
             userPlanId={id}
-            selectedSide={todayData?.side as 'left' | 'right' | undefined}
+            selectedSide={(todayData?.side as 'left' | 'right' | null) ?? undefined}
             onClose={() => setMonitoringExercise(null)}
             t={t}
             i18n={i18n}
