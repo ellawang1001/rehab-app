@@ -1001,7 +1001,12 @@ export default function AICoachPage() {
                   const targetAngle = std.targetAngle
                   const tolerance = std.tolerance
                   const phaseHold = currentConfig.tempoConfig?.phaseHold || 0
-                  const repEndThreshold = targetAngle - tolerance
+
+                  // 根据 repDirection 决定角度比较方向
+                  const repDir = currentConfig.repDetectionConfig?.repDirection || 'increasing'
+                  const isDecreasing = repDir === 'decreasing'
+                  const inTargetZone = isDecreasing ? rounded <= targetAngle : rounded >= targetAngle
+                  const repEndThreshold = isDecreasing ? targetAngle + tolerance : targetAngle - tolerance
 
                   const now = Date.now()
                   const dt = repLastTimestampRef.current
@@ -1009,8 +1014,8 @@ export default function AICoachPage() {
                     : 0
                   repLastTimestampRef.current = now
 
-                  // Rep 开始：角度 >= targetAngle
-                  if (!isRepActiveRef.current && rounded >= targetAngle) {
+                  // Rep 开始：角度进入目标区
+                  if (!isRepActiveRef.current && inTargetZone) {
                     isRepActiveRef.current = true
                     currentHoldRef.current = 0
                     maxHoldRef.current = 0
@@ -1018,7 +1023,7 @@ export default function AICoachPage() {
 
                   // Rep 进行中
                   if (isRepActiveRef.current) {
-                    if (rounded >= targetAngle) {
+                    if (inTargetZone) {
                       // 在目标区内：累加连续保持时间
                       currentHoldRef.current += dt > 0 ? dt : 0
                     } else {
@@ -1029,8 +1034,8 @@ export default function AICoachPage() {
                       currentHoldRef.current = 0
                     }
 
-                    // Rep 结束：角度 <= targetAngle - tolerance
-                    if (rounded <= repEndThreshold) {
+                    // Rep 结束：角度越过结束阈值
+                    if (isRepActiveRef.current && (isDecreasing ? rounded >= repEndThreshold : rounded <= repEndThreshold)) {
                       isRepActiveRef.current = false
                       // 最终 hold 时间取 max(最长连续, 当前还在保持的)
                       const finalHold = Math.max(maxHoldRef.current, currentHoldRef.current)

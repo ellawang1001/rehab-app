@@ -237,7 +237,14 @@ export const PoseMonitorModal = React.memo(({
                 const targetAngle = std.targetAngle
                 const tolerance = std.tolerance
                 const phaseHold = cfg.tempoConfig?.phaseHold || 0
-                const repEndThreshold = targetAngle - tolerance
+
+                // 根据 repDirection 决定角度比较方向
+                const repDir = cfg.repDetectionConfig?.repDirection || 'increasing'
+                const isDecreasing = repDir === 'decreasing'
+                // increasing: 角度从 0° 到 target（如外展 0°→180°）
+                // decreasing: 角度从 180° 到 target（如屈肘 180°→30°）
+                const inTargetZone = isDecreasing ? angle <= targetAngle : angle >= targetAngle
+                const repEndThreshold = isDecreasing ? targetAngle + tolerance : targetAngle - tolerance
 
                 const now = Date.now()
                 const dt = repLastTimestampRef.current
@@ -245,8 +252,8 @@ export const PoseMonitorModal = React.memo(({
                   : 0
                 repLastTimestampRef.current = now
 
-                // Rep 开始：角度 >= targetAngle
-                if (!isRepActiveRef.current && angle >= targetAngle) {
+                // Rep 开始：角度进入目标区
+                if (!isRepActiveRef.current && inTargetZone) {
                   isRepActiveRef.current = true
                   currentHoldRef.current = 0
                   maxHoldRef.current = 0
@@ -254,7 +261,7 @@ export const PoseMonitorModal = React.memo(({
 
                 // Rep 进行中
                 if (isRepActiveRef.current) {
-                  if (angle >= targetAngle) {
+                  if (inTargetZone) {
                     // 在目标区内：累加连续保持时间
                     currentHoldRef.current += dt > 0 ? dt : 0
                   } else {
@@ -265,8 +272,8 @@ export const PoseMonitorModal = React.memo(({
                     currentHoldRef.current = 0
                   }
 
-                  // Rep 结束：角度 <= targetAngle - tolerance
-                  if (isRepActiveRef.current && angle <= repEndThreshold) {
+                  // Rep 结束：角度越过结束阈值
+                  if (isRepActiveRef.current && (isDecreasing ? angle >= repEndThreshold : angle <= repEndThreshold)) {
                     isRepActiveRef.current = false
                     const finalHold = Math.max(maxHoldRef.current, currentHoldRef.current)
                     const score = phaseHold > 0

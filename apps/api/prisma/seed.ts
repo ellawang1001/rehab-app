@@ -186,7 +186,7 @@ function getAiCoachExerciseData() {
         { side: 'left', name: 'elbowFlexion', landmarks: ['leftShoulder', 'leftElbow', 'leftWrist'], labelZh: '左肘关节屈伸角度' },
         { side: 'right', name: 'elbowFlexion', landmarks: ['rightShoulder', 'rightElbow', 'rightWrist'], labelZh: '右肘关节屈伸角度' },
       ],
-      aiRepDetectionConfig: { angleName: 'elbowFlexion', thresholdMin: 20, thresholdMax: 145, direction: 'both' },
+      aiRepDetectionConfig: { angleName: 'elbowFlexion', thresholdMin: 20, thresholdMax: 145, direction: 'both', repDirection: 'decreasing' },
       aiCompensationConfig: [
         { type: 'shoulderShrug', watchJoints: ['leftShoulder', 'rightShoulder', 'nose'], threshold: 10, tipZh: '肩部放松，不要耸肩带动肘部', tipEn: 'Relax shoulders, do not shrug' },
       ],
@@ -205,7 +205,7 @@ function getAiCoachExerciseData() {
         { side: 'left', name: 'shoulderElevation', landmarks: ['nose', 'leftShoulder', 'leftHip'], labelZh: '左肩部抬升角度' },
         { side: 'right', name: 'shoulderElevation', landmarks: ['nose', 'rightShoulder', 'rightHip'], labelZh: '右肩部抬升角度' },
       ],
-      aiRepDetectionConfig: { angleName: 'shoulderElevation', thresholdMin: 5, thresholdMax: 20, direction: 'circular' },
+      aiRepDetectionConfig: { angleName: 'shoulderElevation', thresholdMin: 5, thresholdMax: 20, direction: 'circular', repDirection: 'decreasing' },
       aiCompensationConfig: [
         { type: 'trunkLean', watchJoints: ['nose', 'leftHip', 'rightHip'], threshold: 10, tipZh: '身体保持直立，不要躯干扭转代偿', tipEn: 'Keep body upright, no trunk twisting' },
       ],
@@ -222,7 +222,7 @@ function getAiCoachExerciseData() {
       aiAngleConfig: [
         { side: 'left', name: 'scapularRetraction', landmarks: ['leftShoulder', 'nose', 'rightShoulder'], labelZh: '双肩后展角度' },
       ],
-      aiRepDetectionConfig: { angleName: 'scapularRetraction', thresholdMin: 5, thresholdMax: 15, direction: 'both' },
+      aiRepDetectionConfig: { angleName: 'scapularRetraction', thresholdMin: 5, thresholdMax: 15, direction: 'both', repDirection: 'decreasing' },
       aiCompensationConfig: [
         { type: 'trunkLean', watchJoints: ['nose', 'leftHip', 'rightHip'], threshold: 10, tipZh: '挺胸但不要腰部过度前凸', tipEn: 'Chest out but do not over-arch lower back' },
       ],
@@ -242,7 +242,7 @@ function getAiCoachExerciseData() {
         { side: 'left', name: 'shoulderElevation', landmarks: ['nose', 'leftShoulder', 'leftHip'], labelZh: '左肩部上抬角度' },
         { side: 'right', name: 'shoulderElevation', landmarks: ['nose', 'rightShoulder', 'rightHip'], labelZh: '右肩部上抬角度' },
       ],
-      aiRepDetectionConfig: { angleName: 'shoulderElevation', thresholdMin: 5, thresholdMax: 15, direction: 'both' },
+      aiRepDetectionConfig: { angleName: 'shoulderElevation', thresholdMin: 5, thresholdMax: 15, direction: 'both', repDirection: 'decreasing' },
       aiCompensationConfig: [
         { type: 'trunkLean', watchJoints: ['nose', 'leftHip', 'rightHip'], threshold: 10, tipZh: '不要躯干后仰代偿，纯靠肩部力量', tipEn: 'Do not lean back, use shoulder strength only' },
       ],
@@ -306,7 +306,7 @@ function getAiCoachExerciseData() {
         { side: 'left', name: 'shoulderExternalRotation', landmarks: ['leftShoulder', 'leftElbow', 'leftWrist'], labelZh: '左肩外旋角度' },
         { side: 'right', name: 'shoulderExternalRotation', landmarks: ['rightShoulder', 'rightElbow', 'rightWrist'], labelZh: '右肩外旋角度' },
       ],
-      aiRepDetectionConfig: { angleName: 'shoulderExternalRotation', thresholdMin: 10, thresholdMax: 90, direction: 'both' },
+      aiRepDetectionConfig: { angleName: 'shoulderExternalRotation', thresholdMin: 10, thresholdMax: 90, direction: 'both', repDirection: 'decreasing' },
       aiCompensationConfig: [
         { side: 'left', type: 'elbowAwayFromBody', watchJoints: ['leftShoulder', 'leftElbow', 'leftHip'], threshold: 15, tipZh: '左肘贴紧身体两侧，不要外展代偿', tipEn: 'Keep left elbow close to body' },
         { side: 'right', type: 'elbowAwayFromBody', watchJoints: ['rightShoulder', 'rightElbow', 'rightHip'], threshold: 15, tipZh: '右肘贴紧身体两侧，不要外展代偿', tipEn: 'Keep right elbow close to body' },
@@ -329,7 +329,7 @@ function getAiCoachExerciseData() {
         { side: 'left', name: 'shoulderInternalRotation', landmarks: ['leftShoulder', 'leftElbow', 'leftWrist'], labelZh: '左肩内旋角度' },
         { side: 'right', name: 'shoulderInternalRotation', landmarks: ['rightShoulder', 'rightElbow', 'rightWrist'], labelZh: '右肩内旋角度' },
       ],
-      aiRepDetectionConfig: { angleName: 'shoulderInternalRotation', thresholdMin: 10, thresholdMax: 75, direction: 'both' },
+      aiRepDetectionConfig: { angleName: 'shoulderInternalRotation', thresholdMin: 10, thresholdMax: 75, direction: 'both', repDirection: 'decreasing' },
       aiCompensationConfig: [
         { side: 'left', type: 'elbowAwayFromBody', watchJoints: ['leftShoulder', 'leftElbow', 'leftHip'], threshold: 15, tipZh: '左肘贴紧身体，不要外展代偿', tipEn: 'Keep left elbow close to body' },
         { side: 'right', type: 'elbowAwayFromBody', watchJoints: ['rightShoulder', 'rightElbow', 'rightHip'], threshold: 15, tipZh: '右肘贴紧身体，不要外展代偿', tipEn: 'Keep right elbow close to body' },
@@ -441,7 +441,7 @@ function getAiCoachExerciseData() {
         { side: 'left', name: 'shoulderInternalRotation', landmarks: ['leftShoulder', 'leftElbow', 'leftWrist'], labelZh: '左肩内旋角度' },
         { side: 'right', name: 'shoulderInternalRotation', landmarks: ['rightShoulder', 'rightElbow', 'rightWrist'], labelZh: '右肩内旋角度' },
       ],
-      aiRepDetectionConfig: { angleName: 'shoulderInternalRotation', thresholdMin: 10, thresholdMax: 70, direction: 'both' },
+      aiRepDetectionConfig: { angleName: 'shoulderInternalRotation', thresholdMin: 10, thresholdMax: 70, direction: 'both', repDirection: 'decreasing' },
       aiCompensationConfig: [
         { side: 'left', type: 'elbowAwayFromBody', watchJoints: ['leftShoulder', 'leftElbow', 'leftHip'], threshold: 15, tipZh: '左肘贴紧体侧，不要外展', tipEn: 'Keep left elbow close to body' },
         { side: 'right', type: 'elbowAwayFromBody', watchJoints: ['rightShoulder', 'rightElbow', 'rightHip'], threshold: 15, tipZh: '右肘贴紧体侧，不要外展', tipEn: 'Keep right elbow close to body' },
@@ -463,7 +463,7 @@ function getAiCoachExerciseData() {
         { side: 'left', name: 'shoulderExternalRotation', landmarks: ['leftShoulder', 'leftElbow', 'leftWrist'], labelZh: '左肩外旋角度' },
         { side: 'right', name: 'shoulderExternalRotation', landmarks: ['rightShoulder', 'rightElbow', 'rightWrist'], labelZh: '右肩外旋角度' },
       ],
-      aiRepDetectionConfig: { angleName: 'shoulderExternalRotation', thresholdMin: 10, thresholdMax: 70, direction: 'both' },
+      aiRepDetectionConfig: { angleName: 'shoulderExternalRotation', thresholdMin: 10, thresholdMax: 70, direction: 'both', repDirection: 'decreasing' },
       aiCompensationConfig: [
         { side: 'left', type: 'elbowAwayFromBody', watchJoints: ['leftShoulder', 'leftElbow', 'leftHip'], threshold: 15, tipZh: '左肘贴紧体侧，这是最常见的代偿', tipEn: 'Keep left elbow close to body' },
         { side: 'right', type: 'elbowAwayFromBody', watchJoints: ['rightShoulder', 'rightElbow', 'rightHip'], threshold: 15, tipZh: '右肘贴紧体侧，这是最常见的代偿', tipEn: 'Keep right elbow close to body' },
@@ -486,7 +486,7 @@ function getAiCoachExerciseData() {
         { side: 'left', name: 'ankleDorsiflexion', landmarks: ['leftKnee', 'leftAnkle', 'leftFootIndex'], labelZh: '左踝背屈角度' },
         { side: 'right', name: 'ankleDorsiflexion', landmarks: ['rightKnee', 'rightAnkle', 'rightFootIndex'], labelZh: '右踝背屈角度' },
       ],
-      aiRepDetectionConfig: { angleName: 'ankleDorsiflexion', thresholdMin: 10, thresholdMax: 30, direction: 'both' },
+      aiRepDetectionConfig: { angleName: 'ankleDorsiflexion', thresholdMin: 10, thresholdMax: 30, direction: 'both', repDirection: 'decreasing' },
       aiCompensationConfig: [
         { side: 'left', type: 'kneeBend', watchJoints: ['leftHip', 'leftKnee', 'leftAnkle'], threshold: 15, tipZh: '左膝关节保持伸直，不要屈膝代偿', tipEn: 'Keep left knee straight' },
         { side: 'right', type: 'kneeBend', watchJoints: ['rightHip', 'rightKnee', 'rightAnkle'], threshold: 15, tipZh: '右膝关节保持伸直，不要屈膝代偿', tipEn: 'Keep right knee straight' },
@@ -574,7 +574,7 @@ function getAiCoachExerciseData() {
         { side: 'left', name: 'kneeFlexion', landmarks: ['leftHip', 'leftKnee', 'leftAnkle'], labelZh: '左膝关节屈曲角度' },
         { side: 'right', name: 'kneeFlexion', landmarks: ['rightHip', 'rightKnee', 'rightAnkle'], labelZh: '右膝关节屈曲角度' },
       ],
-      aiRepDetectionConfig: { angleName: 'kneeFlexion', thresholdMin: 10, thresholdMax: 150, direction: 'both' },
+      aiRepDetectionConfig: { angleName: 'kneeFlexion', thresholdMin: 10, thresholdMax: 150, direction: 'both', repDirection: 'decreasing' },
       aiCompensationConfig: [
         { side: 'left', type: 'kneeValgus', watchJoints: ['leftHip', 'leftKnee', 'leftAnkle'], threshold: 15, tipZh: '左膝盖不要内扣，对准脚尖方向', tipEn: 'Do not let left knee collapse inward' },
         { side: 'right', type: 'kneeValgus', watchJoints: ['rightHip', 'rightKnee', 'rightAnkle'], threshold: 15, tipZh: '右膝盖不要内扣，对准脚尖方向', tipEn: 'Do not let right knee collapse inward' },

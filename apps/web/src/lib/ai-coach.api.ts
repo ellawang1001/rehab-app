@@ -28,6 +28,8 @@ export interface AiCoachRepDetectionConfig {
   thresholdMin: number
   thresholdMax: number
   direction: string
+  /** 'increasing' (默认): 角度从小到大；'decreasing': 角度从大到小 */
+  repDirection?: 'increasing' | 'decreasing'
 }
 
 export interface AiCoachConfigResponse {
