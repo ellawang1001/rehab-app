@@ -789,6 +789,7 @@ export default function AICoachPage() {
     angleBufferRef.current = []
     repLastTimestampRef.current = 0
     repStartTimeRef.current = 0
+    lastVoiceTimeRef.current = 0
 
     // 计时器
     timerRef.current = window.setInterval(() => {
@@ -1289,7 +1290,7 @@ export default function AICoachPage() {
   return (
     <div className="min-h-screen bg-black">
       {/* 视频 + Canvas */}
-      <div className="relative w-full h-screen">
+      <div className="relative w-full h-[100dvh]">
         <video
           ref={(el) => {
             ;(videoRef as React.MutableRefObject<HTMLVideoElement | null>).current = el
@@ -1307,7 +1308,7 @@ export default function AICoachPage() {
         <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" />
 
         {/* 底部控制面板 */}
-        <div className="absolute bottom-0 left-0 right-0 bg-black/70 backdrop-blur px-4 py-3">
+        <div className="absolute bottom-0 left-0 right-0 bg-black/70 backdrop-blur px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <div className="grid grid-cols-3 gap-2 text-center text-white">
             <div>
               <div className="text-xs opacity-70">{i18n.language === 'zh' ? '时间' : 'Time'}</div>

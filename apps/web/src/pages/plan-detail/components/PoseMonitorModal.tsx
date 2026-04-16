@@ -57,6 +57,7 @@ export const PoseMonitorModal = React.memo(({
   const [showResult, setShowResult] = useState(false)
   const [saved, setSaved] = useState(false)
   const [isPaused, setIsPaused] = useState(false)
+  const [lastVoicePrompt, setLastVoicePrompt] = useState('')
   const startTimeRef = useRef<Date | null>(null)
   const timerRef = useRef<number | undefined>(undefined)
   const repStateRef = useRef<{ phase: string }>({ phase: 'idle' })
@@ -113,7 +114,7 @@ export const PoseMonitorModal = React.memo(({
       }
     }
 
-    navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } })
+    navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: 'user' } })
       .then((mediaStream) => {
         if (cancelled) {
           mediaStream.getTracks().forEach(t => t.stop())
@@ -292,11 +293,21 @@ export const PoseMonitorModal = React.memo(({
 
                     // 语音报分
                     if (voiceEnabled && now - lastVoiceTimeRef.current > 2000) {
-                      speak(i18n.language === 'zh' ? `${score}分，下一个` : `${score} points, next`, i18n.language)
+                      const msg = i18n.language === 'zh' ? `${score}分，下一个` : `${score} points, next`
+                      speak(msg, i18n.language)
+                      setLastVoicePrompt(msg)
                       lastVoiceTimeRef.current = now
                     }
 
                     setTotalReps(total)
+                    if (total > 0 && total % 10 === 0) {
+                      setTotalSets((s) => s + 1)
+                      if (voiceEnabled) {
+                        const setMsg = i18n.language === 'zh' ? `第 ${total / 10} 组完成！` : `Set ${total / 10} complete!`
+                        speak(setMsg, i18n.language)
+                        setLastVoicePrompt(setMsg)
+                      }
+                    }
                   }
                 }
 
@@ -316,7 +327,7 @@ export const PoseMonitorModal = React.memo(({
               const rounded = currentAngle
               const currentHold = currentHoldRef.current.toFixed(1)
               const maxHold = maxHoldRef.current.toFixed(1)
-              const reps = totalReps
+              const reps = repScoresRef.current.length
               const lastScore = repScoresRef.current.length > 0 ? repScoresRef.current[repScoresRef.current.length - 1] : 0
               const displayScore = isRepActiveRef.current ? 0 : lastScore
               const scoreColor = displayScore >= 80 ? '#4ade80' : displayScore >= 50 ? '#fbbf24' : '#f87171'
@@ -396,6 +407,7 @@ export const PoseMonitorModal = React.memo(({
       // 启动计时器
       if (!startTimeRef.current) {
         startTimeRef.current = new Date()
+        lastVoiceTimeRef.current = 0
       }
       if (!timerRef.current) {
         timerRef.current = window.setInterval(() => {
@@ -451,6 +463,7 @@ export const PoseMonitorModal = React.memo(({
       repScoresRef.current = []
       repLastTimestampRef.current = 0
       repStartTimeRef.current = 0
+      lastVoiceTimeRef.current = 0
       angleBufferRef.current = []
     }
   }, [])
@@ -521,7 +534,7 @@ export const PoseMonitorModal = React.memo(({
 
   const handleRetry = useCallback(() => {
     setError(null)
-    navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } })
+    navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: 'user' } })
       .then((mediaStream) => {
         streamRef.current = mediaStream
         cameraStreamRef.current = mediaStream
@@ -543,7 +556,7 @@ export const PoseMonitorModal = React.memo(({
   return (
     <div className="fixed inset-0 z-50 bg-black">
       {/* 视频 + Canvas */}
-      <div className="relative w-full h-screen">
+      <div className="relative w-full h-[100dvh]">
         <video
           ref={videoRef}
           autoPlay
@@ -568,7 +581,7 @@ export const PoseMonitorModal = React.memo(({
 
         {/* 底部控制面板 */}
         {isAiMode && aiConfig && (
-          <div className="absolute bottom-0 left-0 right-0 bg-black/70 backdrop-blur px-4 py-3">
+          <div className="absolute bottom-0 left-0 right-0 bg-black/70 backdrop-blur px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             <div className="grid grid-cols-3 gap-2 text-center text-white">
               <div>
                 <div className="text-xs opacity-70">{isZh ? '时间' : 'Time'}</div>
