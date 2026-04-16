@@ -25,6 +25,7 @@ const TodayPlanViewLite = lazy(() => import('./plan-detail/components/TodayPlanV
 const AllTrainingView = lazy(() => import('./plan-detail/components/AllTrainingView'))
 
 import { API_BASE_URL } from '@/lib/api-config'
+import { stopGlobalStream } from '@/lib/camera-manager'
 
 /**
  * 训练日数据结构
@@ -299,6 +300,13 @@ export default function PlanDetailPage() {
 
   // 读取来源 Tab 参数
   const fromTab = (searchParams.get('tab') as 'rehab' | 'fitness') || 'rehab'
+
+  // 页面卸载时清理摄像头流（Modal 关闭不停止，留到页面跳转时统一清理）
+  useEffect(() => {
+    return () => {
+      stopGlobalStream()
+    }
+  }, [])
 
   // UI state
   const [viewMode, setViewMode] = useState<'today' | 'all'>('today')

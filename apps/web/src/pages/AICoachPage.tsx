@@ -6,6 +6,9 @@ import type { AiCoachExerciseInfo, AiCoachConfigResponse } from '@/lib/ai-coach.
 import { Button } from '@/components/ui/Button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { calculateAngle, calculateScore, speak, drawSkeleton, drawAngleHighlight, MEDIAPIPE_LANDMARKS } from '@/lib/ai-coach.utils'
+import { getCameraStream, stopGlobalStream } from '@/lib/camera-manager'
+
+// ==================== 工具函数 ====================
 
 // ==================== 工具函数 ====================
 // 已移至 @/lib/ai-coach.utils.ts 共享
@@ -704,6 +707,13 @@ export default function AICoachPage() {
     }
   }, [isTraining, videoMounted])
 
+  // 页面卸载时清理（用户离开页面但没点"结束"时防止摄像头残留）
+  useEffect(() => {
+    return () => {
+      stopGlobalStream()
+    }
+  }, [])
+
   // 同步 config ref
   useEffect(() => {
     configRef.current = config
@@ -754,9 +764,7 @@ export default function AICoachPage() {
 
     // console.log('Starting camera...')
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: 640, height: 480, facingMode: 'user' },
-      })
+      const stream = await getCameraStream()
       // console.log('Camera stream obtained:', stream)
       streamRef.current = stream
       cameraStreamRef.current = stream
@@ -818,9 +826,7 @@ export default function AICoachPage() {
     isPausedRef.current = false
     if (timerRef.current) clearInterval(timerRef.current)
     if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current)
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((t) => t.stop())
-    }
+    stopGlobalStream()
   }, [])
 
   // 保存记录
@@ -861,12 +867,11 @@ export default function AICoachPage() {
     navigate('/dashboard')
   }, [selectedConfigId, startTime, elapsed, totalReps, totalSets, currentScore, maxRom, config, voiceCorrections, voiceEnabled, compensations, navigate, i18n.language])
 
-  // 清理
+  // 清理（MediaPipe / 定时器，流由页面级 cleanup 统一关闭）
   useEffect(() => {
     return () => {
       if (timerRef.current) clearInterval(timerRef.current)
       if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current)
-      if (streamRef.current) streamRef.current.getTracks().forEach((t) => t.stop())
       if (poseRef.current) {
         try { poseRef.current.close?.() } catch { /* ignore */ }
         poseRef.current = null

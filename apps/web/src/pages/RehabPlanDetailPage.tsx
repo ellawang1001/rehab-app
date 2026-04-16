@@ -7,6 +7,7 @@ import { DetailPageSkeleton } from '@/components/skeletons'
 import { getExerciseName } from '@/lib/localization'
 import { useRehabPlanDetail, useRehabPlanCheckins, useCreateRehabCheckin, useUpdateRehabPlanStatus, type CheckinFormData } from '@/hooks/useRehabPlanDetail'
 import { useToast } from '@/components/ui/Toast'
+import { getCameraStream, stopGlobalStream } from '@/lib/camera-manager'
 
 import { API_BASE_URL } from '@/lib/api-config'
 
@@ -51,8 +52,8 @@ function PoseMonitorModal({ exerciseName, videoUrl, mediaUrl, onClose, t }: Pose
   const videoRef = React.useRef<HTMLVideoElement>(null)
 
   useEffect(() => {
-    // 启动摄像头
-    navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } })
+    // 启动摄像头（复用全局流）
+    getCameraStream()
       .then((mediaStream) => {
         setStream(mediaStream)
         if (videoRef.current) {
@@ -65,10 +66,7 @@ function PoseMonitorModal({ exerciseName, videoUrl, mediaUrl, onClose, t }: Pose
       })
 
     return () => {
-      // 清理摄像头
-      if (stream) {
-        stream.getTracks().forEach(track => track.stop())
-      }
+      // 不停止流，由页面卸载时统一关闭
     }
   }, [])
 
@@ -187,6 +185,13 @@ export default function RehabPlanDetailPage() {
       }
     }
   }, [plan])
+
+  // 页面卸载时清理摄像头流
+  useEffect(() => {
+    return () => {
+      stopGlobalStream()
+    }
+  }, [])
 
   const handleCheckin = async (scheduledDate: string) => {
     if (!plan) return

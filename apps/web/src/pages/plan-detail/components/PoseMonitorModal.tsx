@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { Button } from '@/components/ui/Button'
 import { API_BASE_URL } from '@/lib/api-config'
 import { getAiCoachConfig, type AiCoachConfigResponse } from '@/lib/ai-coach.api'
+import { getCameraStream, stopGlobalStream } from '@/lib/camera-manager'
 import {
   calculateAngle,
   calculateScore,
@@ -103,7 +104,7 @@ export const PoseMonitorModal = React.memo(({
       .catch(() => {})
   }, [aiCoachConfigId, weekNumber, isAiMode])
 
-  // 启动摄像头并绑定到 video 元素
+  // 启动摄像头并绑定到 video 元素（复用全局流）
   useEffect(() => {
     let cancelled = false
 
@@ -114,12 +115,9 @@ export const PoseMonitorModal = React.memo(({
       }
     }
 
-    navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: 'user' } })
+    getCameraStream()
       .then((mediaStream) => {
-        if (cancelled) {
-          mediaStream.getTracks().forEach(t => t.stop())
-          return
-        }
+        if (cancelled) return
         streamRef.current = mediaStream
         cameraStreamRef.current = mediaStream
         localStorage.setItem('cameraPermission', 'granted')
@@ -444,6 +442,7 @@ export const PoseMonitorModal = React.memo(({
   }, [isAiMode, aiConfig, cameraReady, voiceEnabled, i18n.language, selectedSide])
 
   // 清理（组件卸载时执行）
+  // 注意：不停止流，由父组件页面卸载时统一关闭（camera-manager 的全局流保持活跃，避免重复弹窗）
   useEffect(() => {
     return () => {
       runningRef.current = false
@@ -452,7 +451,6 @@ export const PoseMonitorModal = React.memo(({
         clearInterval(timerRef.current)
         timerRef.current = undefined
       }
-      if (streamRef.current) streamRef.current.getTracks().forEach(t => t.stop())
       if (poseRef.current) {
         poseRef.current.close?.()
         poseRef.current = null
@@ -504,7 +502,7 @@ export const PoseMonitorModal = React.memo(({
       })
       console.log('[Save] Response status:', resp.status)
       setSaved(true)
-      // 保存成功后关闭
+      // 保存成功后关闭（保存前 handleEndSession 已经停了流）
       setTimeout(() => {
         onClose()
       }, 800)
@@ -524,7 +522,7 @@ export const PoseMonitorModal = React.memo(({
       clearInterval(timerRef.current)
       timerRef.current = undefined
     }
-    if (streamRef.current) streamRef.current.getTracks().forEach(t => t.stop())
+    stopGlobalStream()
     if (poseRef.current) {
       poseRef.current.close?.()
       poseRef.current = null
@@ -534,7 +532,7 @@ export const PoseMonitorModal = React.memo(({
 
   const handleRetry = useCallback(() => {
     setError(null)
-    navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: 'user' } })
+    getCameraStream()
       .then((mediaStream) => {
         streamRef.current = mediaStream
         cameraStreamRef.current = mediaStream

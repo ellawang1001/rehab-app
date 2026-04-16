@@ -130,7 +130,7 @@ function getAiCoachExerciseData() {
         { side: 'left', name: 'pendulumSwing', landmarks: ['nose', 'leftShoulder', 'leftElbow'], labelZh: '左臂摆动幅度角' },
         { side: 'right', name: 'pendulumSwing', landmarks: ['nose', 'rightShoulder', 'rightElbow'], labelZh: '右臂摆动幅度角' },
       ],
-      aiRepDetectionConfig: { angleName: 'pendulumSwing', thresholdMin: 10, thresholdMax: 30, direction: 'circular' },
+      aiRepDetectionConfig: { angleName: 'pendulumSwing', thresholdMin: 10, thresholdMax: 30, direction: 'circular', repDirection: 'decreasing' },
       aiCompensationConfig: [
         { type: 'trunkLean', watchJoints: ['nose', 'leftHip', 'rightHip'], threshold: 10, tipZh: '身体保持直立，靠重力自然摆动，不要弯腰', tipEn: 'Keep body upright, swing naturally by gravity' },
       ],
@@ -148,7 +148,7 @@ function getAiCoachExerciseData() {
         { side: 'left', name: 'pendulumSwing', landmarks: ['nose', 'leftShoulder', 'leftElbow'], labelZh: '左臂摆动幅度角' },
         { side: 'right', name: 'pendulumSwing', landmarks: ['nose', 'rightShoulder', 'rightElbow'], labelZh: '右臂摆动幅度角' },
       ],
-      aiRepDetectionConfig: { angleName: 'pendulumSwing', thresholdMin: 10, thresholdMax: 25, direction: 'both' },
+      aiRepDetectionConfig: { angleName: 'pendulumSwing', thresholdMin: 10, thresholdMax: 25, direction: 'both', repDirection: 'decreasing' },
       aiCompensationConfig: [
         { type: 'trunkLean', watchJoints: ['nose', 'leftHip', 'rightHip'], threshold: 10, tipZh: '身体保持直立，靠重力自然前后摆动', tipEn: 'Keep body upright, swing naturally' },
       ],
@@ -166,7 +166,7 @@ function getAiCoachExerciseData() {
         { side: 'left', name: 'pendulumSwing', landmarks: ['nose', 'leftShoulder', 'leftElbow'], labelZh: '左臂摆动幅度角' },
         { side: 'right', name: 'pendulumSwing', landmarks: ['nose', 'rightShoulder', 'rightElbow'], labelZh: '右臂摆动幅度角' },
       ],
-      aiRepDetectionConfig: { angleName: 'pendulumSwing', thresholdMin: 10, thresholdMax: 25, direction: 'both' },
+      aiRepDetectionConfig: { angleName: 'pendulumSwing', thresholdMin: 10, thresholdMax: 25, direction: 'both', repDirection: 'decreasing' },
       aiCompensationConfig: [
         { type: 'trunkLean', watchJoints: ['nose', 'leftHip', 'rightHip'], threshold: 10, tipZh: '身体保持直立，不要侧弯代偿', tipEn: 'Keep body upright, no side bending' },
       ],
