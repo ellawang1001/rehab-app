@@ -26,13 +26,17 @@ router.get('/api/_migrate', async (req: Request, res: Response) => {
     // 构建模板和动作的 ID 映射
     log('=== 构建模板映射 ===')
     const templateNames = exportData.templates.map((t: any) => t.nameZh)
-    const prodTemplates = await prodPrisma.rehabTemplate.findMany({ where: { nameZh: { in: templateNames } } })
+    const prodTemplates = await prodPrisma.rehabTemplate.findMany()
     const templateMap = new Map<string, string>()
+    const nameOverrides: Record<string, string> = {
+      'ACL': '前交叉韧带（自体/异体/人工）重建术后康复程序',
+    }
     for (const dt of exportData.templates) {
-      const pt = prodTemplates.find((t: any) => t.nameZh === dt.nameZh)
-      if (!pt) throw new Error('prod 中没有模板: ' + dt.nameZh)
+      const resolvedName = nameOverrides[dt.nameZh] || dt.nameZh
+      const pt = prodTemplates.find((t: any) => t.nameZh === resolvedName)
+      if (!pt) throw new Error('prod 中没有模板: ' + dt.nameZh + ' (resolved: ' + resolvedName + ')')
       templateMap.set(dt.id, pt.id)
-      log('  template: ' + dt.nameZh)
+      log('  template: ' + dt.nameZh + ' => ' + resolvedName)
     }
 
     log('=== 构建动作映射 ===')
