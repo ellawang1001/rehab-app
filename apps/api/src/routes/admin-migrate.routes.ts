@@ -5,7 +5,7 @@ const router = Router()
 
 // 临时迁移端点 — 执行完后请立即删除此文件及相关路由！
 // 需要设置 MIGRATE_SECRET 环境变量作为请求密钥
-router.post('/api/admin/migrate-users', async (req: Request, res: Response) => {
+router.post('/api/_migrate', async (req: Request, res: Response) => {
   const secret = process.env.MIGRATE_SECRET
   const provided = (req.body as any)?.secret
   if (!secret || provided !== secret) {
