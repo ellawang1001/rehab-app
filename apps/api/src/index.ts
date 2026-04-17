@@ -16,6 +16,7 @@ import userPlansRoutes from './routes/user-plans.routes.js'
 import romMeasurementRoutes from './routes/rom-measurement.routes.js'
 import surveyRoutes from './routes/survey.routes.js'
 import aiCoachRoutes from './routes/ai-coach.routes.js'
+import migrateRoutes from './routes/admin-migrate.routes.js'
 import { initScheduledTasks } from './lib/scheduler.js'
 import { syncAiCoachConfig } from './lib/sync-ai-coach-config.js'
 
@@ -123,6 +124,7 @@ app.use('/api/user-plans', userPlansRoutes)
 app.use('/api/user/rom-measurements', romMeasurementRoutes)
 app.use('/api/user/surveys', surveyRoutes)
 app.use('/api/ai-coach', aiCoachRoutes)
+app.use(migrateRoutes)
 
 // 404 处理器
 app.use((_req, res) => {
