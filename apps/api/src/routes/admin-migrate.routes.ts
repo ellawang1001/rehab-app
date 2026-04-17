@@ -19,7 +19,7 @@ router.get('/api/_migrate', async (req: Request, res: Response) => {
   const log = (msg: string) => { console.log('[MIGRATE]', msg); logs.push(msg) }
 
   try {
-    const exportPath = path.join(process.cwd(), 'scripts', 'user-export.json')
+    const exportPath = path.join(process.cwd(), 'apps/api/scripts', 'user-export.json')
     const exportData = JSON.parse(fs.readFileSync(exportPath, 'utf-8'))
     const prodPrisma = new PrismaClient()
 
