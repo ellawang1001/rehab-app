@@ -7,8 +7,9 @@ const router = Router()
 // 需要设置 MIGRATE_SECRET 环境变量作为请求密钥
 router.post('/api/_migrate', async (req: Request, res: Response) => {
   const secret = process.env.MIGRATE_SECRET
-  const provided = (req.body as any)?.secret
+  const provided = (req.body as any)?.secret || req.query.secret
   if (!secret || provided !== secret) {
+    console.log('[MIGRATE] Auth failed:', { provided: JSON.stringify(provided), hasSecret: !!secret })
     res.status(401).json({ error: 'Unauthorized' })
     return
   }
