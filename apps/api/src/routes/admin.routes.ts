@@ -17,7 +17,7 @@ import {
   addDescriptionToTemplate,
   updateTemplateDescription,
   deleteTemplateDescription,
-} from '../controllers/rehab-plan.controller.js'
+} from '../controllers/rehab-template.controller.js'
 import { getAnalytics } from '../controllers/analytics.controller.js'
 import { authMiddleware, adminMiddleware } from '../middleware/auth.middleware.js'
 

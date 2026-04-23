@@ -10,16 +10,20 @@ import {
   addDescriptionToTemplate,
   updateTemplateDescription,
   deleteTemplateDescription,
+} from '../controllers/rehab-template.controller.js'
+import {
   getUserRehabTemplates,
   getUserFitnessTemplates,
   getUserTemplateDetail,
   getUserTemplates,
   getAvailableRehabPlans,
+} from '../controllers/user-template.controller.js'
+import {
   generateRehabPlan,
   getUserRehabPlans,
   getUserRehabPlan,
   updateRehabPlanStatus,
-} from '../controllers/rehab-plan.controller.js'
+} from '../controllers/rehab-user-plan.controller.js'
 import { authMiddleware, adminMiddleware } from '../middleware/auth.middleware.js'
 
 const router = Router()

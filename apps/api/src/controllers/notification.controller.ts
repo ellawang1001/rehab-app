@@ -108,18 +108,29 @@ export async function checkMissedCheckins(req: Request, res: Response): Promise<
     const tomorrow = new Date(today)
     tomorrow.setDate(tomorrow.getDate() + 1)
 
+    // 一次性批量查询所有计划的今日打卡，避免 N+1
+    const planIds = activePlans.map((p) => p.id)
+    const allTodayCheckins = await prisma.userCheckin.findMany({
+      where: {
+        userId,
+        userPlanId: { in: planIds },
+        scheduledDate: {
+          gte: today,
+          lt: tomorrow,
+        },
+      },
+    })
+    const checkinsByPlan = new Map<string, typeof allTodayCheckins>()
+    for (const c of allTodayCheckins) {
+      if (!c.userPlanId) continue
+      const arr = checkinsByPlan.get(c.userPlanId) || []
+      arr.push(c)
+      checkinsByPlan.set(c.userPlanId, arr)
+    }
+
     // 检查每个计划的今日打卡情况
     for (const plan of activePlans) {
-      const todayCheckins = await prisma.userCheckin.findMany({
-        where: {
-          userId,
-          userPlanId: plan.id,
-          scheduledDate: {
-            gte: today,
-            lt: tomorrow,
-          },
-        },
-      })
+      const todayCheckins = checkinsByPlan.get(plan.id) || []
 
       // 如果有计划动作但没有完成打卡
       if (plan.planExercises.length > 0 && todayCheckins.length < plan.planExercises.length) {

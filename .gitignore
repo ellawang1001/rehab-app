@@ -45,3 +45,8 @@ playwright-report/
 
 # Docker
 docker-compose.override.yml
+
+# 用户调研导出（含邮箱和中文反馈，不得提交）
+user-final-survey.csv
+user-baseline-survey.csv
+/*.csv

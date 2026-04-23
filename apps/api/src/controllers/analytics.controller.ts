@@ -78,19 +78,20 @@ export async function getAnalytics(_req: Request, res: Response): Promise<void> 
       take: 5,
     })
 
-    const topExercises: { name: string; count: number }[] = []
-    for (const ec of exerciseCheckins) {
-      const exercise = await prisma.exercise.findUnique({
-        where: { id: ec.exerciseId },
-        select: { nameZh: true },
+    // 一次性批量查询所有 exercise，避免 N+1
+    const exerciseIds = exerciseCheckins.map((ec) => ec.exerciseId)
+    const exercises = await prisma.exercise.findMany({
+      where: { id: { in: exerciseIds } },
+      select: { id: true, nameZh: true },
+    })
+    const exerciseMap = new Map(exercises.map((e) => [e.id, e.nameZh]))
+
+    const topExercises = exerciseCheckins
+      .map((ec) => {
+        const name = exerciseMap.get(ec.exerciseId)
+        return name ? { name, count: ec._count } : null
       })
-      if (exercise) {
-        topExercises.push({
-          name: exercise.nameZh,
-          count: ec._count,
-        })
-      }
-    }
+      .filter((x): x is { name: string; count: number } => x !== null)
 
     // 6. 获取计划统计（康复计划 + 健身计划，按状态分组）
     const planStatusCounts = await prisma.userPlan.groupBy({

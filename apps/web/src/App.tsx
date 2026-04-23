@@ -45,7 +45,6 @@ const RecoveryEffectPage = lazy(() => import('./pages/RecoveryEffectPage'))
 const NotificationSettingsPage = lazy(() => import('./pages/NotificationSettingsPage'))
 const RomInputPage = lazy(() => import('./pages/RomInputPage'))
 const RomComparePage = lazy(() => import('./pages/RomComparePage'))
-const BaselineSurveyPage = lazy(() => import('./pages/BaselineSurveyPage'))
 const FinalSurveyPage = lazy(() => import('./pages/FinalSurveyPage'))
 const AICoachPage = lazy(() => import('./pages/AICoachPage'))
 
@@ -190,7 +189,6 @@ function App() {
           <Route path="/recovery-effect" element={<RecoveryEffectPage />} />
           <Route path="/recovery-effect/:planId/rom-input" element={<RomInputPage />} />
           <Route path="/recovery-effect/:planId/rom-compare" element={<RomComparePage />} />
-          <Route path="/recovery-effect/:planId/baseline-survey" element={<BaselineSurveyPage />} />
           <Route path="/recovery-effect/:planId/final-survey" element={<FinalSurveyPage />} />
           <Route path="/body-measurements" element={<ProfilePage />} />
           <Route path="/profile" element={<ProfilePage />} />

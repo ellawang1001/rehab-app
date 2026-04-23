@@ -1,16 +1,18 @@
 import { Router } from 'express'
 import {
+  getDashboardOverview,
+  getTodayCheckinsAll,
+  getTodayCheckins,
+  getTodayCompletedCheckins,
+} from '../controllers/checkin-today.controller.js'
+import {
   getUserCheckins,
+  getPlanCheckins,
   createCheckin,
   updateCheckin,
   deleteCheckin,
-  getCheckinStats,
-  getTodayCheckins,
-  getTodayCompletedCheckins,
-  getPlanCheckins,
-  getTodayCheckinsAll,
-  getDashboardOverview,
-} from '../controllers/checkin.controller.js'
+} from '../controllers/checkin-history.controller.js'
+import { getCheckinStats } from '../controllers/checkin-stats.controller.js'
 import { authMiddleware } from '../middleware/auth.middleware.js'
 
 const router = Router()

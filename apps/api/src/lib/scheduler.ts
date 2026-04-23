@@ -94,6 +94,20 @@ async function sendDailyCheckinReminders() {
       const timezone = pref.user.userPlans[0]?.userTimezone || 'Asia/Shanghai'
       const todayStr = getTodayStr(timezone)
       const today = toUserTimezoneUtc(todayStr, timezone)
+      const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000)
+
+      // 一次性查询该用户所有计划今日已完成的打卡，避免 N+1
+      const planIds = pref.user.userPlans.map((p) => p.id)
+      const completedCheckins = await prisma.dailyCheckin.findMany({
+        where: {
+          userId: pref.userId,
+          userPlanId: { in: planIds },
+          scheduledDate: { gte: today, lt: tomorrow },
+          status: 'COMPLETED',
+        },
+        select: { userPlanId: true },
+      })
+      const completedPlanIds = new Set(completedCheckins.map((c) => c.userPlanId))
 
       // Check each plan
       for (const plan of pref.user.userPlans) {
@@ -108,20 +122,7 @@ async function sendDailyCheckinReminders() {
         const hasTodayTask = checkHasTodayTask(plan.planExercises, dayInPlan)
         if (!hasTodayTask) continue
 
-        // Check if already completed
-        const checkins = await prisma.dailyCheckin.findMany({
-          where: {
-            userId: pref.userId,
-            userPlanId: plan.id,
-            scheduledDate: {
-              gte: today,
-              lt: new Date(today.getTime() + 24 * 60 * 60 * 1000),
-            },
-            status: 'COMPLETED',
-          },
-        })
-
-        if (checkins.length === 0) {
+        if (!completedPlanIds.has(plan.id)) {
           plansToSend.push(plan.template.nameZh)
         }
       }

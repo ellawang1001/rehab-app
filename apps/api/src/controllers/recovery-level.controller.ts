@@ -120,7 +120,11 @@ export async function getRecoveryLevelOverview(req: Request, res: Response): Pro
     const allPlansMerged = [
       ...pendingPlansData,
       ...completedWithRecoveryData,
-    ].sort((a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime())
+    ].sort((a, b) => {
+      const aT = a.completedAt ? new Date(a.completedAt).getTime() : 0
+      const bT = b.completedAt ? new Date(b.completedAt).getTime() : 0
+      return bT - aT
+    })
 
     res.json({
       status: allPlans.length === 0 ? 'NO_PLANS' : pendingPlans.length > 0 ? 'HAS_PENDING' : activePlans.length > 0 ? 'HAS_ACTIVE' : 'ALL_COMPLETED',

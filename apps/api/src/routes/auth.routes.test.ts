@@ -13,13 +13,17 @@ app.use('/api/auth', authRoutes)
 
 describe('Auth Routes', () => {
   beforeEach(async () => {
-    // 清理测试数据
-    await prisma.user.deleteMany({})
+    // 清理本测试集创建的用户（按 email 域名过滤，不影响其他测试）
+    await prisma.user.deleteMany({
+      where: { email: { endsWith: '@example.com' } },
+    })
   })
 
   afterEach(async () => {
-    // 清理测试数据
-    await prisma.user.deleteMany({})
+    // 清理本测试集创建的用户（按 email 域名过滤，不影响其他测试）
+    await prisma.user.deleteMany({
+      where: { email: { endsWith: '@example.com' } },
+    })
   })
 
   describe('POST /api/auth/register', () => {
@@ -126,6 +130,153 @@ describe('Auth Routes', () => {
 
       expect(res.status).toBe(401)
       expect(res.body.error).toBe('邮箱或密码错误')
+    })
+  })
+
+  describe('GET /api/auth/me', () => {
+    let token: string
+
+    beforeEach(async () => {
+      const reg = await request(app)
+        .post('/api/auth/register')
+        .send({ email: 'me@example.com', password: 'Password123!', name: 'Me' })
+      token = reg.body.token
+    })
+
+    it('应该返回当前登录用户信息', async () => {
+      const res = await request(app)
+        .get('/api/auth/me')
+        .set('Authorization', `Bearer ${token}`)
+
+      expect(res.status).toBe(200)
+      expect(res.body.user.email).toBe('me@example.com')
+      expect(res.body.user.name).toBe('Me')
+      expect(res.body.user).not.toHaveProperty('passwordHash')
+    })
+
+    it('应该拒绝无 token 请求', async () => {
+      const res = await request(app).get('/api/auth/me')
+      expect(res.status).toBe(401)
+    })
+
+    it('应该拒绝无效 token', async () => {
+      const res = await request(app)
+        .get('/api/auth/me')
+        .set('Authorization', 'Bearer invalid.token.here')
+      expect(res.status).toBe(401)
+    })
+  })
+
+  describe('POST /api/auth/logout', () => {
+    let token: string
+
+    beforeEach(async () => {
+      const reg = await request(app)
+        .post('/api/auth/register')
+        .send({ email: 'logout@example.com', password: 'Password123!' })
+      token = reg.body.token
+    })
+
+    it('应该成功登出', async () => {
+      const res = await request(app)
+        .post('/api/auth/logout')
+        .set('Authorization', `Bearer ${token}`)
+
+      expect(res.status).toBe(200)
+      expect(res.body.message).toBe('登出成功')
+    })
+
+    it('应该拒绝无 token 登出', async () => {
+      const res = await request(app).post('/api/auth/logout')
+      expect(res.status).toBe(401)
+    })
+  })
+
+  describe('PUT /api/auth/profile', () => {
+    let token: string
+
+    beforeEach(async () => {
+      const reg = await request(app)
+        .post('/api/auth/register')
+        .send({ email: 'profile@example.com', password: 'Password123!', name: 'Old Name' })
+      token = reg.body.token
+    })
+
+    it('应该成功更新姓名', async () => {
+      const res = await request(app)
+        .put('/api/auth/profile')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ name: 'New Name' })
+
+      expect(res.status).toBe(200)
+      expect(res.body.user.name).toBe('New Name')
+    })
+
+    it('应该成功更新语言偏好', async () => {
+      const res = await request(app)
+        .put('/api/auth/profile')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ languagePreference: 'EN' })
+
+      expect(res.status).toBe(200)
+      expect(res.body.user.languagePreference).toBe('EN')
+    })
+
+    it('应该忽略未传字段不变', async () => {
+      const res = await request(app)
+        .put('/api/auth/profile')
+        .set('Authorization', `Bearer ${token}`)
+        .send({})
+
+      expect(res.status).toBe(200)
+      expect(res.body.user.name).toBe('Old Name')
+    })
+
+    it('应该拒绝未授权请求', async () => {
+      const res = await request(app)
+        .put('/api/auth/profile')
+        .send({ name: 'X' })
+      expect(res.status).toBe(401)
+    })
+  })
+
+  describe('POST /api/auth/refresh', () => {
+    let token: string
+
+    beforeEach(async () => {
+      const reg = await request(app)
+        .post('/api/auth/register')
+        .send({ email: 'refresh@example.com', password: 'Password123!' })
+      token = reg.body.token
+    })
+
+    it('应该成功刷新 token', async () => {
+      const res = await request(app)
+        .post('/api/auth/refresh')
+        .set('Authorization', `Bearer ${token}`)
+
+      expect(res.status).toBe(200)
+      expect(res.body.token).toBeDefined()
+      expect(typeof res.body.token).toBe('string')
+    })
+
+    it('新 token 应该可用于访问 /me', async () => {
+      const refresh = await request(app)
+        .post('/api/auth/refresh')
+        .set('Authorization', `Bearer ${token}`)
+
+      const newToken = refresh.body.token
+      const me = await request(app)
+        .get('/api/auth/me')
+        .set('Authorization', `Bearer ${newToken}`)
+
+      expect(me.status).toBe(200)
+      expect(me.body.user.email).toBe('refresh@example.com')
+    })
+
+    it('应该拒绝无 token 刷新', async () => {
+      const res = await request(app).post('/api/auth/refresh')
+      expect(res.status).toBe(401)
     })
   })
 })
