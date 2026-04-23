@@ -53,10 +53,26 @@ app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')))
 
 // 始终允许的官方域名（生产部署地址）
 const alwaysAllowedOrigins = [
+  // 海外部署
   'https://rehab-plan.netlify.app',
   'https://rehab-app.vercel.app',
   'https://rehabplan.vercel.app',
   'https://rehab-app-production.up.railway.app',
+  // 国内部署（gymlog.cn 主域 + 子域 + .com.cn 同名）
+  'https://gymlog.cn',
+  'https://www.gymlog.cn',
+  'https://api.gymlog.cn',
+  'https://cdn.gymlog.cn',
+  'https://gymlog.com.cn',
+  'https://www.gymlog.com.cn',
+  'https://api.gymlog.com.cn',
+  // Capacitor iOS 原生 WebView 的 origin（App Store 版 iOS App 访问时会是这个 origin）
+  'capacitor://localhost',
+  'ionic://localhost',
+  // 本地开发（已经被 isDev 分支覆盖，但显式加也无害）
+  'http://localhost:3000',
+  'http://localhost:3001',
+  'http://localhost:3003',
 ]
 
 app.use(
