@@ -162,22 +162,47 @@ describe('Analytics Controller', () => {
       expect(a.planStats.completed).toBeGreaterThanOrEqual(1)
     })
 
-    it('topExercises 按打卡数倒序，最多 5 项', async () => {
-      // 给 e1 创建 3 个完成打卡，给 e2 创建 1 个
+    it('topExercises 按打卡数倒序，最多 5 项（基于 DailyCheckin + UserPlanExercise join）', async () => {
+      // 新语义：完成 COMPLETED DailyCheckin 时，其关联计划下的所有 active 动作都算一次出现
+      // Plan A 挂 exerciseId1 + exerciseId2 → 3 次打卡 → e1 和 e2 各 +3
+      // Plan B 只挂 exerciseId2 → 1 次打卡 → e2 +1
+      // 期望：e2 = 4，e1 = 3
+      const planA = await prisma.userPlan.create({
+        data: {
+          userId, templateId, planType: 'REHAB', status: 'ACTIVE',
+          startDate: new Date(), expectedEndDate: new Date(),
+        },
+      })
+      await prisma.userPlanExercise.create({
+        data: { userPlanId: planA.id, planType: 'REHAB', exerciseId: exerciseId1, startWeek: 1, endWeek: 12 },
+      })
+      await prisma.userPlanExercise.create({
+        data: { userPlanId: planA.id, planType: 'REHAB', exerciseId: exerciseId2, startWeek: 1, endWeek: 12 },
+      })
+      const planB = await prisma.userPlan.create({
+        data: {
+          userId, templateId, planType: 'REHAB', status: 'ACTIVE',
+          startDate: new Date(), expectedEndDate: new Date(),
+        },
+      })
+      await prisma.userPlanExercise.create({
+        data: { userPlanId: planB.id, planType: 'REHAB', exerciseId: exerciseId2, startWeek: 1, endWeek: 12 },
+      })
+
+      // 给 Plan A 做 3 次 daily checkin
       for (let i = 0; i < 3; i++) {
-        await prisma.userCheckin.create({
+        await prisma.dailyCheckin.create({
           data: {
-            userId, planType: 'REHAB', exerciseId: exerciseId1,
-            scheduledDate: new Date(), checkinDate: new Date(),
-            status: 'COMPLETED',
+            userId, userPlanId: planA.id, planType: 'REHAB',
+            scheduledDate: new Date(), status: 'COMPLETED',
           },
         })
       }
-      await prisma.userCheckin.create({
+      // 给 Plan B 做 1 次
+      await prisma.dailyCheckin.create({
         data: {
-          userId, planType: 'REHAB', exerciseId: exerciseId2,
-          scheduledDate: new Date(), checkinDate: new Date(),
-          status: 'COMPLETED',
+          userId, userPlanId: planB.id, planType: 'REHAB',
+          scheduledDate: new Date(), status: 'COMPLETED',
         },
       })
 
@@ -186,13 +211,12 @@ describe('Analytics Controller', () => {
         .set('Authorization', `Bearer ${adminToken}`)
 
       const top = res.body.analytics.topExercises
-      // 至少包含我们 seed 的两个
       const a = top.find((t: any) => t.name === 'AnalyticsExA')
       const b = top.find((t: any) => t.name === 'AnalyticsExB')
       expect(a).toBeDefined()
       expect(b).toBeDefined()
-      expect(a.count).toBeGreaterThanOrEqual(3)
-      expect(b.count).toBeGreaterThanOrEqual(1)
+      expect(a.count).toBeGreaterThanOrEqual(3) // Plan A 3 次
+      expect(b.count).toBeGreaterThanOrEqual(4) // Plan A 3 次 + Plan B 1 次
       // 上限 5 项
       expect(top.length).toBeLessThanOrEqual(5)
       // 验证倒序

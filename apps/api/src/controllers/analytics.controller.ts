@@ -63,33 +63,36 @@ export async function getAnalytics(_req: Request, res: Response): Promise<void> 
       checkinTrend.push({ date: dateStr, count: dayCheckins })
     }
 
-    // 5. 获取热门动作 TOP 5（被打卡次数最多的动作）- 使用 UserCheckin
-    const exerciseCheckins = await prisma.userCheckin.groupBy({
-      by: ['exerciseId'],
-      _count: true,
-      where: {
-        status: 'COMPLETED',
-      },
-      orderBy: {
-        _count: {
-          exerciseId: 'desc',
-        },
-      },
-      take: 5,
-    })
+    // 5. 获取热门动作 TOP 5
+    // 语义：每个 COMPLETED 的 DailyCheckin 关联一个计划，该计划下所有 active 动作都算一次出现
+    // → 按 exerciseId 计数排序 = 出现在最多已打卡会话里的动作
+    // 用 raw SQL 做 JOIN + GROUP BY（Prisma groupBy 不支持跨表聚合）
+    const exerciseCheckins = await prisma.$queryRaw<{ exerciseId: string; count: number }[]>`
+      SELECT upe."exerciseId", COUNT(*)::int as count
+      FROM "DailyCheckin" dc
+      INNER JOIN "UserPlanExercise" upe
+        ON upe."userPlanId" = dc."userPlanId"
+        AND upe."isActive" = true
+      WHERE dc.status = 'COMPLETED'
+      GROUP BY upe."exerciseId"
+      ORDER BY count DESC
+      LIMIT 5
+    `
 
     // 一次性批量查询所有 exercise，避免 N+1
     const exerciseIds = exerciseCheckins.map((ec) => ec.exerciseId)
-    const exercises = await prisma.exercise.findMany({
-      where: { id: { in: exerciseIds } },
-      select: { id: true, nameZh: true },
-    })
+    const exercises = exerciseIds.length > 0
+      ? await prisma.exercise.findMany({
+          where: { id: { in: exerciseIds } },
+          select: { id: true, nameZh: true },
+        })
+      : []
     const exerciseMap = new Map(exercises.map((e) => [e.id, e.nameZh]))
 
     const topExercises = exerciseCheckins
       .map((ec) => {
         const name = exerciseMap.get(ec.exerciseId)
-        return name ? { name, count: ec._count } : null
+        return name ? { name, count: Number(ec.count) } : null
       })
       .filter((x): x is { name: string; count: number } => x !== null)
 
