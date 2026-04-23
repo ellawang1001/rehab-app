@@ -27,6 +27,12 @@ const PORT = process.env.PORT || 3001
 // 安全配置
 const isDev = process.env.NODE_ENV !== 'production'
 
+// 信任反向代理（Railway/Vercel/Nginx 等）：
+// - 让 req.ip 取 X-Forwarded-For 的真实客户端 IP
+// - express-rate-limit v8+ 必须此设置才能按用户 IP 限流（否则会把所有代理后的请求当成同一 IP）
+// - 值为 1 表示只信任第一跳代理，适合单层代理的 PaaS 部署
+app.set('trust proxy', 1)
+
 // Middleware - 配置 helmet 时排除 /uploads 路由的 CSP 限制
 app.use(helmet({
   contentSecurityPolicy: false, // 开发环境禁用 CSP，允许跨域加载图片
@@ -45,40 +51,52 @@ app.use('/uploads', (req, res, next) => {
 })
 app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')))
 
+// 始终允许的官方域名（生产部署地址）
+const alwaysAllowedOrigins = [
+  'https://rehab-plan.netlify.app',
+  'https://rehab-app.vercel.app',
+  'https://rehabplan.vercel.app',
+  'https://rehab-app-production.up.railway.app',
+]
+
 app.use(
   cors({
     origin: (origin, callback) => {
-      // 开发环境允许所有 localhost
+      // 开发环境放行所有（方便本地调试）
       if (isDev) {
         callback(null, true)
         return
       }
-      // 生产环境：始终允许的域名列表（带不带尾部斜杠都匹配）
-      const alwaysAllowed = [
-        'https://rehab-plan.netlify.app',
-        'https://rehab-app.vercel.app',
-        'https://rehabplan.vercel.app',
-        'https://rehab-app-production.up.railway.app',
-      ]
-      // 规范化 origin（移除尾部斜杠）
-      const normalizedOrigin = origin?.endsWith('/') ? origin.slice(0, -1) : origin
-      // 如果 origin 在始终允许列表中，直接通过
-      if (normalizedOrigin && alwaysAllowed.includes(normalizedOrigin)) {
+
+      // 无 origin（同源请求、服务端调用、健康检查、curl）放行
+      if (!origin) {
         callback(null, true)
         return
       }
-      // 如果没有设置 FRONTEND_URL，允许所有域名
-      if (!process.env.FRONTEND_URL) {
+
+      // 规范化：移除尾部斜杠
+      const normalizedOrigin = origin.endsWith('/') ? origin.slice(0, -1) : origin
+
+      // 在始终允许列表中直接通过
+      if (alwaysAllowedOrigins.includes(normalizedOrigin)) {
         callback(null, true)
         return
       }
-      // 否则检查是否在 FRONTEND_URL 配置中（带不带尾部斜杠都匹配）
-      const allowedOrigins = process.env.FRONTEND_URL.split(',').map((url) => url.trim().replace(/\/$/, ''))
-      if (!normalizedOrigin || allowedOrigins.includes(normalizedOrigin)) {
-        callback(null, true)
-      } else {
-        callback(new Error('CORS 策略拒绝此来源'))
+
+      // 检查 FRONTEND_URL 白名单
+      if (process.env.FRONTEND_URL) {
+        const allowedOrigins = process.env.FRONTEND_URL
+          .split(',')
+          .map((url) => url.trim().replace(/\/$/, ''))
+        if (allowedOrigins.includes(normalizedOrigin)) {
+          callback(null, true)
+          return
+        }
       }
+
+      // 生产环境未匹配任何白名单 → 拒绝（之前此处放行所有，存在安全隐患）
+      console.warn(`[CORS] Blocked origin: ${origin}`)
+      callback(new Error('CORS 策略拒绝此来源'))
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
@@ -170,7 +188,10 @@ app.listen(PORT, () => {
   console.log(`📋 Exercise management: http://localhost:${PORT}/api/admin/exercises`)
   console.log(`📅 Rehab plans: http://localhost:${PORT}/api/rehab-plans`)
   console.log(`✅ Check-ins: http://localhost:${PORT}/api/user/checkins`)
-  console.log(`🔒 CORS: ${isDev ? 'Development mode (all localhost)' : process.env.FRONTEND_URL ? process.env.FRONTEND_URL : 'Production mode (all origins allowed)'}`)
+  const corsMode = isDev
+    ? 'Development mode (all origins allowed)'
+    : `Production mode (alwaysAllowed [${alwaysAllowedOrigins.length}] + FRONTEND_URL [${process.env.FRONTEND_URL || 'not set'}])`
+  console.log(`🔒 CORS: ${corsMode}`)
 
   // 同步 AI 教练配置到数据库
   syncAiCoachConfig()

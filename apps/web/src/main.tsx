@@ -68,8 +68,8 @@ const localStoragePersister = createSyncStoragePersister({
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 10 * 60 * 1000, // 10 分钟内数据视为新鲜，不重新请求
-      gcTime: 24 * 60 * 60 * 1000, // 缓存 24 小时（持久化后延长）
+      staleTime: 5 * 60 * 1000, // 5 分钟内数据视为新鲜，不重新请求
+      gcTime: 60 * 60 * 1000, // 缓存 1 小时（平衡内存占用与跨页面复用）
       refetchOnWindowFocus: false, // 窗口聚焦时不自动刷新
       refetchOnReconnect: false, // 重连时不自动刷新
       retry: (failureCount, error: any) => {

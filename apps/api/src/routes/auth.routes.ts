@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { register, login, getMe, logout, updateProfile, refreshToken } from '../controllers/auth.controller.js'
 import { authMiddleware } from '../middleware/auth.middleware.js'
+import { authLimiter } from '../middleware/rate-limit.middleware.js'
 
 const router = Router()
 
@@ -9,14 +10,14 @@ const router = Router()
  * @desc    用户注册
  * @access  Public
  */
-router.post('/register', register)
+router.post('/register', authLimiter, register)
 
 /**
  * @route   POST /api/auth/login
  * @desc    用户登录
  * @access  Public
  */
-router.post('/login', login)
+router.post('/login', authLimiter, login)
 
 /**
  * @route   POST /api/auth/logout

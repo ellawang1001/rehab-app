@@ -95,7 +95,6 @@ async function handleResponse<T>(response: Response): Promise<T> {
       // 认证相关
       '邮箱和密码是必填项': 'Email and password are required',
       '邮箱格式不正确': 'Invalid email format',
-      '密码长度至少为 8 位': 'Password must be at least 8 characters',
       '密码长度至少为 5 位': 'Password must be at least 5 characters',
       '该邮箱已被注册': 'This email is already registered',
       '邮箱或密码错误': 'Invalid email or password',
@@ -116,6 +115,14 @@ async function handleResponse<T>(response: Response): Promise<T> {
       '周数必须在 0-52 之间': 'Weeks must be between 0-52',
       // 业务逻辑
       '只能为已完成的康复计划输入恢复程度': 'Recovery level can only be entered for completed rehab plans',
+      // 限流
+      '请求过于频繁，请稍后再试': 'Too many requests, please try again later',
+      // 文件上传
+      '请选择要上传的图片': 'Please select an image to upload',
+      '只允许上传图片文件（jpg/png/webp/gif）': 'Only image files are allowed (jpg/png/webp/gif)',
+      '文件大小超过限制': 'File size exceeds the limit',
+      '上传失败': 'Upload failed',
+      '批量上传失败': 'Batch upload failed',
       // 通用错误
       '服务器错误': 'Server error',
       '请求失败': 'Request failed',
