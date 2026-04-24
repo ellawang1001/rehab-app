@@ -1,0 +1,65 @@
+import type { CapacitorConfig } from '@capacitor/cli'
+
+/**
+ * GymLog 原生 App 配置
+ *
+ * 运行时 App 内嵌 dist/ 里的前端构建产物，通过 fetch 调用 VITE_API_URL 指定的后端。
+ *
+ * Build 流程：
+ *   npm run build                                # 先构建前端到 dist/
+ *   npx cap sync ios                             # 同步到 iOS 原生项目
+ *   cd ios/App && pod install                    # Mac 上做
+ *   open App.xcworkspace                         # 用 Xcode 打开 → Archive
+ */
+const config: CapacitorConfig = {
+  appId: 'cn.gymlog.app',
+  appName: 'GymLog',
+  webDir: 'dist',
+
+  // 服务端连接策略：不设置 server.url → App 内置前端静态资源 → 走 VITE_API_URL
+  // 如果未来做 "Live Reload" 开发调试，设置 server.url = 'http://<本机IP>:3001'
+  // 但生产必须不设置，否则 App Store 审核会因为"远程加载内容"被拒
+  server: {
+    // 强制 HTTPS 协议（防止任何 cleartext HTTP 请求被 ATS 拦截）
+    androidScheme: 'https',
+    cleartext: false,
+  },
+
+  ios: {
+    // iOS 键盘弹起时自动调整内容区域
+    contentInset: 'always',
+    // WKWebView 允许混合内容（不必要但保留默认）
+    allowsLinkPreview: false,
+    // 允许从 WebView 打开外链（如隐私政策、服务条款）
+    scrollEnabled: true,
+  },
+
+  plugins: {
+    SplashScreen: {
+      // 启动闪屏显示时长（毫秒）
+      launchShowDuration: 2000,
+      // 自动隐藏（false 时需要代码手动调用 SplashScreen.hide()）
+      launchAutoHide: true,
+      // 背景色（16 进制，含 alpha），配合品牌视觉
+      backgroundColor: '#FFFFFFFF',
+      // iOS 特定
+      iosSpinnerStyle: 'small',
+      spinnerColor: '#000000',
+      // 启动时显示 loading 菊花
+      showSpinner: false,
+    },
+
+    StatusBar: {
+      // 默认浅色背景 + 深色文字（和现有 web 主题一致）
+      style: 'LIGHT',
+      backgroundColor: '#FFFFFF',
+    },
+
+    // 未来启用推送时取消注释
+    // PushNotifications: {
+    //   presentationOptions: ['badge', 'sound', 'alert'],
+    // },
+  },
+}
+
+export default config

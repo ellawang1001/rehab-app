@@ -50,3 +50,14 @@ docker-compose.override.yml
 user-final-survey.csv
 user-baseline-survey.csv
 /*.csv
+
+# Capacitor iOS · 本地依赖和构建产物（Mac 上 pod install 后生成，不入仓）
+apps/web/ios/App/Pods/
+apps/web/ios/App/Podfile.lock
+apps/web/ios/DerivedData/
+apps/web/ios/build/
+apps/web/ios/App/App/public/
+# Xcode 用户特定设置（每个 Mac 不同，不要入仓）
+apps/web/ios/App/App.xcworkspace/xcuserdata/
+apps/web/ios/App/App.xcodeproj/xcuserdata/
+apps/web/ios/App/App.xcodeproj/project.xcworkspace/xcuserdata/
