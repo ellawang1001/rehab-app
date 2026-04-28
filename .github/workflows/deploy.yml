@@ -46,7 +46,7 @@ jobs:
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
         run: |
           npm install -g @railway/cli
-          railway up --detach
+          railway up --detach --service rehab-app
 
       - name: Deploy to Vercel (Web)
         if: github.ref == 'refs/heads/main'
