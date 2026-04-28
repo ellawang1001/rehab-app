@@ -11,6 +11,7 @@ import {
   drawAngleHighlight,
   MEDIAPIPE_LANDMARKS,
 } from '@/lib/ai-coach.utils'
+import { loadMediaPipePose } from '@/lib/mediapipe-loader'
 
 interface PoseMonitorModalProps {
   exerciseName: string
@@ -178,8 +179,8 @@ export const PoseMonitorModal = React.memo(({
 
     const initPose = async () => {
       if (!poseRef.current) {
-        const PoseModule = await import('@mediapipe/pose')
-        poseRef.current = new PoseModule.Pose({
+        const PoseCtor = await loadMediaPipePose()
+        poseRef.current = new PoseCtor({
           locateFile: (file: string) => `/mediapipe/pose/${file}`,
         })
 

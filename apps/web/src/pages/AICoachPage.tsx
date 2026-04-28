@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { calculateAngle, calculateScore, speak, drawSkeleton, drawAngleHighlight, MEDIAPIPE_LANDMARKS } from '@/lib/ai-coach.utils'
 import { getCameraStream, stopGlobalStream } from '@/lib/camera-manager'
+import { loadMediaPipePose } from '@/lib/mediapipe-loader'
 import {
   isProbeEnabled, setProbeEnabled,
   getModelComplexity, setModelComplexity,
@@ -1005,9 +1006,8 @@ export default function AICoachPage() {
       } : null
 
       // 创建全新的 Pose 实例（每次训练都新建）
-      // console.log('[runDetection] Loading MediaPipe Pose module...')
-      const PoseModule = await import('@mediapipe/pose')
-      const pose = new PoseModule.Pose({
+      const PoseCtor = await loadMediaPipePose()
+      const pose = new PoseCtor({
         locateFile: (file: string) => `/mediapipe/pose/${file}`,
       })
 
