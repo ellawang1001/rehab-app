@@ -35,11 +35,9 @@ jobs:
       # CI 环境无 DATABASE_URL 会导致 vitest 启动失败、阻塞 deploy
       # 因此此处不跑测试；如未来配独立 test DB 的 secret 可以恢复
 
-      - name: Build Web
-        run: npm run build
-        working-directory: apps/web
-        env:
-          VITE_API_URL: ${{ secrets.VITE_API_URL }}
+      # NOTE: Web 部署由 Vercel 的 GitHub Integration 自动接管，
+      # 不在 GitHub Actions 里跑 Build Web / Deploy to Vercel,
+      # 避免每次 push 跑两遍重复构建
 
       - name: Deploy to Railway (API)
         if: github.ref == 'refs/heads/main'
@@ -48,15 +46,3 @@ jobs:
         run: |
           npm install -g @railway/cli
           railway up --detach --service rehab-app
-
-      - name: Deploy to Vercel (Web)
-        if: github.ref == 'refs/heads/main'
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-        working-directory: apps/web
-        run: |
-          npm install -g vercel@latest
-          vercel pull --yes --environment=production --token=$VERCEL_TOKEN
-          vercel deploy --prod --token=$VERCEL_TOKEN
