@@ -1532,9 +1532,9 @@ export default function AICoachPage() {
 
   // 训练中 UI
   return (
-    <div className="min-h-screen bg-black">
+    <div className="fixed inset-0 bg-black overflow-hidden z-40">
       {/* 视频 + Canvas */}
-      <div className="relative w-full h-[100dvh]">
+      <div className="relative w-full h-full">
         <video
           ref={(el) => {
             ;(videoRef as React.MutableRefObject<HTMLVideoElement | null>).current = el
