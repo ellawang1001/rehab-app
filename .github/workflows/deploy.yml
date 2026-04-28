@@ -43,9 +43,11 @@ jobs:
 
       - name: Deploy to Railway (API)
         if: github.ref == 'refs/heads/main'
-        uses: railwayapp/railway-action@v1
-        with:
-          railway_token: ${{ secrets.RAILWAY_TOKEN }}
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+        run: |
+          npm install -g @railway/cli
+          railway up --detach
 
       - name: Deploy to Vercel (Web)
         if: github.ref == 'refs/heads/main'
