@@ -7,6 +7,14 @@ import { Button } from '@/components/ui/Button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { calculateAngle, calculateScore, speak, drawSkeleton, drawAngleHighlight, MEDIAPIPE_LANDMARKS } from '@/lib/ai-coach.utils'
 import { getCameraStream, stopGlobalStream } from '@/lib/camera-manager'
+import {
+  isProbeEnabled, setProbeEnabled,
+  getModelComplexity, setModelComplexity,
+  getDeviceLabel, setDeviceLabel,
+  loadExperiments, saveExperiment, clearAll as clearProbeAll,
+  summarize, experimentsToCSV, copyToClipboard,
+  type FpsExperiment, type FpsSample,
+} from '@/lib/fpsProbe'
 
 // ==================== 工具函数 ====================
 
@@ -546,13 +554,14 @@ interface SessionResultProps {
   targetRom: number | null
   voiceCorrections: number
   compensations: number
+  fpsExperiment?: FpsExperiment | null
   onSave: () => void
   onBack: () => void
 }
 
 const SessionResult: React.FC<SessionResultProps> = ({
   duration, reps, sets, avgScore, maxRom, targetRom,
-  voiceCorrections, compensations, onSave, onBack,
+  voiceCorrections, compensations, fpsExperiment, onSave, onBack,
 }) => {
   const { t, i18n } = useTranslation()
   const isZh = i18n.language === 'zh'
@@ -592,6 +601,29 @@ const SessionResult: React.FC<SessionResultProps> = ({
               {i18n.language === 'zh' ? '保存记录' : 'Save'}
             </Button>
           </div>
+
+          {fpsExperiment && (
+            <div className="mt-4 pt-4 border-t border-dashed border-gray-300">
+              <div className="text-xs font-mono text-gray-500 mb-2">🔬 FPS Probe Result (this run)</div>
+              <div className="text-xs font-mono space-y-0.5 text-gray-700">
+                <div>Device: {fpsExperiment.device} (mc={fpsExperiment.modelComplexity})</div>
+                <div>Duration: {fpsExperiment.durationSec}s · n={fpsExperiment.summary.n} samples</div>
+                <div>avg fps: <b>{fpsExperiment.summary.avgFps}</b> · min: {fpsExperiment.summary.minFps} · max: {fpsExperiment.summary.maxFps}</div>
+                <div>p50 lat: <b>{fpsExperiment.summary.p50LatencyMs}ms</b> · p95: {fpsExperiment.summary.p95LatencyMs}ms · p99: {fpsExperiment.summary.p99LatencyMs}ms</div>
+              </div>
+              <Button
+                variant="outline"
+                className="w-full mt-2 text-xs"
+                onClick={async () => {
+                  const ok = await copyToClipboard(JSON.stringify(fpsExperiment, null, 2))
+                  alert(ok ? 'Copied this run JSON' : 'Copy failed')
+                }}
+              >
+                📋 Copy This Run JSON
+              </Button>
+              <div className="text-[10px] text-gray-400 mt-1 text-center">✓ Auto-saved to local storage</div>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>
@@ -657,6 +689,26 @@ export default function AICoachPage() {
   const [compensations, setCompensations] = useState(0)
   const [lastVoicePrompt, setLastVoicePrompt] = useState('')
   const configRef = useRef<AiCoachConfigResponse | null>(null)
+
+  // FPS Probe (debug, gated by localStorage)
+  const [probeEnabled, setProbeEnabledState] = useState<boolean>(() => isProbeEnabled())
+  const [probeMc, setProbeMcState] = useState<0 | 1 | 2>(() => getModelComplexity())
+  const [probeDevice, setProbeDeviceState] = useState<string>(() => getDeviceLabel())
+  const [experimentCount, setExperimentCount] = useState<number>(() => loadExperiments().length)
+  const [lastFpsExperiment, setLastFpsExperiment] = useState<FpsExperiment | null>(null)
+  const probeRunRef = useRef<{
+    enabled: boolean
+    device: string
+    modelComplexity: 0 | 1 | 2
+    exercise: string | null
+    side: 'left' | 'right' | null
+    startedAt: string
+    startedAtMs: number
+    samples: FpsSample[]
+    frameCount: number
+    latencySumMs: number
+    lastSecondTs: number
+  } | null>(null)
 
   // Refs
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -827,6 +879,33 @@ export default function AICoachPage() {
     if (timerRef.current) clearInterval(timerRef.current)
     if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current)
     stopGlobalStream()
+
+    // 探针：完成本次实验记录
+    const probe = probeRunRef.current
+    if (probe && probe.enabled && probe.samples.length > 0) {
+      const endedAt = new Date()
+      const exp: FpsExperiment = {
+        device: probe.device,
+        userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : '',
+        screen: typeof window !== 'undefined'
+          ? `${window.screen.width}x${window.screen.height}@${window.devicePixelRatio}`
+          : '',
+        modelComplexity: probe.modelComplexity,
+        exercise: probe.exercise,
+        side: probe.side,
+        startedAt: probe.startedAt,
+        endedAt: endedAt.toISOString(),
+        durationSec: Math.max(1, Math.round((endedAt.getTime() - probe.startedAtMs) / 1000)),
+        samples: probe.samples,
+        summary: summarize(probe.samples),
+      }
+      saveExperiment(exp)
+      setLastFpsExperiment(exp)
+      setExperimentCount(loadExperiments().length)
+    } else {
+      setLastFpsExperiment(null)
+    }
+    probeRunRef.current = null
   }, [])
 
   // 保存记录
@@ -908,6 +987,23 @@ export default function AICoachPage() {
       const currentIsZh = isZh
       const currentSide = selectedSide
 
+      // 探针：本次训练快照（在 runDetection 启动时冻结，避免 toggle 中途变化）
+      const probeOn = isProbeEnabled()
+      const probeMcLocal: 0 | 1 | 2 = probeOn ? getModelComplexity() : 1
+      probeRunRef.current = probeOn ? {
+        enabled: true,
+        device: getDeviceLabel(),
+        modelComplexity: probeMcLocal,
+        exercise: currentConfig.exerciseNameEn || currentConfig.exerciseNameZh || null,
+        side: currentSide,
+        startedAt: new Date().toISOString(),
+        startedAtMs: Date.now(),
+        samples: [],
+        frameCount: 0,
+        latencySumMs: 0,
+        lastSecondTs: 0,
+      } : null
+
       // 创建全新的 Pose 实例（每次训练都新建）
       // console.log('[runDetection] Loading MediaPipe Pose module...')
       const PoseModule = await import('@mediapipe/pose')
@@ -923,7 +1019,7 @@ export default function AICoachPage() {
       await pose.initialize()
 
       pose.setOptions({
-        modelComplexity: 1,
+        modelComplexity: probeMcLocal,
         smoothLandmarks: true,
         enableSegmentation: false,
         minDetectionConfidence: 0.5,
@@ -1175,10 +1271,30 @@ export default function AICoachPage() {
       let active = true
       async function detectLoop() {
         if (!active || !isTrainingRef.current || isPausedRef.current || !videoRef.current) return
+        const probe = probeRunRef.current
+        const t0 = probe ? performance.now() : 0
         try {
           await pose.send({ image: videoRef.current })
         } catch (e) {
           // console.warn('[detectLoop] send error:', (e as Error).message)
+        }
+        if (probe && graphReadyRef.current) {
+          const dt = performance.now() - t0
+          probe.frameCount++
+          probe.latencySumMs += dt
+          const now = performance.now()
+          if (probe.lastSecondTs === 0) probe.lastSecondTs = now
+          const elapsedMs = now - probe.lastSecondTs
+          if (elapsedMs >= 1000) {
+            probe.samples.push({
+              t: probe.samples.length + 1,
+              fps: Math.round(((probe.frameCount * 1000) / elapsedMs) * 10) / 10,
+              latencyMs: Math.round((probe.latencySumMs / probe.frameCount) * 10) / 10,
+            })
+            probe.frameCount = 0
+            probe.latencySumMs = 0
+            probe.lastSecondTs = now
+          }
         }
         if (active) {
           animFrameRef.current = requestAnimationFrame(detectLoop)
@@ -1241,9 +1357,11 @@ export default function AICoachPage() {
             targetRom={config?.standardAngle?.[0]?.targetAngle || null}
             voiceCorrections={voiceCorrections}
             compensations={compensations}
+            fpsExperiment={lastFpsExperiment}
             onSave={handleSave}
             onBack={() => {
               setStartTime(null)
+              setLastFpsExperiment(null)
             }}
           />
         </main>
@@ -1273,6 +1391,127 @@ export default function AICoachPage() {
               onStart={handleStart}
             />
           </div>
+
+          {/* Dev Tools: FPS Probe (仅用于性能测试) */}
+          <Card className="mb-8 border-dashed border-2 border-gray-300 bg-gray-50">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-mono text-gray-600">🔬 Dev Tools — FPS Probe</CardTitle>
+              <CardDescription className="text-xs">
+                Measures MediaPipe Pose inference fps & latency for paper Table 4. Toggle off when not testing.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="flex items-center justify-between">
+                <label className="text-sm font-medium">FPS Probe</label>
+                <button
+                  onClick={() => {
+                    const next = !probeEnabled
+                    setProbeEnabled(next)
+                    setProbeEnabledState(next)
+                  }}
+                  className={`px-3 py-1 text-xs font-mono rounded ${probeEnabled ? 'bg-green-600 text-white' : 'bg-gray-300 text-gray-700'}`}
+                >
+                  {probeEnabled ? 'ON' : 'OFF'}
+                </button>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <label className="text-sm">modelComplexity</label>
+                <select
+                  value={probeMc}
+                  onChange={(e) => {
+                    const v = parseInt(e.target.value, 10) as 0 | 1 | 2
+                    setModelComplexity(v)
+                    setProbeMcState(v)
+                  }}
+                  className="text-xs font-mono px-2 py-1 border rounded bg-white"
+                >
+                  <option value={0}>0 (lite)</option>
+                  <option value={1}>1 (full)</option>
+                  <option value={2}>2 (heavy)</option>
+                </select>
+              </div>
+
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-sm whitespace-nowrap">Device label</label>
+                <input
+                  type="text"
+                  value={probeDevice}
+                  onChange={(e) => {
+                    setDeviceLabel(e.target.value)
+                    setProbeDeviceState(e.target.value)
+                  }}
+                  placeholder="e.g. iPhone 14"
+                  className="text-xs font-mono px-2 py-1 border rounded bg-white flex-1 min-w-0"
+                />
+              </div>
+
+              <div className="text-xs text-gray-600 font-mono">
+                Saved experiments: <b>{experimentCount}</b>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <Button
+                  variant="outline"
+                  className="text-xs"
+                  onClick={async () => {
+                    const all = loadExperiments()
+                    if (all.length === 0) {
+                      alert(i18n.language === 'zh' ? '尚无实验数据' : 'No experiments saved yet')
+                      return
+                    }
+                    const ok = await copyToClipboard(JSON.stringify(all, null, 2))
+                    alert(ok
+                      ? (i18n.language === 'zh' ? `已复制 ${all.length} 条 (JSON)` : `Copied ${all.length} (JSON)`)
+                      : (i18n.language === 'zh' ? '复制失败' : 'Copy failed'))
+                  }}
+                >
+                  📋 Copy All JSON
+                </Button>
+                <Button
+                  variant="outline"
+                  className="text-xs"
+                  onClick={async () => {
+                    const all = loadExperiments()
+                    if (all.length === 0) {
+                      alert(i18n.language === 'zh' ? '尚无实验数据' : 'No experiments saved yet')
+                      return
+                    }
+                    const ok = await copyToClipboard(experimentsToCSV(all))
+                    alert(ok
+                      ? (i18n.language === 'zh' ? `已复制 ${all.length} 条 (CSV)` : `Copied ${all.length} (CSV)`)
+                      : (i18n.language === 'zh' ? '复制失败' : 'Copy failed'))
+                  }}
+                >
+                  📋 Copy All CSV
+                </Button>
+              </div>
+
+              <Button
+                variant="outline"
+                className="w-full text-xs text-red-600 border-red-300 hover:bg-red-50"
+                onClick={() => {
+                  const count = loadExperiments().length
+                  const msg1 = i18n.language === 'zh'
+                    ? `确认清除所有 FPS 测试数据？\n\n将删除 ${count} 条实验记录 + toggle/mc/device 设置。`
+                    : `Clear all FPS probe data?\n\nThis will delete ${count} experiment(s) plus toggle/mc/device settings.`
+                  if (!confirm(msg1)) return
+                  const msg2 = i18n.language === 'zh'
+                    ? '不可恢复。再次确认？'
+                    : 'Cannot be undone. Confirm again?'
+                  if (!confirm(msg2)) return
+                  clearProbeAll()
+                  setProbeEnabledState(false)
+                  setProbeMcState(1)
+                  setProbeDeviceState(getDeviceLabel())
+                  setExperimentCount(0)
+                  setLastFpsExperiment(null)
+                }}
+              >
+                🗑️ Clear All Data
+              </Button>
+            </CardContent>
+          </Card>
         </main>
 
         {/* 训练预览弹窗 */}
