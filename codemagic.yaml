@@ -1,0 +1,83 @@
+# Codemagic CI/CD — GymLog 海外版 iOS 打包并发布到 App Store Connect
+#
+# 前置（在 Codemagic 网页和 App Store Connect 完成一次）：
+#  1. App Store Connect 已建 App 记录，Bundle ID = com.gymlog.app
+#  2. App Store Connect → Users and Access → Integrations → 生成 API Key
+#     （下载 .p8、记下 Issuer ID + Key ID）
+#  3. Codemagic → 头像/Team settings → Integrations → App Store Connect →
+#     上传 .p8 + Issuer ID + Key ID，**把这个集成命名为：GymLog ASC Key**
+#     （名字必须和下面 integrations.app_store_connect 完全一致，要改就两边一起改）
+#  4. 把本文件的 APP_APPLE_ID 改成你 App 的数字 Apple ID
+#     （App Store Connect → 你的 App → App Information → 顶部 "Apple ID" 那串数字）
+#     首次构建留空也能跑（build number 从 1 开始）。
+
+workflows:
+  ios-overseas:
+    name: GymLog iOS (overseas / com.gymlog.app)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+
+    integrations:
+      app_store_connect: GymLog ASC Key
+
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.gymlog.app
+      vars:
+        XCODE_WORKSPACE: "apps/web/ios/App/App.xcworkspace"
+        XCODE_SCHEME: "App"
+        BUNDLE_ID: "com.gymlog.app"
+        # 改成你 App 的数字 Apple ID；首次可留空字符串 ""
+        APP_APPLE_ID: ""
+      node: 20
+      xcode: latest
+      cocoapods: default
+
+    scripts:
+      - name: 安装依赖（monorepo 根）
+        script: npm ci
+
+      - name: 构建前端（apps/web → dist/）
+        script: npm run build --workspace=apps/web
+
+      - name: Capacitor 同步到 iOS 工程
+        script: |
+          cd apps/web
+          npx cap sync ios
+
+      - name: CocoaPods 安装
+        script: |
+          cd apps/web/ios/App
+          pod install
+
+      - name: 注入签名描述文件
+        script: xcode-project use-profiles
+
+      - name: 设置 build number（首次=1，之后自增）
+        script: |
+          cd apps/web/ios/App
+          if [ -n "$APP_APPLE_ID" ]; then
+            LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_APPLE_ID" 2>/dev/null || echo "")
+          else
+            LATEST=""
+          fi
+          if [ -z "$LATEST" ]; then LATEST=0; fi
+          agvtool new-version -all $((LATEST + 1))
+
+      - name: 打包 IPA
+        script: |
+          xcode-project build-ipa \
+            --workspace "$XCODE_WORKSPACE" \
+            --scheme "$XCODE_SCHEME"
+
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+
+    publishing:
+      app_store_connect:
+        auth: integration
+        # 上传后进 TestFlight；正式提审仍在 App Store Connect 网页点 Submit
+        submit_to_testflight: true
+        submit_to_app_store: false

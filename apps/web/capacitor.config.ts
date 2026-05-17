@@ -12,7 +12,9 @@ import type { CapacitorConfig } from '@capacitor/cli'
  *   open App.xcworkspace                         # 用 Xcode 打开 → Archive
  */
 const config: CapacitorConfig = {
-  appId: 'cn.gymlog.app',
+  // 海外版 Bundle ID（个人 Apple 账号，除中国外地区）
+  // 中国区版另用 cn.gymlog.app（同一个人账号，单独 App 记录，连 api.gymlog.cn）
+  appId: 'com.gymlog.app',
   appName: 'GymLog',
   webDir: 'dist',
 
