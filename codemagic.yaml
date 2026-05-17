@@ -21,9 +21,12 @@ workflows:
       app_store_connect: GymLog ASC Key
 
     environment:
-      # 不用 Codemagic 托管的 ios_signing 块（它会先跑一遍自带签名并报
-      # "No matching profiles found"）；签名全部在下方脚本里用
-      # app-store-connect fetch-signing-files --create 手动完成。
+      # Codemagic 托管签名：用 Admin 角色的 GymLog ASC Key 自动创建发布
+      # 证书 + App Store 描述文件，并自动套用到 Xcode 工程（官方推荐路径，
+      # 比手动 use-profiles 更可靠，尤其 Capacitor SPM 工程）。
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: cn.gymlog.app
       vars:
         # SPM 工程无 .xcworkspace，用 .xcodeproj
         XCODE_PROJECT: "apps/web/ios/App/App.xcodeproj"
@@ -48,16 +51,6 @@ workflows:
 
       # 本工程用 Swift Package Manager（ios/App/CapApp-SPM），无 Podfile，
       # SPM 依赖由 cap sync + Xcode 构建时自动解析，无需 pod install。
-
-      - name: 自动创建/拉取签名文件并注入工程
-        script: |
-          keychain initialize
-          # --create：账号里没有发布证书/描述文件时自动创建（用 GymLog ASC Key）
-          app-store-connect fetch-signing-files "$BUNDLE_ID" \
-            --type IOS_APP_STORE \
-            --create
-          keychain add-certificates
-          xcode-project use-profiles
 
       - name: 设置 build number（首次=1，之后自增）
         script: |
