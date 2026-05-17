@@ -18,7 +18,7 @@ describe('GET /privacy', () => {
   it('英文标题 + 联系邮箱，且不含任何中文', async () => {
     const res = await request(app).get('/privacy')
     expect(res.text).toContain('Privacy Policy')
-    expect(res.text).toContain('support@gymlog.cn')
+    expect(res.text).toContain('legal@gymlog.cn')
     // 纯英文页：不应出现中文字符
     expect(/[一-鿿]/.test(res.text)).toBe(false)
   })

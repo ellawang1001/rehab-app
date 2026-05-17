@@ -17,7 +17,7 @@ export default function ContactModal({ onClose }: ContactModalProps) {
             <span className="text-xl">📧</span>
             <div>
               <p className="font-medium">邮箱</p>
-              <p className="text-sm">support@gymlog.cn</p>
+              <p className="text-sm">legal@gymlog.cn</p>
             </div>
           </div>
         </div>

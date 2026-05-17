@@ -13,7 +13,7 @@ import { Router } from 'express'
 
 const router = Router()
 
-const CONTACT_EMAIL = 'support@gymlog.cn'
+const CONTACT_EMAIL = 'legal@gymlog.cn'
 const UPDATED = '2026-05-17'
 
 function page(title: string, body: string): string {
