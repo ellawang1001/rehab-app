@@ -28,8 +28,8 @@ workflows:
         XCODE_WORKSPACE: "apps/web/ios/App/App.xcworkspace"
         XCODE_SCHEME: "App"
         BUNDLE_ID: "cn.gymlog.app"
-        # 改成你 App 的数字 Apple ID；首次可留空字符串 ""
-        APP_APPLE_ID: ""
+        # App Store Connect 数字 Apple ID（用于 build number 自增）
+        APP_APPLE_ID: "6770243346"
       node: 20
       xcode: latest
       cocoapods: default
