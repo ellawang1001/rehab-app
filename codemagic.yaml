@@ -21,9 +21,9 @@ workflows:
       app_store_connect: GymLog ASC Key
 
     environment:
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: cn.gymlog.app
+      # 不用 Codemagic 托管的 ios_signing 块（它会先跑一遍自带签名并报
+      # "No matching profiles found"）；签名全部在下方脚本里用
+      # app-store-connect fetch-signing-files --create 手动完成。
       vars:
         XCODE_WORKSPACE: "apps/web/ios/App/App.xcworkspace"
         XCODE_SCHEME: "App"
