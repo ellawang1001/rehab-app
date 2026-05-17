@@ -1,7 +1,7 @@
 # Codemagic CI/CD — GymLog 海外版 iOS 打包并发布到 App Store Connect
 #
 # 前置（在 Codemagic 网页和 App Store Connect 完成一次）：
-#  1. App Store Connect 已建 App 记录，Bundle ID = com.gymlog.app
+#  1. App Store Connect 已建 App 记录，Bundle ID = cn.gymlog.app
 #  2. App Store Connect → Users and Access → Integrations → 生成 API Key
 #     （下载 .p8、记下 Issuer ID + Key ID）
 #  3. Codemagic → 头像/Team settings → Integrations → App Store Connect →
@@ -13,7 +13,7 @@
 
 workflows:
   ios-overseas:
-    name: GymLog iOS (overseas / com.gymlog.app)
+    name: GymLog iOS (overseas / cn.gymlog.app)
     instance_type: mac_mini_m2
     max_build_duration: 60
 
@@ -23,11 +23,11 @@ workflows:
     environment:
       ios_signing:
         distribution_type: app_store
-        bundle_identifier: com.gymlog.app
+        bundle_identifier: cn.gymlog.app
       vars:
         XCODE_WORKSPACE: "apps/web/ios/App/App.xcworkspace"
         XCODE_SCHEME: "App"
-        BUNDLE_ID: "com.gymlog.app"
+        BUNDLE_ID: "cn.gymlog.app"
         # 改成你 App 的数字 Apple ID；首次可留空字符串 ""
         APP_APPLE_ID: ""
       node: 20
