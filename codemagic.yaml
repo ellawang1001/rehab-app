@@ -25,7 +25,8 @@ workflows:
       # "No matching profiles found"）；签名全部在下方脚本里用
       # app-store-connect fetch-signing-files --create 手动完成。
       vars:
-        XCODE_WORKSPACE: "apps/web/ios/App/App.xcworkspace"
+        # SPM 工程无 .xcworkspace，用 .xcodeproj
+        XCODE_PROJECT: "apps/web/ios/App/App.xcodeproj"
         XCODE_SCHEME: "App"
         BUNDLE_ID: "cn.gymlog.app"
         # App Store Connect 数字 Apple ID（用于 build number 自增）
@@ -72,7 +73,7 @@ workflows:
       - name: 打包 IPA
         script: |
           xcode-project build-ipa \
-            --workspace "$XCODE_WORKSPACE" \
+            --project "$XCODE_PROJECT" \
             --scheme "$XCODE_SCHEME"
 
     artifacts:
