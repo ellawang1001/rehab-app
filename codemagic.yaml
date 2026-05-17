@@ -32,7 +32,6 @@ workflows:
         APP_APPLE_ID: "6770243346"
       node: 22
       xcode: latest
-      cocoapods: default
 
     scripts:
       - name: 安装依赖（monorepo 根）
@@ -46,10 +45,8 @@ workflows:
           cd apps/web
           npx cap sync ios
 
-      - name: CocoaPods 安装
-        script: |
-          cd apps/web/ios/App
-          pod install
+      # 本工程用 Swift Package Manager（ios/App/CapApp-SPM），无 Podfile，
+      # SPM 依赖由 cap sync + Xcode 构建时自动解析，无需 pod install。
 
       - name: 自动创建/拉取签名文件并注入工程
         script: |
