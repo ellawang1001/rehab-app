@@ -51,8 +51,15 @@ workflows:
           cd apps/web/ios/App
           pod install
 
-      - name: 注入签名描述文件
-        script: xcode-project use-profiles
+      - name: 自动创建/拉取签名文件并注入工程
+        script: |
+          keychain initialize
+          # --create：账号里没有发布证书/描述文件时自动创建（用 GymLog ASC Key）
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --create
+          keychain add-certificates
+          xcode-project use-profiles
 
       - name: 设置 build number（首次=1，之后自增）
         script: |
