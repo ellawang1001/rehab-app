@@ -16,6 +16,8 @@ import userPlansRoutes from './routes/user-plans.routes.js'
 import romMeasurementRoutes from './routes/rom-measurement.routes.js'
 import surveyRoutes from './routes/survey.routes.js'
 import aiCoachRoutes from './routes/ai-coach.routes.js'
+import siteInfoRoutes from './routes/site-info.routes.js'
+import legalRoutes from './routes/legal.routes.js'
 import { initScheduledTasks } from './lib/scheduler.js'
 import { syncAiCoachConfig } from './lib/sync-ai-coach-config.js'
 
@@ -134,6 +136,7 @@ app.get('/', (_req, res) => {
     version: '0.1.0',
     endpoints: {
       health: '/health',
+      siteInfo: '/api/site-info',
       api: '/api',
       auth: '/api/auth',
       exercises: '/api/admin/exercises',
@@ -157,6 +160,10 @@ app.use('/api/user-plans', userPlansRoutes)
 app.use('/api/user/rom-measurements', romMeasurementRoutes)
 app.use('/api/user/surveys', surveyRoutes)
 app.use('/api/ai-coach', aiCoachRoutes)
+app.use('/api/site-info', siteInfoRoutes)
+
+// 公开法务页（根路径）：/privacy /terms —— App Store 提审需要公开 URL
+app.use('/', legalRoutes)
 
 // 404 处理器
 app.use((_req, res) => {

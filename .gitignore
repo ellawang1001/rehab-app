@@ -10,6 +10,13 @@ pnpm-lock.yaml
 .env
 .env.local
 .env.*.local
+.env.production
+# 密钥文件，绝不入仓
+*.p8
+# 部署产物（含密钥，不得入仓）
+apps/api/deploy/aliyun/.env.production
+apps/api/deploy/aliyun/backups/
+apps/api/deploy/aliyun/logs/
 
 # Build
 dist/
