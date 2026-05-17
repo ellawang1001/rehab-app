@@ -89,6 +89,8 @@ workflows:
     publishing:
       app_store_connect:
         auth: integration
-        # 上传后进 TestFlight；正式提审仍在 App Store Connect 网页点 Submit
-        submit_to_testflight: true
+        # 只上传到 App Store Connect 即视为成功。
+        # 不自动提交 TestFlight 外部测试（需填 beta 测试信息，且上架
+        # App Store 并不需要这步）；正式提审在 App Store Connect 网页点。
+        submit_to_testflight: false
         submit_to_app_store: false
