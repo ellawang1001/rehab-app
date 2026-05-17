@@ -66,7 +66,7 @@ const ExerciseSelector: React.FC<ExerciseSelectorProps> = ({
       <CardHeader>
         <CardTitle>{i18n.language === 'zh' ? '选择训练动作' : 'Select Exercise'}</CardTitle>
         <CardDescription>
-          {i18n.language === 'zh' ? '选择身体部位和具体动作，设置康复周数后开始训练' : 'Choose body part, exercise, and week number to start'}
+          {i18n.language === 'zh' ? '选择身体部位和具体动作，设置训练周数后开始训练' : 'Choose body part, exercise, and week number to start'}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
@@ -147,7 +147,7 @@ const ExerciseSelector: React.FC<ExerciseSelectorProps> = ({
         <div className="flex items-center gap-6">
           <div>
             <label className="block text-sm font-medium mb-1">
-              {i18n.language === 'zh' ? '康复周数' : 'Week'}
+              {i18n.language === 'zh' ? '训练周数' : 'Week'}
             </label>
             <div className="flex items-center gap-2">
               <button

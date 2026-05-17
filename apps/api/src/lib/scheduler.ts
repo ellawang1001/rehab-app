@@ -320,7 +320,7 @@ export async function checkAndSendPlanCompletion(planId: string, planType: 'REHA
       return
     }
 
-    const templateName = plan.template.nameZh || (planType === 'REHAB' ? '康复计划' : '锻炼计划')
+    const templateName = plan.template.nameZh || (planType === 'REHAB' ? '恢复计划' : '锻炼计划')
 
     // 检查用户通知配置
     const pref = await prisma.userNotificationPreference.findUnique({

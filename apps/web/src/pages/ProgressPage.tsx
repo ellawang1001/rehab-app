@@ -49,7 +49,7 @@ export default function ProgressPage() {
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-primary">康复助手</h1>
+              <h1 className="text-2xl font-bold text-primary">训练记录</h1>
               <p className="text-sm text-gray-600">进度可视化</p>
             </div>
             <nav className="flex items-center gap-2">
@@ -57,7 +57,7 @@ export default function ProgressPage() {
                 <Button variant="outline" size="sm" className="bg-white/80 backdrop-blur">打卡</Button>
               </a>
               <a href="/rehab-plans">
-                <Button variant="outline" size="sm" className="bg-white/80 backdrop-blur">康复计划</Button>
+                <Button variant="outline" size="sm" className="bg-white/80 backdrop-blur">训练计划</Button>
               </a>
               <a href="/">
                 <Button variant="outline" size="sm" className="bg-white/80 backdrop-blur">返回主页</Button>
@@ -72,8 +72,8 @@ export default function ProgressPage() {
         {/* 标题卡片 */}
         <div className="mb-6 fade-in">
           <div className="bg-gradient-to-r from-indigo-500 to-purple-500 rounded-2xl p-6 text-white shadow-lg">
-            <h2 className="text-2xl font-bold mb-1">康复进度总览</h2>
-            <p className="text-sm opacity-90">追踪您的康复进展和打卡情况</p>
+            <h2 className="text-2xl font-bold mb-1">训练进度总览</h2>
+            <p className="text-sm opacity-90">追踪您的训练进展和打卡情况</p>
           </div>
         </div>
 
@@ -125,7 +125,7 @@ export default function ProgressPage() {
           <Card className="bg-white/80 backdrop-blur">
             <CardHeader>
               <CardTitle className="text-primary">{t('progress.activePlans', { defaultValue: '进行中的计划' })}</CardTitle>
-              <CardDescription>{t('progress.activePlansDesc', { defaultValue: '当前正在进行的康复计划' })}</CardDescription>
+              <CardDescription>{t('progress.activePlansDesc', { defaultValue: '当前正在进行的训练计划' })}</CardDescription>
             </CardHeader>
             <CardContent>
               {activePlans.length === 0 ? (
@@ -163,7 +163,7 @@ export default function ProgressPage() {
           <Card className="bg-white/80 backdrop-blur">
             <CardHeader>
               <CardTitle className="text-primary">{t('checkins.stats.completed')}</CardTitle>
-              <CardDescription>{t('progress.completedPlansDesc', { defaultValue: '已完成的康复计划' })}</CardDescription>
+              <CardDescription>{t('progress.completedPlansDesc', { defaultValue: '已完成的训练计划' })}</CardDescription>
             </CardHeader>
             <CardContent>
               {completedPlans.length === 0 ? (
@@ -219,11 +219,11 @@ export default function ProgressPage() {
         {/* Tips Card */}
         <Card className="mt-6 bg-gradient-to-r from-amber-50 to-orange-50 border-amber-200 slide-up">
           <CardHeader>
-            <CardTitle className="text-amber-800">💡 康复小贴士</CardTitle>
+            <CardTitle className="text-amber-800">💡 训练小贴士</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm text-amber-900/80">
-            <p>• 保持规律的康复训练，每天按时完成打卡</p>
-            <p>• 如感到异常疼痛或不适，请及时咨询医生</p>
+            <p>• 保持规律的训练，每天按时完成打卡</p>
+            <p>• 如感到不适，请适度调整训练强度</p>
             <p>• 充足的休息和营养同样重要</p>
           </CardContent>
         </Card>

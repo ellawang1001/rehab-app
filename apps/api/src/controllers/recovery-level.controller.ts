@@ -2,7 +2,7 @@ import { Request, Response } from 'express'
 import { prisma } from '../lib/prisma.js'
 
 /**
- * 获取康复效果概览数据（用于 Dashboard 模块和详情页）
+ * 获取训练效果概览数据（用于 Dashboard 模块和详情页）
  * GET /api/user/recovery-levels/overview
  */
 export async function getRecoveryLevelOverview(req: Request, res: Response): Promise<void> {
@@ -51,7 +51,7 @@ export async function getRecoveryLevelOverview(req: Request, res: Response): Pro
       }
     }
 
-    // 检查用户是否有康复计划
+    // 检查用户是否有训练计划
     if (allPlans.length === 0) {
       res.json({
         status: 'NO_PLANS',
@@ -143,11 +143,11 @@ export async function getRecoveryLevelOverview(req: Request, res: Response): Pro
       },
     })
   } catch (error) {
-    console.error('获取康复效果概览失败:', {
+    console.error('获取训练效果概览失败:', {
       message: error instanceof Error ? error.message : '未知错误',
       stack: error instanceof Error ? error.stack : undefined,
     })
-    res.status(500).json({ error: '获取康复效果概览失败' })
+    res.status(500).json({ error: '获取训练效果概览失败' })
   }
 }
 
@@ -182,7 +182,7 @@ export async function getRecoveryLevels(req: Request, res: Response): Promise<vo
 }
 
 /**
- * 获取用户已完成康复计划及恢复程度对比
+ * 获取用户已完成训练计划及恢复程度对比
  * GET /api/user/recovery-levels/compare
  */
 export async function getRecoveryLevelCompare(req: Request, res: Response): Promise<void> {
@@ -268,18 +268,18 @@ export async function createOrUpdateRecoveryLevel(req: Request, res: Response): 
       return
     }
 
-    // 验证康复计划属于当前用户且已完成
+    // 验证训练计划属于当前用户且已完成
     const plan = await prisma.userPlan.findFirst({
       where: { id: userPlanId, userId, planType: 'REHAB' },
     })
 
     if (!plan) {
-      res.status(404).json({ error: '康复计划不存在' })
+      res.status(404).json({ error: '训练计划不存在' })
       return
     }
 
     if (plan.status !== 'COMPLETED') {
-      res.status(400).json({ error: '只能为已完成的康复计划输入恢复程度' })
+      res.status(400).json({ error: '只能为已完成的训练计划输入恢复程度' })
       return
     }
 
@@ -338,7 +338,7 @@ export async function getRecoveryLevelByPlan(req: Request, res: Response): Promi
     })
 
     if (!plan) {
-      res.status(404).json({ error: '康复计划不存在' })
+      res.status(404).json({ error: '训练计划不存在' })
       return
     }
 

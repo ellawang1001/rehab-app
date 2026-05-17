@@ -7,7 +7,6 @@ interface MailOptions {
   text?: string
 }
 
-// 创建邮件传输器
 const transporter = nodemailer.createTransport({
   host: process.env.MAIL_HOST || 'smtp.163.com',
   port: parseInt(process.env.MAIL_PORT || '465'),
@@ -29,7 +28,7 @@ export async function sendEmail(options: MailOptions): Promise<void> {
 
   try {
     await transporter.sendMail({
-      from: `"康复助手" <${process.env.MAIL_USER}>`,
+      from: `"训练记录" <${process.env.MAIL_USER}>`,
       to: options.to,
       subject: options.subject,
       html: options.html,
@@ -60,19 +59,19 @@ export async function sendCheckinReminder(
 
   await sendEmail({
     to: email,
-    subject: `康复训练提醒：${planList}`,
-    text: `${userName}，您好！\n\n该进行今天的康复训练了！\n计划：${planList}\n\n请打开康复助手完成今日打卡。`,
+    subject: `今日训练提醒：${planList}`,
+    text: `${userName}，您好！\n\n该进行今天的训练了！\n计划：${planList}\n\n请打开训练记录完成今日打卡。`,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <h2 style="color: #6b5ce7; margin-bottom: 20px;">🏋️ 康复训练提醒</h2>
+        <h2 style="color: #6b5ce7; margin-bottom: 20px;">🏋️ 今日训练提醒</h2>
         <p style="font-size: 16px;">${userName}，您好！</p>
-        <p style="font-size: 16px; color: #555;">该进行今天的康复训练了！</p>
+        <p style="font-size: 16px; color: #555;">该进行今天的训练了！</p>
         <div style="background: linear-gradient(135deg, #6b5ce7 0%, #a56eea 100%); padding: 20px; border-radius: 12px; margin: 25px 0; color: white;">
           <p style="margin: 0 0 10px 0; font-size: 14px; opacity: 0.9;">今日训练计划：</p>
           <p style="margin: 0; font-size: 18px; font-weight: bold;">${planList}</p>
         </div>
-        <p style="font-size: 16px; color: #555;">请打开康复助手完成今日打卡。</p>
-        <p style="color: #999; font-size: 14px; margin-top: 30px; border-top: 1px solid #eee; padding-top: 20px;">此邮件由康复助手自动发送</p>
+        <p style="font-size: 16px; color: #555;">请打开训练记录完成今日打卡。</p>
+        <p style="color: #999; font-size: 14px; margin-top: 30px; border-top: 1px solid #eee; padding-top: 20px;">此邮件由训练记录自动发送</p>
       </div>
     `,
   })
@@ -133,7 +132,7 @@ export async function sendWeeklySummary(
           </div>
         ` : ''}
 
-        <p style="color: #999; font-size: 14px; margin-top: 30px; border-top: 1px solid #eee; padding-top: 20px;">此邮件由康复助手自动发送</p>
+        <p style="color: #999; font-size: 14px; margin-top: 30px; border-top: 1px solid #eee; padding-top: 20px;">此邮件由训练记录自动发送</p>
       </div>
     `,
   })
@@ -148,8 +147,8 @@ export async function sendPlanCompletionEmail(
   planName: string,
   planType: 'REHAB' | 'FITNESS'
 ): Promise<void> {
-  const icon = planType === 'REHAB' ? '🏥' : '💪'
-  const title = planType === 'REHAB' ? '康复计划' : '锻炼计划'
+  const icon = planType === 'REHAB' ? '🤸' : '💪'
+  const title = planType === 'REHAB' ? '恢复计划' : '锻炼计划'
 
   await sendEmail({
     to: email,
@@ -180,7 +179,7 @@ export async function sendPlanCompletionEmail(
           </ul>
         </div>
 
-        <p style="color: #999; font-size: 14px; margin-top: 30px; border-top: 1px solid #eee; padding-top: 20px;">此邮件由康复助手自动发送</p>
+        <p style="color: #999; font-size: 14px; margin-top: 30px; border-top: 1px solid #eee; padding-top: 20px;">此邮件由训练记录自动发送</p>
       </div>
     `,
   })

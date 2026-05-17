@@ -120,7 +120,7 @@ export default function AnalyticsPage() {
                 <circle cx="12" cy="12" r="10" className="text-green-500 opacity-30" />
                 <path d="M22 12h-4l-3 9L9 3l-3 9H2" className="text-blue-500" />
               </svg>
-              <h1 className="text-2xl font-bold">康复助手 - 管理后台</h1>
+              <h1 className="text-2xl font-bold">训练记录 - 管理后台</h1>
             </div>
             <nav className="flex items-center gap-4">
               <Link to="/admin/dashboard" className="text-sm text-gray-600 hover:text-gray-900">
@@ -166,11 +166,11 @@ export default function AnalyticsPage() {
 
           <Card>
             <CardHeader className="pb-3">
-              <CardDescription>康复计划</CardDescription>
+              <CardDescription>恢复计划</CardDescription>
               <CardTitle className="text-3xl">{data?.totalRehabPlans}</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-xs text-gray-500">康复计划总数（所有状态）</p>
+              <p className="text-xs text-gray-500">恢复计划总数（所有状态）</p>
             </CardContent>
           </Card>
 
@@ -200,7 +200,7 @@ export default function AnalyticsPage() {
           <Card>
             <CardHeader>
               <CardTitle>进行中计划</CardTitle>
-              <CardDescription>康复 + 健身计划</CardDescription>
+              <CardDescription>恢复 + 健身计划</CardDescription>
             </CardHeader>
             <CardContent>
               <p className="text-4xl font-bold text-blue-600">{data?.planStats.active}</p>
@@ -211,7 +211,7 @@ export default function AnalyticsPage() {
           <Card>
             <CardHeader>
               <CardTitle>已完成计划</CardTitle>
-              <CardDescription>康复 + 健身计划</CardDescription>
+              <CardDescription>恢复 + 健身计划</CardDescription>
             </CardHeader>
             <CardContent>
               <p className="text-4xl font-bold text-green-600">{data?.planStats.completed}</p>

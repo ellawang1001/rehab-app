@@ -255,7 +255,7 @@ export default function ExerciseFormPage() {
                     className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
                     required
                   >
-                    <option value="REHAB">康复训练</option>
+                    <option value="REHAB">恢复训练</option>
                     <option value="FITNESS">锻炼</option>
                   </select>
                 </div>

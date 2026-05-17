@@ -4,7 +4,7 @@ import { checkAndSendPlanCompletion } from '../lib/scheduler.js'
 import { toUserTimezoneUtc, getTodayStr, getDayInPlan, hasTaskToday, getCurrentWeek } from '../lib/date.js'
 
 /**
- * 生成康复计划
+ * 生成训练计划
  * POST /api/user/rehab-plans/generate
  */
 export async function generateRehabPlan(req: Request, res: Response): Promise<void> {
@@ -23,7 +23,7 @@ export async function generateRehabPlan(req: Request, res: Response): Promise<vo
     })
 
     if (!template) {
-      res.status(404).json({ error: '康复计划模板不存在' })
+      res.status(404).json({ error: '训练计划模板不存在' })
       return
     }
 
@@ -40,7 +40,7 @@ export async function generateRehabPlan(req: Request, res: Response): Promise<vo
     if (existingPlan) {
       res.status(400).json({
         error: 'DUPLICATE_REHAB_PLAN',
-        message: '您已有进行中的同一康复计划，无法重复创建'
+        message: '您已有进行中的同一训练计划，无法重复创建'
       })
       return
     }
@@ -169,14 +169,14 @@ export async function generateRehabPlan(req: Request, res: Response): Promise<vo
 
     res.json({
       plan: userPlan,
-      message: '康复计划生成成功',
+      message: '训练计划生成成功',
     })
   } catch (error) {
-    console.error('生成康复计划失败:', {
+    console.error('生成训练计划失败:', {
       message: error instanceof Error ? error.message : '未知错误',
       stack: error instanceof Error ? error.stack : undefined,
     })
-    res.status(500).json({ error: '生成康复计划失败' })
+    res.status(500).json({ error: '生成训练计划失败' })
   }
 }
 
@@ -216,7 +216,7 @@ function calculateScheduledDays(weeklyFrequency: number): number[] {
 }
 
 /**
- * 获取用户的康复计划列表
+ * 获取用户的训练计划列表
  * GET /api/user/rehab-plans
  */
 export async function getUserRehabPlans(req: Request, res: Response): Promise<void> {
@@ -252,16 +252,16 @@ export async function getUserRehabPlans(req: Request, res: Response): Promise<vo
 
     res.json({ plans })
   } catch (error) {
-    console.error('获取康复计划列表失败:', {
+    console.error('获取训练计划列表失败:', {
       message: error instanceof Error ? error.message : '未知错误',
       stack: error instanceof Error ? error.stack : undefined,
     })
-    res.status(500).json({ error: '获取康复计划列表失败' })
+    res.status(500).json({ error: '获取训练计划列表失败' })
   }
 }
 
 /**
- * 获取单个康复计划详情
+ * 获取单个训练计划详情
  * GET /api/user/rehab-plans/:id
  */
 export async function getUserRehabPlan(req: Request, res: Response): Promise<void> {
@@ -285,7 +285,7 @@ export async function getUserRehabPlan(req: Request, res: Response): Promise<voi
     })
 
     if (!plan) {
-      res.status(404).json({ error: '康复计划不存在' })
+      res.status(404).json({ error: '训练计划不存在' })
       return
     }
 
@@ -315,11 +315,11 @@ export async function getUserRehabPlan(req: Request, res: Response): Promise<voi
       },
     })
   } catch (error) {
-    console.error('获取康复计划详情失败:', {
+    console.error('获取训练计划详情失败:', {
       message: error instanceof Error ? error.message : '未知错误',
       stack: error instanceof Error ? error.stack : undefined,
     })
-    res.status(500).json({ error: '获取康复计划详情失败' })
+    res.status(500).json({ error: '获取训练计划详情失败' })
   }
 }
 
@@ -392,7 +392,7 @@ function organizeExercisesByWeekAndDay(
 }
 
 /**
- * 更新康复计划状态
+ * 更新训练计划状态
  * PUT /api/user/rehab-plans/:id/status
  */
 export async function updateRehabPlanStatus(req: Request, res: Response): Promise<void> {
@@ -406,7 +406,7 @@ export async function updateRehabPlanStatus(req: Request, res: Response): Promis
     })
 
     if (!plan) {
-      res.status(404).json({ error: '康复计划不存在' })
+      res.status(404).json({ error: '训练计划不存在' })
       return
     }
 
@@ -440,12 +440,12 @@ export async function updateRehabPlanStatus(req: Request, res: Response): Promis
       await checkAndSendPlanCompletion(id, 'REHAB')
     }
 
-    res.json({ plan: updatedPlan, message: '康复计划更新成功' })
+    res.json({ plan: updatedPlan, message: '训练计划更新成功' })
   } catch (error) {
-    console.error('更新康复计划状态失败:', {
+    console.error('更新训练计划状态失败:', {
       message: error instanceof Error ? error.message : '未知错误',
       stack: error instanceof Error ? error.stack : undefined,
     })
-    res.status(500).json({ error: '更新康复计划状态失败' })
+    res.status(500).json({ error: '更新训练计划状态失败' })
   }
 }

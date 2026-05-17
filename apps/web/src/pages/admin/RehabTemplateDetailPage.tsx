@@ -340,11 +340,11 @@ export default function RehabTemplateDetailPage() {
                 <circle cx="12" cy="12" r="10" className="text-green-500 opacity-30" />
                 <path d="M22 12h-4l-3 9L9 3l-3 9H2" className="text-blue-500" />
               </svg>
-              <h1 className="text-2xl font-bold">康复助手 - 管理后台</h1>
+              <h1 className="text-2xl font-bold">训练记录 - 管理后台</h1>
             </div>
             <nav className="flex items-center gap-4">
               <Link to="/admin/rehab-templates" className="text-sm text-gray-600 hover:text-gray-900 flex items-center gap-1">
-                ← 返回康复计划模板
+                ← 返回训练计划模板
               </Link>
             </nav>
           </div>
@@ -376,7 +376,7 @@ export default function RehabTemplateDetailPage() {
           <CardHeader>
             <CardTitle>{template.nameZh}</CardTitle>
             <CardDescription>
-              {template.rehabType === 'REHAB' ? '康复训练' : '锻炼'}
+              {template.rehabType === 'REHAB' ? '恢复训练' : '锻炼'}
               {template.descriptionZh && (
                 <p className="mt-2">{template.descriptionZh}</p>
               )}

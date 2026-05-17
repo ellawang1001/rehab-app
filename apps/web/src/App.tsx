@@ -189,7 +189,9 @@ function App() {
           <Route path="/recovery-effect" element={<RecoveryEffectPage />} />
           <Route path="/recovery-effect/:planId/rom-input" element={<RomInputPage />} />
           <Route path="/recovery-effect/:planId/rom-compare" element={<RomComparePage />} />
+          {/* 备案审核期间临时下线 survey 路由，备案下来后取消注释
           <Route path="/recovery-effect/:planId/final-survey" element={<FinalSurveyPage />} />
+          */}
           <Route path="/body-measurements" element={<ProfilePage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/progress" element={<ProgressPage />} />

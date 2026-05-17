@@ -193,7 +193,7 @@ export default function ExerciseListPage() {
                 <circle cx="12" cy="12" r="10" className="text-green-500 opacity-30" />
                 <path d="M22 12h-4l-3 9L9 3l-3 9H2" className="text-blue-500" />
               </svg>
-              <h1 className="text-2xl font-bold">康复助手 - 管理后台</h1>
+              <h1 className="text-2xl font-bold">训练记录 - 管理后台</h1>
             </div>
             <nav className="flex items-center gap-4">
               <Link to="/admin/dashboard" className="text-sm text-gray-600 hover:text-gray-900">
@@ -236,7 +236,7 @@ export default function ExerciseListPage() {
                 className="h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
               >
                 <option value="all">全部类型</option>
-                <option value="REHAB">康复训练</option>
+                <option value="REHAB">恢复训练</option>
                 <option value="FITNESS">锻炼</option>
               </select>
               <Button type="submit" variant="outline">
@@ -307,7 +307,7 @@ export default function ExerciseListPage() {
                             ? 'bg-blue-100 text-blue-800'
                             : 'bg-green-100 text-green-800'
                         }`}>
-                          {exercise.type === 'REHAB' ? '康复训练' : '锻炼'}
+                          {exercise.type === 'REHAB' ? '恢复训练' : '锻炼'}
                         </span>
                       </td>
                       <td className="p-3">

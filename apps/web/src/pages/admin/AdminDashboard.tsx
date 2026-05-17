@@ -56,7 +56,7 @@ export default function AdminDashboard() {
   const features = [
     {
       icon: '📋',
-      title: '康复计划模板管理',
+      title: '训练计划模板管理',
       link: '/admin/rehab-templates',
       action: '管理模板',
     },

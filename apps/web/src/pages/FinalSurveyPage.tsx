@@ -331,7 +331,7 @@ export default function FinalSurveyPage() {
                     <Input
                       value={formData.withoutApp || ''}
                       onChange={(e) => updateField('withoutApp', e.target.value)}
-                      placeholder="如果没有这个 APP，您会如何康复？"
+                      placeholder="如果没有这个 APP，您会如何安排训练？"
                       className="bg-white border-gray-300"
                     />
                   </div>

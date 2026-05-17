@@ -216,7 +216,7 @@ export async function deleteExercise(req: Request, res: Response): Promise<void>
     })
     if (templateCount > 0) {
       res.status(400).json({
-        error: `无法删除动作：已有 ${templateCount} 个康复模板正在使用此动作。请先从模板中移除。`
+        error: `无法删除动作：已有 ${templateCount} 个训练模板正在使用此动作。请先从模板中移除。`
       })
       return
     }

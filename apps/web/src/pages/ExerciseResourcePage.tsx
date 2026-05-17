@@ -86,7 +86,7 @@ export default function ExerciseResourcePage() {
               variant={filterType === 'REHAB' ? 'default' : 'outline'}
               onClick={() => setFilterType('REHAB')}
             >
-              康复训练
+              恢复训练
             </Button>
             <Button
               variant={filterType === 'FITNESS' ? 'default' : 'outline'}

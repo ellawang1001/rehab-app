@@ -3,7 +3,7 @@ import { prisma } from '../lib/prisma.js'
 
 
 /**
- * 获取康复计划模板列表（管理员）
+ * 获取训练计划模板列表（管理员）
  * GET /api/admin/rehab-templates
  */
 export async function getRehabTemplates(_req: Request, res: Response): Promise<void> {
@@ -25,16 +25,16 @@ export async function getRehabTemplates(_req: Request, res: Response): Promise<v
 
     res.json({ templates })
   } catch (error) {
-    console.error('获取康复计划模板列表失败:', {
+    console.error('获取训练计划模板列表失败:', {
       message: error instanceof Error ? error.message : '未知错误',
       stack: error instanceof Error ? error.stack : undefined,
     })
-    res.status(500).json({ error: '获取康复计划模板失败' })
+    res.status(500).json({ error: '获取训练计划模板失败' })
   }
 }
 
 /**
- * 创建康复计划模板（管理员）
+ * 创建训练计划模板（管理员）
  * POST /api/admin/rehab-templates
  */
 export async function createRehabTemplate(req: Request, res: Response): Promise<void> {
@@ -71,18 +71,18 @@ export async function createRehabTemplate(req: Request, res: Response): Promise<
       },
     })
 
-    res.status(201).json({ template, message: '康复计划模板创建成功' })
+    res.status(201).json({ template, message: '训练计划模板创建成功' })
   } catch (error) {
-    console.error('创建康复计划模板失败:', {
+    console.error('创建训练计划模板失败:', {
       message: error instanceof Error ? error.message : '未知错误',
       stack: error instanceof Error ? error.stack : undefined,
     })
-    res.status(500).json({ error: '创建康复计划模板失败' })
+    res.status(500).json({ error: '创建训练计划模板失败' })
   }
 }
 
 /**
- * 获取单个康复计划模板详情
+ * 获取单个训练计划模板详情
  * GET /api/admin/rehab-templates/:id
  */
 export async function getRehabTemplate(req: Request, res: Response): Promise<void> {
@@ -118,16 +118,16 @@ export async function getRehabTemplate(req: Request, res: Response): Promise<voi
 
     res.json({ template })
   } catch (error) {
-    console.error('获取康复计划模板详情失败:', {
+    console.error('获取训练计划模板详情失败:', {
       message: error instanceof Error ? error.message : '未知错误',
       stack: error instanceof Error ? error.stack : undefined,
     })
-    res.status(500).json({ error: '获取康复计划模板失败' })
+    res.status(500).json({ error: '获取训练计划模板失败' })
   }
 }
 
 /**
- * 添加动作到康复计划模板
+ * 添加动作到训练计划模板
  * POST /api/admin/rehab-templates/:id/exercises
  */
 export async function addExerciseToTemplate(req: Request, res: Response): Promise<void> {
@@ -209,7 +209,7 @@ export async function addExerciseToTemplate(req: Request, res: Response): Promis
 }
 
 /**
- * 从康复计划模板删除动作
+ * 从训练计划模板删除动作
  * DELETE /api/admin/rehab-templates/:templateId/exercises/:exerciseId
  */
 export async function removeExerciseFromTemplate(req: Request, res: Response): Promise<void> {
@@ -234,7 +234,7 @@ export async function removeExerciseFromTemplate(req: Request, res: Response): P
 }
 
 /**
- * 删除康复计划模板
+ * 删除训练计划模板
  * DELETE /api/admin/rehab-templates/:id
  */
 export async function deleteRehabTemplate(req: Request, res: Response): Promise<void> {
@@ -263,7 +263,7 @@ export async function deleteRehabTemplate(req: Request, res: Response): Promise<
 
     res.json({ message: '模板删除成功' })
   } catch (error) {
-    console.error('删除康复计划模板失败:', {
+    console.error('删除训练计划模板失败:', {
       message: error instanceof Error ? error.message : '未知错误',
       stack: error instanceof Error ? error.stack : undefined,
     })
@@ -272,7 +272,7 @@ export async function deleteRehabTemplate(req: Request, res: Response): Promise<
 }
 
 /**
- * 更新康复计划模板状态
+ * 更新训练计划模板状态
  * PUT /api/admin/rehab-templates/:id/status
  */
 export async function updateRehabTemplateStatus(req: Request, res: Response): Promise<void> {
@@ -293,7 +293,7 @@ export async function updateRehabTemplateStatus(req: Request, res: Response): Pr
 
     res.json({ template, message: '模板状态更新成功' })
   } catch (error) {
-    console.error('更新康复计划模板状态失败:', {
+    console.error('更新训练计划模板状态失败:', {
       message: error instanceof Error ? error.message : '未知错误',
       stack: error instanceof Error ? error.stack : undefined,
     })
@@ -302,7 +302,7 @@ export async function updateRehabTemplateStatus(req: Request, res: Response): Pr
 }
 
 /**
- * 更新康复计划模板信息
+ * 更新训练计划模板信息
  * PUT /api/admin/rehab-templates/:id
  */
 export async function updateRehabTemplate(req: Request, res: Response): Promise<void> {
@@ -333,7 +333,7 @@ export async function updateRehabTemplate(req: Request, res: Response): Promise<
 
     res.json({ template, message: '模板信息更新成功' })
   } catch (error) {
-    console.error('更新康复计划模板失败:', {
+    console.error('更新训练计划模板失败:', {
       message: error instanceof Error ? error.message : '未知错误',
       stack: error instanceof Error ? error.stack : undefined,
     })
@@ -342,7 +342,7 @@ export async function updateRehabTemplate(req: Request, res: Response): Promise<
 }
 
 /**
- * 添加描述到康复计划模板
+ * 添加描述到训练计划模板
  * POST /api/admin/rehab-templates/:id/descriptions
  */
 export async function addDescriptionToTemplate(req: Request, res: Response): Promise<void> {
@@ -386,7 +386,7 @@ export async function addDescriptionToTemplate(req: Request, res: Response): Pro
 }
 
 /**
- * 更新康复计划模板描述
+ * 更新训练计划模板描述
  * PUT /api/admin/rehab-templates/descriptions/:id
  */
 export async function updateTemplateDescription(req: Request, res: Response): Promise<void> {
@@ -424,7 +424,7 @@ export async function updateTemplateDescription(req: Request, res: Response): Pr
 }
 
 /**
- * 删除康复计划模板描述
+ * 删除训练计划模板描述
  * DELETE /api/admin/rehab-templates/descriptions/:id
  */
 export async function deleteTemplateDescription(req: Request, res: Response): Promise<void> {

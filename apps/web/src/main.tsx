@@ -10,7 +10,7 @@ import i18n from './i18n'
 
 // 根据语言更新页面标题
 function updateTitle() {
-  const title = i18n.language === 'zh' ? '康复助手' : 'Rehab Assistant'
+  const title = i18n.language === 'zh' ? '训练记录' : 'GymLog'
   document.title = title
 }
 

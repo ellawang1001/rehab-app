@@ -130,7 +130,7 @@ export default function RehabTemplateEditPage() {
                 <path d="M22 12h-4l-3 9L9 3l-3 9H2" className="text-blue-500" />
               </svg>
               <div>
-                <h1 className="text-2xl font-bold">康复助手 - 管理后台</h1>
+                <h1 className="text-2xl font-bold">训练记录 - 管理后台</h1>
               </div>
             </div>
             <nav className="flex items-center gap-4">
@@ -165,7 +165,7 @@ export default function RehabTemplateEditPage() {
                       value={formData.nameZh}
                       onChange={(e) => setFormData({ ...formData, nameZh: e.target.value })}
                       required
-                      placeholder="如：ACL 重建术后康复计划"
+                      placeholder="如：肩部 12 周训练计划"
                     />
                   </div>
                   <div>
@@ -173,20 +173,20 @@ export default function RehabTemplateEditPage() {
                     <Input
                       value={formData.nameEn}
                       onChange={(e) => setFormData({ ...formData, nameEn: e.target.value })}
-                      placeholder="如：ACL Reconstruction Rehab"
+                      placeholder="e.g., Shoulder Recovery 12 weeks"
                     />
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium mb-1 text-gray-700">康复类型 *</label>
+                    <label className="block text-sm font-medium mb-1 text-gray-700">训练类型 *</label>
                     <select
                       value={formData.rehabType}
                       onChange={(e) => setFormData({ ...formData, rehabType: e.target.value })}
                       required
                       className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                     >
-                      <option value="REHAB">康复训练</option>
+                      <option value="REHAB">恢复训练</option>
                       <option value="FITNESS">锻炼</option>
                     </select>
                   </div>

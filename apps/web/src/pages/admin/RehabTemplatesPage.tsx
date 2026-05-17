@@ -156,7 +156,7 @@ export default function RehabTemplatesPage() {
                 <path d="M22 12h-4l-3 9L9 3l-3 9H2" className="text-blue-500" />
               </svg>
               <div>
-                <h1 className="text-2xl font-bold">康复助手 - 管理后台</h1>
+                <h1 className="text-2xl font-bold">训练记录 - 管理后台</h1>
               </div>
             </div>
             <nav className="flex items-center gap-4">
@@ -171,7 +171,7 @@ export default function RehabTemplatesPage() {
       {/* Main Content */}
       <main className="container mx-auto px-4 py-8">
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-2xl font-bold text-gray-900">康复计划模板</h2>
+          <h2 className="text-2xl font-bold text-gray-900">训练计划模板</h2>
           <Button onClick={() => setShowCreateForm(!showCreateForm)}>
             {showCreateForm ? '取消' : '+ 新建模板'}
           </Button>
@@ -189,7 +189,7 @@ export default function RehabTemplatesPage() {
                       value={formData.nameZh}
                       onChange={(e) => setFormData({ ...formData, nameZh: e.target.value })}
                       required
-                      placeholder="如：ACL 重建术后康复计划"
+                      placeholder="如：肩部 12 周训练计划"
                     />
                   </div>
                   <div>
@@ -197,20 +197,20 @@ export default function RehabTemplatesPage() {
                     <Input
                       value={formData.nameEn}
                       onChange={(e) => setFormData({ ...formData, nameEn: e.target.value })}
-                      placeholder="如：ACL Reconstruction Rehab"
+                      placeholder="e.g., Shoulder Recovery 12 weeks"
                     />
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium mb-1 text-gray-700">康复类型 *</label>
+                    <label className="block text-sm font-medium mb-1 text-gray-700">训练类型 *</label>
                     <select
                       value={formData.rehabType}
                       onChange={(e) => setFormData({ ...formData, rehabType: e.target.value })}
                       required
                       className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                     >
-                      <option value="REHAB">康复训练</option>
+                      <option value="REHAB">恢复训练</option>
                       <option value="FITNESS">锻炼</option>
                     </select>
                   </div>
@@ -290,7 +290,7 @@ export default function RehabTemplatesPage() {
           <Card className="bg-white">
             <CardContent className="py-12 text-center">
               <div className="text-6xl mb-4">📋</div>
-              <p className="text-gray-500 text-lg">暂无康复计划模板</p>
+              <p className="text-gray-500 text-lg">暂无训练计划模板</p>
               <p className="text-gray-400 text-sm mt-2">点击右上角"新建模板"创建第一个模板</p>
             </CardContent>
           </Card>
@@ -301,7 +301,7 @@ export default function RehabTemplatesPage() {
                 <CardHeader>
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-3">
-                      <span className="text-3xl">{template.rehabType === 'REHAB' ? '🏥' : '💪'}</span>
+                      <span className="text-3xl">{template.rehabType === 'REHAB' ? '🤸' : '💪'}</span>
                       <div>
                         <CardTitle className="text-lg group-hover:text-primary transition-colors">{template.nameZh}</CardTitle>
                         <div className="flex items-center gap-2 mt-1">
@@ -311,7 +311,7 @@ export default function RehabTemplatesPage() {
                             {template.isActive ? '已激活' : '未激活'}
                           </span>
                           <span className="text-xs text-gray-500">
-                            {template.rehabType === 'REHAB' ? '康复训练' : '锻炼'}
+                            {template.rehabType === 'REHAB' ? '恢复训练' : '锻炼'}
                           </span>
                         </div>
                       </div>

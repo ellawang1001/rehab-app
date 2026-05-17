@@ -73,11 +73,11 @@ export async function getUserRehabTemplates(req: Request, res: Response): Promis
 
     res.json({ templates })
   } catch (error) {
-    console.error('获取康复模板列表失败:', {
+    console.error('获取训练模板列表失败:', {
       message: error instanceof Error ? error.message : '未知错误',
       stack: error instanceof Error ? error.stack : undefined,
     })
-    res.status(500).json({ error: '获取康复模板列表失败' })
+    res.status(500).json({ error: '获取训练模板列表失败' })
   }
 }
 
@@ -182,11 +182,11 @@ export async function getAvailableRehabPlans(req: Request, res: Response): Promi
 
     res.json({ templates })
   } catch (error) {
-    console.error('获取康复计划模板失败:', {
+    console.error('获取训练计划模板失败:', {
       message: error instanceof Error ? error.message : '未知错误',
       stack: error instanceof Error ? error.stack : undefined,
     })
-    res.status(500).json({ error: '获取康复计划模板失败' })
+    res.status(500).json({ error: '获取训练计划模板失败' })
   }
 }
 

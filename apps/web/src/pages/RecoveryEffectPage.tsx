@@ -20,6 +20,9 @@ import RomComparePage from './RomComparePage'
 import BaselineSurveyContent from '@/components/BaselineSurveyContent'
 import FinalSurveyContent from '@/components/FinalSurveyContent'
 
+// 备案审核期间临时下线，备案号下来后改为 true
+const SURVEY_ENABLED = false
+
 interface RomItem {
   item: string
   value: string
@@ -555,26 +558,30 @@ export default function RecoveryEffectPage() {
                     >
                       📊 {t('recovery.romCompare')}
                     </button>
-                    <button
-                      onClick={() => setActiveTab('baseline-survey')}
-                      className={`px-4 py-2 text-sm font-medium transition-colors ${
-                        activeTab === 'baseline-survey'
-                          ? 'text-green-600 border-b-2 border-green-600'
-                          : 'text-muted-foreground hover:text-foreground'
-                      }`}
-                    >
-                      📝 {t('recovery.baselineSurvey')}
-                    </button>
-                    <button
-                      onClick={() => setActiveTab('final-survey')}
-                      className={`px-4 py-2 text-sm font-medium transition-colors ${
-                        activeTab === 'final-survey'
-                          ? 'text-orange-600 border-b-2 border-orange-600'
-                          : 'text-muted-foreground hover:text-foreground'
-                      }`}
-                    >
-                      ✅ {t('recovery.finalSurvey')}
-                    </button>
+                    {SURVEY_ENABLED && (
+                      <>
+                        <button
+                          onClick={() => setActiveTab('baseline-survey')}
+                          className={`px-4 py-2 text-sm font-medium transition-colors ${
+                            activeTab === 'baseline-survey'
+                              ? 'text-green-600 border-b-2 border-green-600'
+                              : 'text-muted-foreground hover:text-foreground'
+                          }`}
+                        >
+                          📝 {t('recovery.baselineSurvey')}
+                        </button>
+                        <button
+                          onClick={() => setActiveTab('final-survey')}
+                          className={`px-4 py-2 text-sm font-medium transition-colors ${
+                            activeTab === 'final-survey'
+                              ? 'text-orange-600 border-b-2 border-orange-600'
+                              : 'text-muted-foreground hover:text-foreground'
+                          }`}
+                        >
+                          ✅ {t('recovery.finalSurvey')}
+                        </button>
+                      </>
+                    )}
                   </div>
 
                   {/* Tab 内容区 */}
@@ -585,10 +592,10 @@ export default function RecoveryEffectPage() {
                     {activeTab === 'rom-compare' && (
                       <RomComparePage planId={confirmedPlanId} />
                     )}
-                    {activeTab === 'baseline-survey' && (
+                    {SURVEY_ENABLED && activeTab === 'baseline-survey' && (
                       <BaselineSurveyContent planId={confirmedPlanId} />
                     )}
-                    {activeTab === 'final-survey' && (
+                    {SURVEY_ENABLED && activeTab === 'final-survey' && (
                       <FinalSurveyContent planId={confirmedPlanId} />
                     )}
                   </div>
