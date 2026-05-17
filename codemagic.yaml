@@ -30,7 +30,7 @@ workflows:
         BUNDLE_ID: "cn.gymlog.app"
         # App Store Connect 数字 Apple ID（用于 build number 自增）
         APP_APPLE_ID: "6770243346"
-      node: 20
+      node: 22
       xcode: latest
       cocoapods: default
 
