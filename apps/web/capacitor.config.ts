@@ -28,9 +28,10 @@ const config: CapacitorConfig = {
   },
 
   ios: {
-    // iOS 键盘弹起时自动调整内容区域
-    contentInset: 'always',
-    // WKWebView 允许混合内容（不必要但保留默认）
+    // never：不让系统自动调整安全区，否则 env(safe-area-inset-top)
+    // 恒为 0，导致 sticky header 仍贴在状态栏下方（重叠 bug 根因）。
+    // 安全区改由 CSS env(safe-area-inset-top) 显式处理
+    contentInset: 'never',
     allowsLinkPreview: false,
     // 允许从 WebView 打开外链（如隐私政策、服务条款）
     scrollEnabled: true,
