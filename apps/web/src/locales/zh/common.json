@@ -68,9 +68,7 @@
     "aiCoachStart": "开始训练",
     "analyze": "效果分析",
     "checkinStats": "打卡统计",
-    "viewCheckinStats": "查看详细数据",
-    "forum": "论坛交流",
-    "comingSoon": "建设中"
+    "viewCheckinStats": "查看详细数据"
   },
   "exercises": {
     "title": "训练规划",

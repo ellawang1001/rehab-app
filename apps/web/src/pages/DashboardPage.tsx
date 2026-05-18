@@ -215,22 +215,6 @@ export default function DashboardPage() {
               </Link>
             </CardContent>
           </Card>
-
-          <Card className="bg-white border-gray-200">
-            <CardHeader>
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-indigo-400 to-indigo-500 flex items-center justify-center text-2xl shadow-md">
-                  💬
-                </div>
-                <div>
-                  <CardTitle className="text-lg text-gray-900">{t('dashboard.forum')}</CardTitle>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="text-center text-sm text-gray-500 py-2">{t('dashboard.comingSoon')}</div>
-            </CardContent>
-          </Card>
         </div>
       </main>
 

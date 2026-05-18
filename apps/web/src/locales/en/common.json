@@ -68,9 +68,7 @@
     "aiCoachStart": "Start Training",
     "analyze": "Analyze",
     "checkinStats": "Check-in Statistics",
-    "viewCheckinStats": "View Details",
-    "forum": "Community Forum",
-    "comingSoon": "Coming Soon"
+    "viewCheckinStats": "View Details"
   },
   "exercises": {
     "title": "Training Plans",
