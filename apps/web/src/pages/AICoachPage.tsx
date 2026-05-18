@@ -600,7 +600,7 @@ const SessionResult: React.FC<SessionResultProps> = ({
 }
 
 /** Header 组件 */
-const Header = memo(() => {
+const Header = memo(function Header() {
   const { t } = useTranslation()
   return (
     <header className="glass border-b sticky top-0 z-50">
@@ -866,7 +866,7 @@ export default function AICoachPage() {
       alert(i18n.language === 'zh' ? `保存失败：${e instanceof Error ? e.message : '未知错误'}` : `Save failed: ${e instanceof Error ? e.message : 'Unknown error'}`)
     }
     navigate('/dashboard')
-  }, [selectedConfigId, startTime, elapsed, totalReps, totalSets, currentScore, maxRom, config, voiceCorrections, voiceEnabled, compensations, navigate, i18n.language])
+  }, [selectedConfigId, startTime, elapsed, totalReps, totalSets, avgScore, maxRom, config, voiceCorrections, voiceEnabled, compensations, navigate, i18n.language])
 
   // 清理（MediaPipe / 定时器，流由页面级 cleanup 统一关闭）
   useEffect(() => {
@@ -1005,8 +1005,8 @@ export default function AICoachPage() {
 
                 setCurrentAngle(effectiveAngle)
 
-                // 更新最大 ROM
-                if (effectiveAngle > maxRom) setMaxRom(effectiveAngle)
+                // 更新最大 ROM（函数式更新，避免闭包读取陈旧 maxRom）
+                setMaxRom(prev => Math.max(prev, effectiveAngle))
 
                 // ===== 新 Rep 评分逻辑 =====
                 if (currentConfig.standardAngle?.[0]) {
@@ -1219,7 +1219,7 @@ export default function AICoachPage() {
       }
       graphReadyRef.current = false
     }
-  }, [isTraining, config, voiceEnabled, i18n.language, cameraReady, selectedSide])
+  }, [isTraining, config, voiceEnabled, i18n.language, isZh, cameraReady, selectedSide])
 
   // 训练结束后显示结果（必须在 !isTraining 之前检查）
   if (!isTraining && startTime) {
