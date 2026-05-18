@@ -145,7 +145,8 @@
       "analysis": "Completion Analysis",
       "completionRate": "Completion Rate",
       "skipped": "Skipped",
-      "noData": "No statistics yet"
+      "noData": "No statistics yet",
+      "longestStreak": "Longest streak"
     },
     "statsPage": {
       "title": "Check-in Statistics",
@@ -173,6 +174,7 @@
     "title": "Plan Details",
     "week": "Week",
     "weeks": "Weeks",
+    "days": "days",
     "exercises": "exercises",
     "checkIn": "Check In",
     "confirmCheckIn": "Confirm Check In",
@@ -397,6 +399,15 @@
     "tutorialVideo": "Tutorial Video",
     "clickToWatchVideo": "Click to Watch Video",
     "noExercises": "No training exercises yet"
+  },
+  "progress": {
+    "currentStreak": "Current streak",
+    "longestStreak": "All-time best",
+    "activePlans": "Active Plans",
+    "activePlansDesc": "Plans currently in progress",
+    "noActivePlans": "No active plans",
+    "completedPlansDesc": "Completed training plans",
+    "noCompletedPlans": "No completed plans"
   },
   "errors": {
     "rehabPlanDuplicate": "You already have an active recovery plan of this type. Duplicate plans are not allowed.",

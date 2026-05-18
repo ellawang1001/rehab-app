@@ -5,19 +5,17 @@ import { useAuth } from '@/hooks/useAuth'
 import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher'
 import { Button } from '@/components/ui/Button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
-import PrivacyModal from '@/components/modals/PrivacyModal'
-import TermsModal from '@/components/modals/TermsModal'
-import ContactModal from '@/components/modals/ContactModal'
 import { BrowserWarningModal } from '@/components/BrowserWarningModal'
 import { checkBrowserCompatibility, type CheckResult } from '@/lib/browserCheck'
+import { API_BASE_URL } from '@/lib/api-config'
+
+// 公开英文法务页（后端根路径 /privacy /terms）
+const LEGAL_BASE = API_BASE_URL || 'https://rehab-app-production.up.railway.app'
 
 export default function LandingPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { isAuthenticated, loading, user } = useAuth()
-  const [showPrivacyModal, setShowPrivacyModal] = useState(false)
-  const [showTermsModal, setShowTermsModal] = useState(false)
-  const [showContactModal, setShowContactModal] = useState(false)
 
   // 浏览器兼容性检测状态
   const [browserCheckResult, setBrowserCheckResult] = useState<{
@@ -171,93 +169,19 @@ export default function LandingPage() {
               © 2026 {t('app.name')}. All rights reserved.
             </p>
             <div className="flex flex-wrap justify-center gap-4 text-sm text-gray-500">
-              <button onClick={() => setShowPrivacyModal(true)} className="hover:text-gray-700 transition-colors">
+              <a href={`${LEGAL_BASE}/privacy`} target="_blank" rel="noopener noreferrer" className="hover:text-gray-700 transition-colors">
                 {t('landing.privacy')}
-              </button>
-              <button onClick={() => setShowTermsModal(true)} className="hover:text-gray-700 transition-colors">
+              </a>
+              <a href={`${LEGAL_BASE}/terms`} target="_blank" rel="noopener noreferrer" className="hover:text-gray-700 transition-colors">
                 {t('landing.terms')}
-              </button>
-              <button onClick={() => setShowContactModal(true)} className="hover:text-gray-700 transition-colors">
+              </a>
+              <a href="mailto:legal@gymlog.cn" className="hover:text-gray-700 transition-colors">
                 {t('landing.contact')}
-              </button>
+              </a>
             </div>
           </div>
         </div>
       </footer>
-
-      {/* Privacy Policy Modal */}
-      {showPrivacyModal && (
-        <div className="modal-overlay" onClick={() => setShowPrivacyModal(false)}>
-          <div className="modal-content" onClick={e => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3 className="text-xl font-bold">隐私政策</h3>
-              <button onClick={() => setShowPrivacyModal(false)} className="text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
-            </div>
-            <div className="modal-body">
-              <p><strong>1. 信息收集</strong></p>
-              <p>我们收集您在使用本应用时主动提供的信息，包括姓名、电子邮件、训练记录、训练数据等，用于为您提供个性化的训练计划。</p>
-
-              <p><strong>2. 信息使用</strong></p>
-              <p>我们使用收集的信息来生成训练计划、追踪您的训练进度、发送训练提醒，并持续优化服务质量。</p>
-
-              <p><strong>3. 信息保护</strong></p>
-              <p>我们采取严格的安全措施保护您的个人信息，未经授权不会向任何第三方披露。</p>
-
-              <p><strong>4. 用户权利</strong></p>
-              <p>您有权访问、更正、删除您的个人信息，也可以随时注销账户。</p>
-
-              <p><strong>5. 政策更新</strong></p>
-              <p>我们可能会不时更新本隐私政策，并在页面上发布更新版本。</p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Terms of Service Modal */}
-      {showTermsModal && (
-        <div className="modal-overlay" onClick={() => setShowTermsModal(false)}>
-          <div className="modal-content" onClick={e => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3 className="text-xl font-bold">服务条款</h3>
-              <button onClick={() => setShowTermsModal(false)} className="text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
-            </div>
-            <div className="modal-body">
-              <p><strong>1. 服务说明</strong></p>
-              <p>本应用是一款个人训练记录工具，提供训练计划记录、训练进度追踪、训练提醒等功能，帮助您管理日常训练。</p>
-
-              <p><strong>2. 用户责任</strong></p>
-              <p>用户应根据自身情况安排训练强度，注意训练安全。如训练过程中身体出现不适，应立即停止训练。</p>
-
-              <p><strong>3. 免责声明</strong></p>
-              <p>因用户未按照指导进行训练或隐瞒健康状况而导致的任何损害，本平台不承担责任。</p>
-
-              <p><strong>4. 知识产权</strong></p>
-              <p>本平台所有内容、设计、代码均受版权保护，未经授权不得转载或使用。</p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Contact Modal */}
-      {showContactModal && (
-        <div className="modal-overlay" onClick={() => setShowContactModal(false)}>
-          <div className="modal-content modal-content-sm" onClick={e => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3 className="text-xl font-bold">联系我们</h3>
-              <button onClick={() => setShowContactModal(false)} className="text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
-            </div>
-            <div className="modal-body">
-              <div className="flex items-center gap-3">
-                <span className="text-xl">📧</span>
-                <div>
-                  <p className="font-medium">邮箱</p>
-                  <p className="text-sm">rehab_admin@163.com</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   )
 }

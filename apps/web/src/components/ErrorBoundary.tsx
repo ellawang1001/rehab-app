@@ -1,4 +1,5 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react'
+import i18n from '@/i18n'
 import { Button } from './ui/Button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/Card'
 
@@ -39,13 +40,14 @@ export class ErrorBoundary extends Component<Props, State> {
         return this.props.fallback
       }
 
+      const zh = i18n.language === 'zh'
       return (
         <div className="min-h-screen gradient-bg flex items-center justify-center p-4">
           <Card className="max-w-md w-full bg-white border-gray-200">
             <CardHeader>
-              <CardTitle className="text-red-600">页面加载失败</CardTitle>
+              <CardTitle className="text-red-600">{zh ? '页面加载失败' : 'Failed to load page'}</CardTitle>
               <CardDescription>
-                {this.state.error?.message || '未知错误，请尝试重新加载'}
+                {this.state.error?.message || (zh ? '未知错误，请尝试重新加载' : 'Unknown error. Please try reloading.')}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -54,14 +56,14 @@ export class ErrorBoundary extends Component<Props, State> {
                   onClick={this.handleRetry}
                   className="flex-1 bg-gradient-to-r from-purple-500 to-indigo-500 text-white"
                 >
-                  重新加载
+                  {zh ? '重新加载' : 'Reload'}
                 </Button>
                 <Button
                   onClick={() => window.history.back()}
                   variant="outline"
                   className="flex-1"
                 >
-                  返回
+                  {zh ? '返回' : 'Back'}
                 </Button>
               </div>
             </CardContent>

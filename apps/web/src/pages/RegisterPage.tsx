@@ -112,7 +112,7 @@ export default function RegisterPage() {
       // 验证 token 已成功写入
       const verifyToken = localStorage.getItem('auth_token')
       if (verifyToken !== token) {
-        throw new Error('Token 写入失败，请重试')
+        throw new Error(i18n.language === 'zh' ? 'Token 写入失败，请重试' : 'Failed to save token, please try again')
       }
 
       // 直接跳转到 dashboard，避免经过 LandingPage 的额外重定向
@@ -122,7 +122,7 @@ export default function RegisterPage() {
         navigate('/dashboard', { replace: true })
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : '注册失败')
+      setError(err instanceof Error ? err.message : (i18n.language === 'zh' ? '注册失败' : 'Registration failed'))
     } finally {
       setLoading(false)
     }

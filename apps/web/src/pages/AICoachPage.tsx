@@ -471,8 +471,8 @@ const TrainingPreview: React.FC<TrainingPreviewProps> = ({
                   {isZh ? '📊 评分规则' : '📊 Scoring Rules'}
                 </div>
                 <div className="text-xs text-gray-700 space-y-1.5">
-                  <div>① {isZh ? `角度达到` : `Reach`} <b>{target}°</b> → rep 开始{isZh ? '，计时' : ', timer starts'}</div>
-                  <div>② {isZh ? `在目标区保持` : `Hold in target zone`} → {isZh ? '时间越长分越高' : 'longer = higher score'}{holdRequired > 0 && `（${isZh ? '目标' : 'target'} ${holdRequired}s）`}</div>
+                  <div>① {isZh ? `角度达到` : `Reach`} <b>{target}°</b> {isZh ? '→ rep 开始，计时' : '→ rep starts, timer starts'}</div>
+                  <div>② {isZh ? `在目标区保持` : `Hold in target zone`} → {isZh ? '时间越长分越高' : 'longer = higher score'}{holdRequired > 0 && (isZh ? `（目标 ${holdRequired}s）` : ` (target ${holdRequired}s)`)}</div>
                   <div>③ {isZh ? `下降到` : `Drop below`} <b>{target - tol}°</b> {isZh ? '以下 → rep 结束，显示分数' : '→ rep ends, show score'}</div>
                   <div>④ {isZh ? `重新上升 → 自动开始下一个 rep` : `Rise again → next rep starts automatically`}</div>
                   <div className="pt-1 border-t border-indigo-100 mt-2">

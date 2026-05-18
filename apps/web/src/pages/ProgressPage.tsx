@@ -49,18 +49,18 @@ export default function ProgressPage() {
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-primary">训练记录</h1>
-              <p className="text-sm text-gray-600">进度可视化</p>
+              <h1 className="text-2xl font-bold text-primary">{t('app.name')}</h1>
+              <p className="text-sm text-gray-600">{i18n.language === 'zh' ? '进度可视化' : 'Progress'}</p>
             </div>
             <nav className="flex items-center gap-2">
               <a href="/checkins">
-                <Button variant="outline" size="sm" className="bg-white/80 backdrop-blur">打卡</Button>
+                <Button variant="outline" size="sm" className="bg-white/80 backdrop-blur">{i18n.language === 'zh' ? '打卡' : 'Check-in'}</Button>
               </a>
               <a href="/rehab-plans">
-                <Button variant="outline" size="sm" className="bg-white/80 backdrop-blur">训练计划</Button>
+                <Button variant="outline" size="sm" className="bg-white/80 backdrop-blur">{i18n.language === 'zh' ? '训练计划' : 'Training Plans'}</Button>
               </a>
               <a href="/">
-                <Button variant="outline" size="sm" className="bg-white/80 backdrop-blur">返回主页</Button>
+                <Button variant="outline" size="sm" className="bg-white/80 backdrop-blur">{i18n.language === 'zh' ? '返回主页' : 'Home'}</Button>
               </a>
             </nav>
           </div>
@@ -72,8 +72,8 @@ export default function ProgressPage() {
         {/* 标题卡片 */}
         <div className="mb-6 fade-in">
           <div className="bg-gradient-to-r from-indigo-500 to-purple-500 rounded-2xl p-6 text-white shadow-lg">
-            <h2 className="text-2xl font-bold mb-1">训练进度总览</h2>
-            <p className="text-sm opacity-90">追踪您的训练进展和打卡情况</p>
+            <h2 className="text-2xl font-bold mb-1">{i18n.language === 'zh' ? '训练进度总览' : 'Training Progress Overview'}</h2>
+            <p className="text-sm opacity-90">{i18n.language === 'zh' ? '追踪您的训练进展和打卡情况' : 'Track your training progress and check-ins'}</p>
           </div>
         </div>
 
@@ -81,22 +81,22 @@ export default function ProgressPage() {
         <div className="grid gap-4 md:grid-cols-4 mb-6 slide-up">
           <Card className="bg-gradient-to-br from-blue-400 to-blue-500 border-0 text-white">
             <CardHeader className="pb-3">
-              <CardDescription className="text-blue-100">总打卡次数</CardDescription>
+              <CardDescription className="text-blue-100">{i18n.language === 'zh' ? '总打卡次数' : 'Total Check-ins'}</CardDescription>
               <CardTitle className="text-3xl">{checkinStats?.totalCheckins || 0}</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-sm text-blue-100">累计完成打卡</p>
+              <p className="text-sm text-blue-100">{i18n.language === 'zh' ? '累计完成打卡' : 'Cumulative check-ins'}</p>
             </CardContent>
           </Card>
           <Card className="bg-gradient-to-br from-green-400 to-green-500 border-0 text-white">
             <CardHeader className="pb-3">
-              <CardDescription className="text-green-100">完成率</CardDescription>
+              <CardDescription className="text-green-100">{i18n.language === 'zh' ? '完成率' : 'Completion Rate'}</CardDescription>
               <CardTitle className="text-3xl">
                 {checkinStats?.completionRate ? (checkinStats.completionRate * 100).toFixed(1) : 0}%
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-sm text-green-100">平均完成率</p>
+              <p className="text-sm text-green-100">{i18n.language === 'zh' ? '平均完成率' : 'Average completion rate'}</p>
             </CardContent>
           </Card>
           <Card className="bg-gradient-to-br from-orange-400 to-orange-500 border-0 text-white">
@@ -195,8 +195,8 @@ export default function ProgressPage() {
         {checkinStats && checkinStats.weeklyCompletionRates.length > 0 && (
           <Card className="bg-white/80 backdrop-blur slide-up">
             <CardHeader>
-              <CardTitle className="text-primary">每周打卡完成率</CardTitle>
-              <CardDescription>过去 8 周的打卡完成情况</CardDescription>
+              <CardTitle className="text-primary">{i18n.language === 'zh' ? '每周打卡完成率' : 'Weekly Check-in Rate'}</CardTitle>
+              <CardDescription>{i18n.language === 'zh' ? '过去 8 周的打卡完成情况' : 'Check-in completion over the past 8 weeks'}</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="flex items-end gap-2 h-48">
@@ -219,12 +219,12 @@ export default function ProgressPage() {
         {/* Tips Card */}
         <Card className="mt-6 bg-gradient-to-r from-amber-50 to-orange-50 border-amber-200 slide-up">
           <CardHeader>
-            <CardTitle className="text-amber-800">💡 训练小贴士</CardTitle>
+            <CardTitle className="text-amber-800">{i18n.language === 'zh' ? '💡 训练小贴士' : '💡 Training Tips'}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm text-amber-900/80">
-            <p>• 保持规律的训练，每天按时完成打卡</p>
-            <p>• 如感到不适，请适度调整训练强度</p>
-            <p>• 充足的休息和营养同样重要</p>
+            <p>{i18n.language === 'zh' ? '• 保持规律的训练，每天按时完成打卡' : '• Train regularly and check in on time every day'}</p>
+            <p>{i18n.language === 'zh' ? '• 如感到不适，请适度调整训练强度' : '• If you feel unwell, adjust the training intensity accordingly'}</p>
+            <p>{i18n.language === 'zh' ? '• 充足的休息和营养同样重要' : '• Adequate rest and nutrition matter just as much'}</p>
           </CardContent>
         </Card>
       </main>

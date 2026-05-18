@@ -145,7 +145,8 @@
       "analysis": "完成率分析",
       "completionRate": "完成率",
       "skipped": "已跳过",
-      "noData": "暂无统计数据"
+      "noData": "暂无统计数据",
+      "longestStreak": "最长连续"
     },
     "statsPage": {
       "title": "打卡统计数据",
@@ -173,6 +174,7 @@
     "title": "计划详情",
     "week": "周",
     "weeks": "周",
+    "days": "天",
     "exercises": "个动作",
     "checkIn": "打卡",
     "confirmCheckIn": "确认打卡",
@@ -544,6 +546,15 @@
     "tutorialVideo": "教学视频",
     "clickToWatchVideo": "点击观看视频",
     "noExercises": "暂无训练动作"
+  },
+  "progress": {
+    "currentStreak": "当前连续天数",
+    "longestStreak": "历史最高记录",
+    "activePlans": "进行中的计划",
+    "activePlansDesc": "当前正在进行的训练计划",
+    "noActivePlans": "暂无进行中的计划",
+    "completedPlansDesc": "已完成的训练计划",
+    "noCompletedPlans": "暂无完成的计划"
   },
   "errors": {
     "rehabPlanDuplicate": "您已有进行中的同一恢复计划，无法重复创建",
