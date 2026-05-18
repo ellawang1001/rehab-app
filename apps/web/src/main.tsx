@@ -9,12 +9,12 @@ import './i18n'
 import './globals.css'
 import i18n from './i18n'
 
-// 原生 iOS/Android：状态栏不覆盖 WebView（兜底，配合 capacitor.config
-// 的 overlaysWebView:false），避免页面 header 与系统状态栏重叠
+// 原生 iOS/Android：状态栏覆盖 WebView 并保持可见（时间/电池），
+// 深色图标适配浅色头部；header 不重叠由 CSS 安全区内边距处理
 if (Capacitor.isNativePlatform()) {
   import('@capacitor/status-bar')
     .then(({ StatusBar, Style }) => {
-      StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {})
+      StatusBar.setOverlaysWebView({ overlay: true }).catch(() => {})
       StatusBar.setStyle({ style: Style.Dark }).catch(() => {})
     })
     .catch(() => {})

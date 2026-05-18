@@ -133,6 +133,12 @@
     padding-top: env(safe-area-inset-top);
   }
 
+  /* 原生状态栏覆盖 WebView 时，页面顶栏 <header> 自动留出状态栏安全区，
+     避免与系统时间/信号/电池重叠（浏览器 env()=0，无影响） */
+  header {
+    padding-top: env(safe-area-inset-top);
+  }
+
   /* 移动端容器 - 更小的内边距 */
   .mobile-container {
     @apply w-full max-w-full px-2 sm:px-4;
