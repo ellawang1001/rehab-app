@@ -334,7 +334,7 @@ export default function ExercisesPage() {
                 maxDate={new Date()}
                 minDate={new Date('1950-01-01')}
                 language={i18n.language === 'zh' ? 'zh' : 'en'}
-                placeholder={i18n.language === 'zh' ? '选择手术日期' : 'Select surgery date'}
+                placeholder={i18n.language === 'zh' ? '选择恢复起始日' : 'Select recovery start date'}
                 className="mb-4"
               />
             </Suspense>

@@ -114,7 +114,7 @@ export async function generateRehabPlan(data: {
   const result = await response.json()
 
   if (!response.ok) {
-    const error = new Error(result.message || result.error || '生成康复计划失败') as any
+    const error = new Error(result.message || result.error || '生成训练计划失败') as any
     error.error = result.error
     error.errorCode = result.error
     error.message = result.message

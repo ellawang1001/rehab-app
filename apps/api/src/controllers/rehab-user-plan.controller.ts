@@ -13,7 +13,7 @@ export async function generateRehabPlan(req: Request, res: Response): Promise<vo
     const { surgeryDate, templateId, startDate, userTimezone, side } = req.body
 
     if (!surgeryDate || !templateId) {
-      res.status(400).json({ error: '手术日期和模板 ID 是必填项' })
+      res.status(400).json({ error: '恢复起始日和模板 ID 是必填项' })
       return
     }
 
@@ -69,7 +69,7 @@ export async function generateRehabPlan(req: Request, res: Response): Promise<vo
     if (today > maxStartDate) {
       res.status(400).json({
         error: 'SURGERY_DATE_TOO_EARLY',
-        message: '手术日期过早',
+        message: '恢复起始日过早',
         details: {
           maxEndWeek,
           maxStartDate: maxStartDate.toISOString().split('T')[0]

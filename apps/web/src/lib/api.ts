@@ -103,11 +103,11 @@ async function handleResponse<T>(response: Response): Promise<T> {
       // 必填字段验证
       '缺少必填字段': 'Missing required fields',
       '模板 ID 是必填项': 'Template ID is required',
-      '手术类型和日期是必填项': 'Surgery type and date are required',
+      '恢复类型和起始日是必填项': 'Recovery type and start date are required',
       '记录日期是必填项': 'Record date is required',
       '动作 ID、开始周数和结束周数是必填项': 'Exercise ID, start week and end week are required',
       '中文标题是必填项': 'Chinese title is required',
-      '手术日期和模板 ID 是必填项': 'Surgery date and template ID are required',
+      '恢复起始日和模板 ID 是必填项': 'Recovery start date and template ID are required',
       '请指定要删除的动作 ID': 'Please specify the exercise ID to delete',
       '这不是一个健身计划模板': 'This is not a fitness plan template',
       // 数值验证
