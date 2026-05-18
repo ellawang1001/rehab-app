@@ -1,4 +1,5 @@
 import { useState, lazy, Suspense, memo, useCallback } from 'react'
+import { Logo } from '@/components/ui/Logo'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
@@ -222,23 +223,12 @@ export default function ExercisesPage() {
   }, [selectedFilter])
 
   // Header 组件 - 避免重复
-  const PageHeader = memo(() => (
+  const PageHeader = memo(function PageHeader() { return (
     <header className="glass border-b sticky top-0 z-50">
       <div className="container mx-auto px-4 py-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <svg
-              className="h-8 w-8"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <circle cx="12" cy="12" r="10" className="text-green-500 opacity-30" />
-              <path d="M22 12h-4l-3 9L9 3l-3 9H2" className="text-blue-500" />
-            </svg>
+            <Logo className="h-8 w-8" />
             <div>
               <h1 className="text-2xl font-bold text-primary">{t('app.name')}</h1>
               <p className="text-sm text-muted-foreground">{t('exercises.title')}</p>
@@ -254,7 +244,7 @@ export default function ExercisesPage() {
         </div>
       </div>
     </header>
-  ))
+  ) })
 
   if (isLoading) {
     return (

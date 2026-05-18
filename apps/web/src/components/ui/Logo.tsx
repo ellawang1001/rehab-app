@@ -1,22 +1,14 @@
-import React from 'react'
-
 interface LogoProps {
   className?: string
 }
 
-export function Logo({ className = '' }: LogoProps) {
+/** GymLog 品牌图标（单一来源）。className 控制尺寸，如 "h-8 w-8"。 */
+export function Logo({ className = 'h-8 w-8' }: LogoProps) {
   return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <circle cx="12" cy="12" r="10" className="text-green-500 opacity-30" />
-      <path d="M22 12h-4l-3 9L9 3l-3 9H2" className="text-blue-500" />
-    </svg>
+    <img
+      src="/favicon-192.png"
+      alt="GymLog"
+      className={`${className} rounded-lg object-contain`}
+    />
   )
 }

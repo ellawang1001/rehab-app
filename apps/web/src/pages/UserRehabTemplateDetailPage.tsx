@@ -1,4 +1,5 @@
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Logo } from '@/components/ui/Logo'
 import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
@@ -18,18 +19,7 @@ const PageHeader = memo(() => {
       <div className="container mx-auto px-4 py-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <svg
-              className="h-8 w-8"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <circle cx="12" cy="12" r="10" className="text-green-500 opacity-30" />
-              <path d="M22 12h-4l-3 9L9 3l-3 9H2" className="text-blue-500" />
-            </svg>
+            <Logo className="h-8 w-8" />
             <div>
               <h1 className="text-2xl font-bold text-primary">{t('app.name')}</h1>
             </div>

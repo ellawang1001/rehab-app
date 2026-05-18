@@ -62,18 +62,7 @@ export default function LandingPage() {
             <div className="container mx-auto px-4 py-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <svg
-                    className="h-8 w-8"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <circle cx="12" cy="12" r="10" className="text-green-500 opacity-30" />
-                    <path d="M22 12h-4l-3 9L9 3l-3 9H2" className="text-blue-500" />
-                  </svg>
+                  <img src="/favicon-192.png" alt="GymLog" className="h-8 w-8 rounded-lg" />
                   <h1 className="text-xl font-bold text-primary">{t('app.name')}</h1>
                 </div>
                 <LanguageSwitcher />
@@ -101,18 +90,7 @@ export default function LandingPage() {
         <div className="container mx-auto px-4 py-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <svg
-                className="h-8 w-8"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <circle cx="12" cy="12" r="10" className="text-green-500 opacity-30" />
-                <path d="M22 12h-4l-3 9L9 3l-3 9H2" className="text-blue-500" />
-              </svg>
+              <img src="/favicon-192.png" alt="GymLog" className="h-8 w-8 rounded-lg" />
               <h1 className="text-xl font-bold text-primary">{t('app.name')}</h1>
             </div>
             <LanguageSwitcher />

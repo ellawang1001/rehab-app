@@ -1,4 +1,5 @@
 import { useState, FormEvent, useEffect } from 'react'
+import { Logo } from '@/components/ui/Logo'
 import { useNavigate, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../hooks/useAuth'
@@ -70,18 +71,7 @@ export default function LoginPage() {
             <div className="container mx-auto px-4 py-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <svg
-                    className="h-8 w-8"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <circle cx="12" cy="12" r="10" className="text-green-500 opacity-30" />
-                    <path d="M22 12h-4l-3 9L9 3l-3 9H2" className="text-blue-500" />
-                  </svg>
+                  <Logo className="h-8 w-8" />
                   <h1 className="text-xl font-bold text-primary">{t('app.name')}</h1>
                 </div>
               </div>
@@ -135,18 +125,7 @@ export default function LoginPage() {
         <div className="container mx-auto px-4 py-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <svg
-                className="h-8 w-8"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <circle cx="12" cy="12" r="10" className="text-green-500 opacity-30" />
-                <path d="M22 12h-4l-3 9L9 3l-3 9H2" className="text-blue-500" />
-              </svg>
+              <Logo className="h-8 w-8" />
               <h1 className="text-xl font-bold text-primary">{t('app.name')}</h1>
             </div>
           </div>
