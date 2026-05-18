@@ -15,7 +15,8 @@ if (Capacitor.isNativePlatform()) {
   import('@capacitor/status-bar')
     .then(({ StatusBar, Style }) => {
       StatusBar.setOverlaysWebView({ overlay: true }).catch(() => {})
-      StatusBar.setStyle({ style: Style.Dark }).catch(() => {})
+      // Style.Light = 浅色背景配深色图标（Capacitor 反直觉命名）
+      StatusBar.setStyle({ style: Style.Light }).catch(() => {})
     })
     .catch(() => {})
 }

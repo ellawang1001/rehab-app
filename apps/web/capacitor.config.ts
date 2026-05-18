@@ -56,8 +56,9 @@ const config: CapacitorConfig = {
       // 状态栏覆盖 WebView（保持系统时间/信号/电池可见）；header 与
       // 状态栏不重叠改由 CSS env(safe-area-inset-top) 给 header 留白
       overlaysWebView: true,
-      // 深色图标（适配浅色 App 头部，状态栏在浅色 header 上可见）
-      style: 'DARK',
+      // Capacitor 反直觉：Style.Light = 浅色背景配【深色/黑色】图标。
+      // App 顶部为浅色，故用 LIGHT 让时间/电池显示为深色，清晰可见
+      style: 'LIGHT',
       backgroundColor: '#FFFFFF',
     },
 
