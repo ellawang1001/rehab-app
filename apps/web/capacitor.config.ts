@@ -52,8 +52,11 @@ const config: CapacitorConfig = {
     },
 
     StatusBar: {
-      // 默认浅色背景 + 深色文字（和现有 web 主题一致）
-      style: 'LIGHT',
+      // 不覆盖 WebView：iOS 把内容下移到状态栏下方，避免页面 header
+      // 与系统状态栏（时间/信号/电池）重叠
+      overlaysWebView: false,
+      // 白色状态栏背景 + 深色图标（与浅色 App 头部一致）
+      style: 'DARK',
       backgroundColor: '#FFFFFF',
     },
 

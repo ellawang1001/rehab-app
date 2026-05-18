@@ -3,10 +3,22 @@ import ReactDOM from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister'
 import { persistQueryClient } from '@tanstack/react-query-persist-client'
+import { Capacitor } from '@capacitor/core'
 import App from './App'
 import './i18n'
 import './globals.css'
 import i18n from './i18n'
+
+// 原生 iOS/Android：状态栏不覆盖 WebView（兜底，配合 capacitor.config
+// 的 overlaysWebView:false），避免页面 header 与系统状态栏重叠
+if (Capacitor.isNativePlatform()) {
+  import('@capacitor/status-bar')
+    .then(({ StatusBar, Style }) => {
+      StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {})
+      StatusBar.setStyle({ style: Style.Dark }).catch(() => {})
+    })
+    .catch(() => {})
+}
 
 // 根据语言更新页面标题
 function updateTitle() {
