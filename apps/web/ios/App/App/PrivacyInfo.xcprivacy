@@ -39,10 +39,10 @@
             </array>
         </dict>
 
-        <!-- 健身/健康数据（训练记录、ROM 测量、打卡状态） -->
+        <!-- 健身数据（训练记录、ROM 测量、打卡状态）—— Fitness 而非 Health，避免医疗属性 -->
         <dict>
             <key>NSPrivacyCollectedDataType</key>
-            <string>NSPrivacyCollectedDataTypeHealth</string>
+            <string>NSPrivacyCollectedDataTypeFitness</string>
             <key>NSPrivacyCollectedDataTypeLinked</key>
             <true/>
             <key>NSPrivacyCollectedDataTypeTracking</key>
@@ -50,7 +50,6 @@
             <key>NSPrivacyCollectedDataTypePurposes</key>
             <array>
                 <string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
-                <string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
             </array>
         </dict>
 
@@ -65,7 +64,6 @@
             <key>NSPrivacyCollectedDataTypePurposes</key>
             <array>
                 <string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
-                <string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
             </array>
         </dict>
 

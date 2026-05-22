@@ -61,9 +61,7 @@
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>GymLog 在你选择上传训练记录图片时需要访问相册。</string>
 
-	<!-- 麦克风（预留，防止某些设备检测策略把摄像头使用推断为音频） -->
-	<key>NSMicrophoneUsageDescription</key>
-	<string>GymLog 不会主动使用麦克风。此声明仅为兼容相机使用场景。</string>
+	<!-- 注：相机仅请求视频流（getUserMedia video-only），不使用麦克风，故不声明 NSMicrophoneUsageDescription -->
 
 	<!-- ============================================================ -->
 	<!-- 网络传输安全（ATS） -->
