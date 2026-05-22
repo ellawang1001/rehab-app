@@ -100,6 +100,10 @@ async function handleResponse<T>(response: Response): Promise<T> {
       '邮箱或密码错误': 'Invalid email or password',
       '未授权': 'Unauthorized',
       '用户不存在': 'User not found',
+      // 删除账号
+      '请输入密码以确认删除': 'Please enter your password to confirm deletion',
+      '密码错误': 'Incorrect password',
+      '管理员账号不能自助删除': 'Administrator accounts cannot be self-deleted',
       // 必填字段验证
       '缺少必填字段': 'Missing required fields',
       '模板 ID 是必填项': 'Template ID is required',
@@ -220,6 +224,18 @@ export async function updateProfile(data: {
     body: JSON.stringify(data),
   })
   return handleResponse<{ user: AuthResponse['user'] }>(response)
+}
+
+/**
+ * 删除账号（不可恢复）
+ */
+export async function deleteAccount(password: string): Promise<{ message: string }> {
+  const response = await fetch(`${API_BASE_URL}/api/auth/account`, {
+    method: 'DELETE',
+    ...getOptions(true),
+    body: JSON.stringify({ password }),
+  })
+  return handleResponse<{ message: string }>(response)
 }
 
 // ============================================

@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { register, login, getMe, logout, updateProfile, refreshToken } from '../controllers/auth.controller.js'
+import { register, login, getMe, logout, updateProfile, refreshToken, deleteAccount } from '../controllers/auth.controller.js'
 import { authMiddleware } from '../middleware/auth.middleware.js'
 import { authLimiter } from '../middleware/rate-limit.middleware.js'
 
@@ -46,5 +46,12 @@ router.put('/profile', authMiddleware, updateProfile)
  * @access  Private
  */
 router.post('/refresh', authMiddleware, refreshToken)
+
+/**
+ * @route   DELETE /api/auth/account
+ * @desc    删除账号（不可恢复）
+ * @access  Private
+ */
+router.delete('/account', authMiddleware, deleteAccount)
 
 export default router

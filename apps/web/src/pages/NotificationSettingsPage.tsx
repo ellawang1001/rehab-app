@@ -5,14 +5,38 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/Button'
 import { Switch } from '@/components/ui/Switch'
 import { Input } from '@/components/ui/Input'
+import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/Dialog'
 import { FormPageSkeleton } from '@/components/skeletons'
 import { useNotificationPreferences, useUpdateNotificationPreferences } from '@/hooks/useNotificationSettings'
 import type { NotificationPreferenceFormData } from '@/lib/notifications.api'
 import { useToast } from '@/components/ui/Toast'
+import { useAuth } from '@/hooks/useAuth'
+import { deleteAccount } from '@/lib/api'
 
 export default function NotificationSettingsPage() {
   const { t } = useTranslation()
   const { showToast, ToastComponent } = useToast()
+  const { user, logout } = useAuth()
+
+  // 删除账号弹窗状态
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false)
+  const [deletePassword, setDeletePassword] = useState('')
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+
+  const handleDeleteAccount = async () => {
+    if (!deletePassword) return
+    setDeleting(true)
+    setDeleteError(null)
+    try {
+      await deleteAccount(deletePassword)
+      logout()
+      window.location.href = '/'
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : t('profile.deleteAccountFailed'))
+      setDeleting(false)
+    }
+  }
 
   // React Query hooks
   const { data: preferences, isLoading } = useNotificationPreferences()
@@ -83,7 +107,7 @@ export default function NotificationSettingsPage() {
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-2xl font-bold text-primary">{t('app.name')}</h1>
-              <p className="text-sm text-gray-600">{t('profile.notificationSettings')}</p>
+              <p className="text-sm text-gray-600">{t('common.settings')}</p>
             </div>
             <nav className="flex items-center gap-4">
               <Link to="/dashboard">
@@ -102,12 +126,13 @@ export default function NotificationSettingsPage() {
           {/* 标题卡片 */}
           <div className="mb-6">
             <div className="bg-gradient-to-r from-purple-500 to-indigo-500 rounded-2xl p-6 text-white shadow-lg">
-              <h2 className="text-2xl font-bold mb-1">{t('profile.notificationSettings')}</h2>
-              <p className="text-sm opacity-90">{t('profile.emailNotifications')}</p>
+              <h2 className="text-2xl font-bold mb-1">{t('common.settings')}</h2>
             </div>
           </div>
 
-          <Card className="mb-6 bg-white/80 backdrop-blur">
+          {/* 模块一：通知设置 */}
+          <h3 className="text-lg font-semibold text-gray-900 mb-3">{t('profile.notificationSettings')}</h3>
+          <Card className="mb-8 bg-white/80 backdrop-blur">
             <CardContent className="space-y-6 pt-6">
               <div className="flex items-center justify-between">
                 <div>
@@ -168,8 +193,76 @@ export default function NotificationSettingsPage() {
               </div>
             </CardContent>
           </Card>
+
+          {/* 模块二：危险区域（删除账号）—— 管理员不显示 */}
+          {user?.role !== 'ADMIN' && (
+            <>
+              <h3 className="text-lg font-semibold text-red-500 mb-3">{t('profile.dangerZone')}</h3>
+              <Card className="mb-6 border-red-200 bg-white/80 backdrop-blur">
+                <CardContent className="pt-6">
+                  <div className="flex items-center justify-between gap-4">
+                    <div>
+                      <p className="font-medium text-foreground">{t('profile.deleteAccount')}</p>
+                      <p className="text-sm text-muted-foreground">{t('profile.deleteAccountDesc')}</p>
+                    </div>
+                    <Button variant="destructive" className="shrink-0" onClick={() => setShowDeleteDialog(true)}>
+                      {t('profile.deleteAccount')}
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </>
+          )}
         </div>
       </main>
+
+      {/* 删除账号确认弹窗 */}
+      <Dialog open={showDeleteDialog} onOpenChange={(open) => {
+        if (deleting) return
+        setShowDeleteDialog(open)
+        if (!open) {
+          setDeletePassword('')
+          setDeleteError(null)
+        }
+      }}>
+        <DialogHeader>
+          <DialogTitle className="text-red-500">{t('profile.deleteAccountConfirmTitle')}</DialogTitle>
+          <DialogDescription>{t('profile.deleteAccountConfirmDesc')}</DialogDescription>
+        </DialogHeader>
+        <div className="mt-4">
+          <Input
+            type="password"
+            value={deletePassword}
+            onChange={(e) => setDeletePassword(e.target.value)}
+            placeholder={t('profile.deleteAccountPasswordPlaceholder')}
+            disabled={deleting}
+            autoComplete="current-password"
+          />
+          {deleteError && (
+            <p className="mt-2 text-sm text-red-500">{deleteError}</p>
+          )}
+        </div>
+        <DialogFooter>
+          <Button
+            variant="outline"
+            disabled={deleting}
+            onClick={() => {
+              setShowDeleteDialog(false)
+              setDeletePassword('')
+              setDeleteError(null)
+            }}
+          >
+            {t('profile.deleteAccountCancel')}
+          </Button>
+          <Button
+            variant="destructive"
+            disabled={deleting || !deletePassword}
+            onClick={handleDeleteAccount}
+          >
+            {deleting ? t('profile.deleteAccountDeleting') : t('profile.deleteAccountConfirmButton')}
+          </Button>
+        </DialogFooter>
+      </Dialog>
 
       {/* Toast 通知 */}
       {ToastComponent}

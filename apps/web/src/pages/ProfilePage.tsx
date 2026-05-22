@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Logo } from '@/components/ui/Logo'
 import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'

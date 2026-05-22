@@ -280,7 +280,16 @@
     "failed": "Failed",
     "markAsRead": "Mark as Read",
     "dangerZone": "Danger Zone",
-    "logout": "Logout"
+    "logout": "Logout",
+    "deleteAccount": "Delete Account",
+    "deleteAccountDesc": "Permanently delete your account and all data. This cannot be undone.",
+    "deleteAccountConfirmTitle": "Confirm Account Deletion",
+    "deleteAccountConfirmDesc": "This will permanently delete your account, training plans, check-in records and body data, and cannot be recovered. Enter your password to confirm.",
+    "deleteAccountPasswordPlaceholder": "Enter your password",
+    "deleteAccountConfirmButton": "Confirm Delete",
+    "deleteAccountCancel": "Cancel",
+    "deleteAccountDeleting": "Deleting...",
+    "deleteAccountFailed": "Deletion failed"
   },
   "auth": {
     "loginTitle": "Welcome Back",

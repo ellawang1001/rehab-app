@@ -279,4 +279,92 @@ describe('Auth Routes', () => {
       expect(res.status).toBe(401)
     })
   })
+
+  describe('DELETE /api/auth/account', () => {
+    it('应该成功删除账号（正确密码）', async () => {
+      const reg = await request(app)
+        .post('/api/auth/register')
+        .send({ email: 'del-ok@example.com', password: 'Password123!' })
+      const token = reg.body.token
+
+      const res = await request(app)
+        .delete('/api/auth/account')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ password: 'Password123!' })
+
+      expect(res.status).toBe(200)
+      expect(res.body.message).toBe('账号已删除')
+
+      // 验证用户确实从库中删除
+      const gone = await prisma.user.findUnique({ where: { email: 'del-ok@example.com' } })
+      expect(gone).toBeNull()
+    })
+
+    it('应该拒绝错误密码', async () => {
+      const reg = await request(app)
+        .post('/api/auth/register')
+        .send({ email: 'del-wrongpw@example.com', password: 'Password123!' })
+      const token = reg.body.token
+
+      const res = await request(app)
+        .delete('/api/auth/account')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ password: 'WrongPassword!' })
+
+      expect(res.status).toBe(401)
+      expect(res.body.error).toBe('密码错误')
+
+      // 用户应仍然存在
+      const still = await prisma.user.findUnique({ where: { email: 'del-wrongpw@example.com' } })
+      expect(still).not.toBeNull()
+    })
+
+    it('应该拒绝缺少密码', async () => {
+      const reg = await request(app)
+        .post('/api/auth/register')
+        .send({ email: 'del-nopw@example.com', password: 'Password123!' })
+      const token = reg.body.token
+
+      const res = await request(app)
+        .delete('/api/auth/account')
+        .set('Authorization', `Bearer ${token}`)
+        .send({})
+
+      expect(res.status).toBe(400)
+      expect(res.body.error).toBe('请输入密码以确认删除')
+    })
+
+    it('应该拒绝未授权请求', async () => {
+      const res = await request(app)
+        .delete('/api/auth/account')
+        .send({ password: 'Password123!' })
+
+      expect(res.status).toBe(401)
+    })
+
+    it('应该拒绝管理员自删', async () => {
+      const reg = await request(app)
+        .post('/api/auth/register')
+        .send({ email: 'del-admin@example.com', password: 'Password123!' })
+      const token = reg.body.token
+
+      // 将该用户提升为 ADMIN（控制器按库中 role 判断）
+      await prisma.user.update({
+        where: { email: 'del-admin@example.com' },
+        data: { role: 'ADMIN' },
+      })
+
+      const res = await request(app)
+        .delete('/api/auth/account')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ password: 'Password123!' })
+
+      expect(res.status).toBe(403)
+      expect(res.body.error).toBe('管理员账号不能自助删除')
+
+      // 管理员账号应仍然存在
+      const still = await prisma.user.findUnique({ where: { email: 'del-admin@example.com' } })
+      expect(still).not.toBeNull()
+    })
+  })
 })

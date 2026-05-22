@@ -253,6 +253,63 @@ export async function updateProfile(req: Request, res: Response): Promise<void> 
 }
 
 /**
+ * 删除账号（不可恢复）
+ * DELETE /api/auth/account
+ */
+export async function deleteAccount(req: Request, res: Response): Promise<void> {
+  try {
+    if (!req.user) {
+      res.status(401).json({ error: '未授权' })
+      return
+    }
+
+    const { password } = req.body
+
+    if (!password) {
+      res.status(400).json({ error: '请输入密码以确认删除' })
+      return
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: req.user.userId },
+    })
+
+    if (!user) {
+      res.status(404).json({ error: '用户不存在' })
+      return
+    }
+
+    // 防止管理员账号自删导致后台锁死
+    if (user.role === 'ADMIN') {
+      res.status(403).json({ error: '管理员账号不能自助删除' })
+      return
+    }
+
+    // 校验密码（防误删 + 防盗号）
+    const isValidPassword = await verifyPassword(password, user.passwordHash)
+    if (!isValidPassword) {
+      res.status(401).json({ error: '密码错误' })
+      return
+    }
+
+    // 事务删除：先删无外键关系的 AiCoachExerciseSession，再删 User
+    // User 的其余关联均为 onDelete: Cascade，会自动级联清除
+    await prisma.$transaction([
+      prisma.aiCoachExerciseSession.deleteMany({ where: { userId: user.id } }),
+      prisma.user.delete({ where: { id: user.id } }),
+    ])
+
+    res.json({ message: '账号已删除' })
+  } catch (error) {
+    console.error('删除账号失败:', {
+      message: error instanceof Error ? error.message : '未知错误',
+      stack: error instanceof Error ? error.stack : undefined,
+    })
+    res.status(500).json({ error: '服务器错误' })
+  }
+}
+
+/**
  * 刷新 Token
  * POST /api/auth/refresh
  */
