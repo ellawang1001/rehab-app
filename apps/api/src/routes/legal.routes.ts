@@ -96,6 +96,24 @@ const TERMS = page('Terms of Service', `
 <p><a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></p>
 `)
 
+const SUPPORT = page('Support', `
+<h1>GymLog Support</h1>
+<p class="meta">App: GymLog &nbsp;·&nbsp; Last updated: ${UPDATED}</p>
+<p>Need help with GymLog? The most common questions are answered below. If you can't find what you need, email us and we'll reply within 2 business days.</p>
+
+<h2>Getting Started</h2>
+<p>After creating an account, complete the short onboarding (set a start date and choose a training plan) to unlock your training plan, daily check-ins, and progress tracking.</p>
+
+<h2>Managing Reminders</h2>
+<p>Open Dashboard &rarr; Settings to turn training reminders on or off and set your preferred reminder time.</p>
+
+<h2>Deleting Your Account</h2>
+<p>You can permanently delete your account and all associated data at any time: Dashboard &rarr; Settings &rarr; Danger Zone &rarr; Delete Account, then confirm with your password.</p>
+
+<h2>Contact Us</h2>
+<p>For any other question or issue, email <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>.</p>
+`)
+
 function sendHtml(html: string) {
   return (_req: import('express').Request, res: import('express').Response) => {
     res.set('Content-Type', 'text/html; charset=utf-8')
@@ -106,5 +124,6 @@ function sendHtml(html: string) {
 
 router.get('/privacy', sendHtml(PRIVACY))
 router.get('/terms', sendHtml(TERMS))
+router.get('/support', sendHtml(SUPPORT))
 
 export default router
