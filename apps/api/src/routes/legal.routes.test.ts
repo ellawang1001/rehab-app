@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, afterEach } from 'vitest'
 import request from 'supertest'
 import express from 'express'
 import legalRoutes from './legal.routes.js'
@@ -66,5 +66,49 @@ describe('GET /support', () => {
     for (const w of MEDICAL_WORDS) {
       expect(lower).not.toContain(w.toLowerCase())
     }
+  })
+})
+
+describe('GET /home (中文落地页)', () => {
+  it('返回 200 + HTML，含品牌名', async () => {
+    const res = await request(app).get('/home')
+    expect(res.status).toBe(200)
+    expect(res.headers['content-type']).toContain('text/html')
+    expect(res.text).toContain('GymLog 训练记录')
+  })
+
+  it('不含医疗类敏感词', async () => {
+    const res = await request(app).get('/home')
+    const lower = res.text.toLowerCase()
+    for (const w of MEDICAL_WORDS) {
+      expect(lower).not.toContain(w.toLowerCase())
+    }
+  })
+})
+
+describe('备案号底栏（按 ICP_NUMBER 环境变量渲染）', () => {
+  afterEach(() => {
+    delete process.env.ICP_NUMBER
+    delete process.env.PUBLIC_SECURITY_NUMBER
+  })
+
+  it('未设 ICP_NUMBER 时不显示备案号（海外部署）', async () => {
+    const res = await request(app).get('/home')
+    expect(res.text).not.toContain('beian.miit.gov.cn')
+  })
+
+  it('设了 ICP_NUMBER 时落地页底部展示备案号 + 工信部链接', async () => {
+    process.env.ICP_NUMBER = '浙ICP备2026034782号-1'
+    const res = await request(app).get('/home')
+    expect(res.text).toContain('浙ICP备2026034782号-1')
+    expect(res.text).toContain('https://beian.miit.gov.cn/')
+  })
+
+  it('设了公安号时同时展示公安备案 + 公安部链接', async () => {
+    process.env.ICP_NUMBER = '浙ICP备2026034782号-1'
+    process.env.PUBLIC_SECURITY_NUMBER = '浙公网安备 33010502001234 号'
+    const res = await request(app).get('/privacy')
+    expect(res.text).toContain('浙公网安备 33010502001234 号')
+    expect(res.text).toContain('https://beian.mps.gov.cn/')
   })
 })

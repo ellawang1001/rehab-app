@@ -17,7 +17,7 @@ import romMeasurementRoutes from './routes/rom-measurement.routes.js'
 import surveyRoutes from './routes/survey.routes.js'
 import aiCoachRoutes from './routes/ai-coach.routes.js'
 import siteInfoRoutes from './routes/site-info.routes.js'
-import legalRoutes from './routes/legal.routes.js'
+import legalRoutes, { renderLandingPage } from './routes/legal.routes.js'
 import { initScheduledTasks } from './lib/scheduler.js'
 import { syncAiCoachConfig } from './lib/sync-ai-coach-config.js'
 
@@ -129,8 +129,20 @@ app.get('/health', (_req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() })
 })
 
-// API 路由
-app.get('/', (_req, res) => {
+// 根路径：主域（gymlog.cn / www.gymlog.cn）返回中文落地页（备案合规：公安会访问主域看内容）；
+// api 子域返回 JSON 端点清单
+const LANDING_HOSTS = new Set([
+  'gymlog.cn', 'www.gymlog.cn',
+  'gymlog.com.cn', 'www.gymlog.com.cn',
+])
+app.get('/', (req, res) => {
+  const host = (req.hostname || '').toLowerCase()
+  if (LANDING_HOSTS.has(host)) {
+    res.set('Content-Type', 'text/html; charset=utf-8')
+    res.set('Cache-Control', 'public, max-age=3600')
+    res.send(renderLandingPage())
+    return
+  }
   res.json({
     name: 'Rehab API',
     version: '0.1.0',

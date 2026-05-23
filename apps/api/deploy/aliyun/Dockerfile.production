@@ -1,0 +1,66 @@
+# ============================================================
+# GymLog API - 阿里云生产 Dockerfile（多阶段构建）
+# ============================================================
+# 用途：在阿里云轻量服务器上构建生产镜像
+# 构建：docker build -f deploy/aliyun/Dockerfile.production -t gymlog-api:cn .
+# 镜像大小目标：< 250 MB
+# ============================================================
+
+# ------------- Stage 1: 依赖安装（含 dev 依赖，用于编译） -------------
+FROM node:20-alpine AS builder
+
+# 阿里云 Alpine 镜像源（构建提速）
+RUN sed -i 's|dl-cdn.alpinelinux.org|mirrors.aliyun.com|g' /etc/apk/repositories
+
+WORKDIR /build
+
+# 复制 package 文件 → 用阿里云 npm 镜像加速
+COPY package.json package-lock.json* ./
+RUN npm config set registry https://registry.npmmirror.com && \
+    npm ci --include=dev
+
+# 复制源码 + Prisma schema
+COPY . .
+
+# 生成 Prisma Client + 构建
+RUN npx prisma generate && \
+    npm run build
+
+# 删除 dev 依赖，保留 production 依赖（更小）
+RUN npm prune --omit=dev
+
+# ------------- Stage 2: 运行时镜像 -------------
+FROM node:20-alpine AS runtime
+
+# 阿里云 Alpine 镜像源
+RUN sed -i 's|dl-cdn.alpinelinux.org|mirrors.aliyun.com|g' /etc/apk/repositories && \
+    apk add --no-cache tini wget
+
+# 非 root 用户（安全）
+RUN addgroup -g 1001 -S nodejs && \
+    adduser -S gymlog -u 1001 -G nodejs
+
+WORKDIR /app
+
+# 从 builder 拷贝构建产物 + 运行时依赖
+COPY --from=builder --chown=gymlog:nodejs /build/dist ./dist
+COPY --from=builder --chown=gymlog:nodejs /build/node_modules ./node_modules
+COPY --from=builder --chown=gymlog:nodejs /build/package.json ./package.json
+COPY --from=builder --chown=gymlog:nodejs /build/prisma ./prisma
+
+# uploads 目录（fallback，OSS 启用时不会写这里）
+RUN mkdir -p /app/uploads && chown -R gymlog:nodejs /app/uploads
+
+USER gymlog
+
+EXPOSE 3001
+
+# tini 处理信号 + 容器优雅关闭
+ENTRYPOINT ["/sbin/tini", "--"]
+
+# 启动前先 prisma migrate deploy（幂等，已 migrate 过会跳过）
+CMD ["sh", "-c", "npx prisma migrate deploy && node dist/index.js"]
+
+# 健康检查
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD wget -qO- http://localhost:3001/health || exit 1

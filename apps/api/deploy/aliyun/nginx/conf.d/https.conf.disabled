@@ -1,0 +1,158 @@
+# ============================================================
+# api.gymlog.cn - HTTPS vhost（SSL 证书拿到后启用）
+# ============================================================
+# 启用方式：
+#   1. 在服务器上执行 init-ssl.sh 申请到证书
+#   2. mv https.conf.disabled https.conf
+#   3. mv http-only.conf http-only.conf.disabled  （或保留 80→443 重定向部分）
+#   4. docker compose exec nginx nginx -s reload
+# ============================================================
+
+# HTTP → HTTPS 强制重定向 + ACME 挑战路径放行
+server {
+    listen 80;
+    listen [::]:80;
+    server_name api.gymlog.cn;
+
+    # 续期证书时 certbot 走 80 端口的 HTTP-01 挑战
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    # 其他全部强制 HTTPS
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+# HTTPS 主 vhost
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name api.gymlog.cn;
+
+    # ===== Let's Encrypt 证书路径 =====
+    ssl_certificate     /etc/letsencrypt/live/api.gymlog.cn/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/api.gymlog.cn/privkey.pem;
+
+    # ===== TLS 配置（A+ 评级） =====
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers 'ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305';
+    ssl_prefer_server_ciphers on;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+
+    # OCSP stapling（证书状态查询，加速 TLS 握手）
+    ssl_stapling on;
+    ssl_stapling_verify on;
+    resolver 223.5.5.5 223.6.6.6 valid=300s;
+    resolver_timeout 5s;
+
+    # ===== 安全 Headers =====
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header X-XSS-Protection "1; mode=block" always;
+
+    # ===== 反向代理到 API 容器 =====
+    location / {
+        proxy_pass http://gymlog_api;
+        proxy_http_version 1.1;
+
+        # 透传客户端真实信息
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host  $host;
+        proxy_set_header Connection        "";
+
+        # 超时（生成 AI 报告等慢接口可能 30s+，留 60s 余量）
+        proxy_connect_timeout 10s;
+        proxy_send_timeout    60s;
+        proxy_read_timeout    60s;
+
+        # 缓冲（防止上游慢响应阻塞 nginx worker）
+        proxy_buffering on;
+        proxy_buffer_size 4k;
+        proxy_buffers 8 16k;
+    }
+
+    # 健康检查（不写入访问日志）
+    location = /health {
+        access_log off;
+        proxy_pass http://gymlog_api;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+    }
+
+    # ===== robots.txt =====
+    # 告诉爬虫这是 API 不要爬
+    location = /robots.txt {
+        return 200 "User-agent: *\nDisallow: /\n";
+        add_header Content-Type text/plain;
+    }
+}
+
+# ============================================================
+# gymlog.cn / www.gymlog.cn - 主域 HTTPS（备案展示页 + 落地页）
+# ============================================================
+# 注意：init-ssl.sh 申请证书时需包含 gymlog.cn 与 www.gymlog.cn
+#       （-d gymlog.cn -d www.gymlog.cn），证书落在 live/gymlog.cn/。
+# ============================================================
+server {
+    listen 80;
+    listen [::]:80;
+    server_name gymlog.cn www.gymlog.cn;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name gymlog.cn www.gymlog.cn;
+
+    ssl_certificate     /etc/letsencrypt/live/gymlog.cn/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/gymlog.cn/privkey.pem;
+
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers 'ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305';
+    ssl_prefer_server_ciphers on;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+
+    ssl_stapling on;
+    ssl_stapling_verify on;
+    resolver 223.5.5.5 223.6.6.6 valid=300s;
+    resolver_timeout 5s;
+
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
+    # 反代到 API 容器；API 按 Host 在根路径返回中文落地页（含备案号底栏）
+    location / {
+        proxy_pass http://gymlog_api;
+        proxy_http_version 1.1;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host  $host;
+        proxy_set_header Connection        "";
+        proxy_connect_timeout 10s;
+        proxy_send_timeout    60s;
+        proxy_read_timeout    60s;
+    }
+}
