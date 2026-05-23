@@ -1,0 +1,31 @@
+# 仅构建 API 镜像，排除无关内容以缩小构建上下文
+**/node_modules
+**/dist
+.git
+.github
+
+# 前端：构建 API 不需要 web 源码/资源（只保留 apps/web/package.json 供 npm ci 解析 workspace）
+apps/web/src
+apps/web/public
+apps/web/index.html
+apps/web/vite.config.ts
+apps/web/*.html
+apps/web/.env*
+
+# 图片 / 截图 / 商店素材（API 构建用不到）
+*.png
+*.jpg
+*.jpeg
+store-screenshots
+apps/web/dist
+
+# 运行时上传目录（生产用 OSS；镜像会新建空目录），构建不需要
+apps/api/uploads
+# 测试覆盖率产物
+**/coverage
+
+# 杂项
+**/*.log
+**/.DS_Store
+.claude
+CODE_REVIEW_REPORT.md

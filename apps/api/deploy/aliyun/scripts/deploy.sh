@@ -49,12 +49,20 @@ if [ ! -f .env.production ]; then
     exit 1
 fi
 
-# 检查必填项
-required_vars=("POSTGRES_PASSWORD" "JWT_SECRET" "ALIYUN_OSS_ACCESS_KEY_ID" "ALIYUN_OSS_ACCESS_KEY_SECRET")
+# 硬性必填项（缺这些起不来）
+required_vars=("POSTGRES_PASSWORD" "JWT_SECRET")
 for var in "${required_vars[@]}"; do
     if grep -q "^${var}=___" .env.production 2>/dev/null; then
         err ".env.production 中 ${var} 还是占位值，请先填好"
         exit 1
+    fi
+done
+
+# 软性建议项（不填也能起，但相关功能不可用）——OSS 用于图片上传，备案/落地页阶段可暂缺
+optional_vars=("ALIYUN_OSS_ACCESS_KEY_ID" "ALIYUN_OSS_ACCESS_KEY_SECRET")
+for var in "${optional_vars[@]}"; do
+    if grep -q "^${var}=___" .env.production 2>/dev/null; then
+        warn "${var} 仍是占位值——图片上传功能将不可用（落地页/备案不受影响，可日后补）"
     fi
 done
 
