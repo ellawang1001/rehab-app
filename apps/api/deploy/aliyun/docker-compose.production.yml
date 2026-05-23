@@ -41,9 +41,9 @@ services:
 
   api:
     build:
-      # 上下文是 apps/api/（部署时把 apps/api/ 整个上传到服务器）
-      context: ../..
-      dockerfile: deploy/aliyun/Dockerfile.production
+      # 上下文 = 仓库根（monorepo：Dockerfile 需要 apps/api + apps/web/package.json）
+      context: ../../../..
+      dockerfile: apps/api/deploy/aliyun/Dockerfile.production
     image: gymlog-api:cn
     container_name: gymlog-api
     restart: unless-stopped
