@@ -17,12 +17,18 @@ i18n
   .init({
     resources,
     fallbackLng: 'en',  // 默认英文
+    // 把设备语言的地区码归一化：zh-CN→zh、en-US→en
+    // 否则 navigator 检测到 'zh-CN' 会让代码里大量 `i18n.language === 'zh'` 判断失效，导致中英混杂
+    load: 'languageOnly',
+    supportedLngs: ['en', 'zh'],
     debug: false,
     interpolation: {
       escapeValue: false // React 已经处理了 XSS 防护
     },
     detection: {
-      order: ['localStorage'],  // 只检测 localStorage，不使用浏览器语言
+      // 先看用户手动选过的（localStorage），没有则读设备/浏览器语言（navigator）
+      // Capacitor App 内 navigator.language = iPhone 系统语言，故 App 也能自动判断
+      order: ['localStorage', 'navigator'],
       caches: ['localStorage']
     }
   })
