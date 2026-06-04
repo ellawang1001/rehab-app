@@ -107,8 +107,7 @@ workflows:
   #  4. Codemagic → 加密变量组 **appstore_cn**，加一项
   #     CERTIFICATE_PRIVATE_KEY = ios_dist_key.pem 的全部内容（标记 secure）
   #     —— 这样签名会复用「已备案那张证书」(SHA-1 CB37757A…)，不新建。
-  #  5. 建好 App 记录后，把 APP_APPLE_ID 改成它的数字 Apple ID
-  #     （App Information 顶部那串数字）。首次留空也能跑（build number=1）。
+  #  build number 用 Codemagic 内置 $BUILD_NUMBER（唯一递增），无需 APP_APPLE_ID。
   ios-china:
     name: GymLog iOS (China / cn.gymlog.cn)
     instance_type: mac_mini_m2
@@ -124,8 +123,6 @@ workflows:
         XCODE_PROJECT: "apps/web/ios/App/App.xcodeproj"
         XCODE_SCHEME: "App"
         BUNDLE_ID: "cn.gymlog.cn"
-        # 建好 App 记录后填它的数字 Apple ID；留空则 build number 从 1 开始
-        APP_APPLE_ID: ""
         # 中国版后端 + 手机显示名（与 APP 备案 App 名称一致）
         CN_API_URL: "https://api.gymlog.cn"
         CN_DISPLAY_NAME: "训练记录"
@@ -160,16 +157,10 @@ workflows:
           echo "Bundle ID:"; grep PRODUCT_BUNDLE_IDENTIFIER "$PBX"
           echo "显示名:"; /usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" "$PLIST"
 
-      - name: 设置 build number（首次=1，之后自增）
+      - name: 设置 build number（用 Codemagic 构建号，唯一递增）
         script: |
           cd apps/web/ios/App
-          if [ -n "$APP_APPLE_ID" ]; then
-            LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_APPLE_ID" 2>/dev/null || echo "")
-          else
-            LATEST=""
-          fi
-          if [ -z "$LATEST" ]; then LATEST=0; fi
-          agvtool new-version -all $((LATEST + 1))
+          agvtool new-version -all "$BUILD_NUMBER"
 
       # 用已备案那张证书签名：CERTIFICATE_PRIVATE_KEY=ios_dist_key.pem 内容，
       # fetch-signing-files 会在家人账号里复用同一密钥对的证书（不新建），
