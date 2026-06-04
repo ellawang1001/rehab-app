@@ -94,3 +94,108 @@ workflows:
         # App Store 并不需要这步）；正式提审在 App Store Connect 网页点。
         submit_to_testflight: false
         submit_to_app_store: false
+
+  # ──────────────────────────────────────────────────────────────────
+  # 中国版 iOS（cn.gymlog.cn，连 api.gymlog.cn，家人 Apple 账号上架）
+  #
+  # 前置（在 Codemagic 网页和家人 App Store Connect 完成一次）：
+  #  1. 家人 Developer 后台已注册 App ID = cn.gymlog.cn
+  #  2. 家人 App Store Connect 已建 App 记录（Bundle ID cn.gymlog.cn，
+  #     商店名「训练记录本」，主语言中文简体）
+  #  3. 家人 ASC → Users and Access → Integrations → 生成 API Key，在
+  #     Codemagic 加为集成并命名：**GymLog CN ASC Key**（须与下方一致）
+  #  4. Codemagic → 加密变量组 **appstore_cn**，加一项
+  #     CERTIFICATE_PRIVATE_KEY = ios_dist_key.pem 的全部内容（标记 secure）
+  #     —— 这样签名会复用「已备案那张证书」(SHA-1 CB37757A…)，不新建。
+  #  5. 建好 App 记录后，把 APP_APPLE_ID 改成它的数字 Apple ID
+  #     （App Information 顶部那串数字）。首次留空也能跑（build number=1）。
+  ios-china:
+    name: GymLog iOS (China / cn.gymlog.cn)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+
+    integrations:
+      app_store_connect: GymLog CN ASC Key
+
+    environment:
+      groups:
+        - appstore_cn
+      vars:
+        XCODE_PROJECT: "apps/web/ios/App/App.xcodeproj"
+        XCODE_SCHEME: "App"
+        BUNDLE_ID: "cn.gymlog.cn"
+        # 建好 App 记录后填它的数字 Apple ID；留空则 build number 从 1 开始
+        APP_APPLE_ID: ""
+        # 中国版后端 + 手机显示名（与 APP 备案 App 名称一致）
+        CN_API_URL: "https://api.gymlog.cn"
+        CN_DISPLAY_NAME: "训练记录"
+      node: 22
+      xcode: latest
+
+    scripts:
+      - name: 安装依赖（monorepo 根）
+        script: npm ci
+
+      - name: 写中国版前端环境变量（指向 api.gymlog.cn）
+        script: |
+          echo "VITE_API_URL=$CN_API_URL" > apps/web/.env.production
+          echo "写入 apps/web/.env.production:"; cat apps/web/.env.production
+
+      - name: 构建前端（apps/web → dist/）
+        script: npm run build --workspace=apps/web
+
+      - name: Capacitor 同步到 iOS 工程
+        script: |
+          cd apps/web
+          npx cap sync ios
+
+      # 仅在 CI 临时改：Bundle ID cn.gymlog.app → cn.gymlog.cn（pbxproj 两处）
+      # + 手机显示名 → 训练记录。仓库源码不动（CI 检出是一次性的）。
+      - name: 切换为中国版 Bundle ID + 显示名
+        script: |
+          PBX="apps/web/ios/App/App.xcodeproj/project.pbxproj"
+          PLIST="apps/web/ios/App/App/Info.plist"
+          sed -i '' "s/PRODUCT_BUNDLE_IDENTIFIER = cn\.gymlog\.app;/PRODUCT_BUNDLE_IDENTIFIER = $BUNDLE_ID;/g" "$PBX"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName $CN_DISPLAY_NAME" "$PLIST"
+          echo "Bundle ID:"; grep PRODUCT_BUNDLE_IDENTIFIER "$PBX"
+          echo "显示名:"; /usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" "$PLIST"
+
+      - name: 设置 build number（首次=1，之后自增）
+        script: |
+          cd apps/web/ios/App
+          if [ -n "$APP_APPLE_ID" ]; then
+            LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_APPLE_ID" 2>/dev/null || echo "")
+          else
+            LATEST=""
+          fi
+          if [ -z "$LATEST" ]; then LATEST=0; fi
+          agvtool new-version -all $((LATEST + 1))
+
+      # 用已备案那张证书签名：CERTIFICATE_PRIVATE_KEY=ios_dist_key.pem 内容，
+      # fetch-signing-files 会在家人账号里复用同一密钥对的证书（不新建），
+      # 保证签名证书 SHA-1 = 备案填的 CB37757A…
+      - name: 创建签名文件并注入工程（紧贴打包）
+        script: |
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --certificate-key=@env:CERTIFICATE_PRIVATE_KEY \
+            --create
+          keychain add-certificates
+          xcode-project use-profiles --project "$XCODE_PROJECT"
+
+      - name: 打包 IPA
+        script: |
+          xcode-project build-ipa \
+            --project "$XCODE_PROJECT" \
+            --scheme "$XCODE_SCHEME"
+
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: false
