@@ -1,9 +1,8 @@
 // API 客户端配置
-// 生产环境：始终使用 Railway API 地址
-// 开发环境：使用相对路径（通过 Vite 代理）
-const API_BASE_URL = import.meta.env.DEV
-  ? ''
-  : 'https://rehab-app-production.up.railway.app'
+// API_BASE_URL 统一从 api-config 取（按 build mode 区分区域：
+// production.cn → api.gymlog.cn；overseas/默认未注入 VITE_API_URL → 回退 Railway）。
+// 之前这里硬编码 Railway，导致中国版 auth（注册/登录/删账号）也打到国际库。
+import { API_BASE_URL } from './api-config'
 
 // 请求超时时间（毫秒）
 const REQUEST_TIMEOUT = 10000 // 10 秒

@@ -123,8 +123,8 @@ workflows:
         XCODE_PROJECT: "apps/web/ios/App/App.xcodeproj"
         XCODE_SCHEME: "App"
         BUNDLE_ID: "cn.gymlog.cn"
-        # 中国版后端 + 手机显示名（与 APP 备案 App 名称一致）
-        CN_API_URL: "https://api.gymlog.cn"
+        # 手机显示名（与 APP 备案 App 名称一致）；后端地址由 build:cn 的
+        # .env.production.cn（VITE_API_URL=https://api.gymlog.cn）注入
         CN_DISPLAY_NAME: "训练记录"
       node: 22
       xcode: latest
@@ -133,13 +133,8 @@ workflows:
       - name: 安装依赖（monorepo 根）
         script: npm ci
 
-      - name: 写中国版前端环境变量（指向 api.gymlog.cn）
-        script: |
-          echo "VITE_API_URL=$CN_API_URL" > apps/web/.env.production
-          echo "写入 apps/web/.env.production:"; cat apps/web/.env.production
-
-      - name: 构建前端（apps/web → dist/）
-        script: npm run build --workspace=apps/web
+      - name: 构建前端（中国版 mode：production.cn → api.gymlog.cn）
+        script: npm run build:cn --workspace=apps/web
 
       - name: Capacitor 同步到 iOS 工程
         script: |
