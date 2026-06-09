@@ -1,260 +1,260 @@
-# 康复/锻炼应用程序 - 完整规划
+# Rehab/Exercise Application - Complete Plan
 
-## 项目背景
+## Project Background
 
-开发一个 Web 应用程序，提供术后康复和健身锻炼两大核心功能。系统有两种用户角色：
-- **管理者**：维护动作库、康复计划模板、查看数据报表
-- **普通用户**：注册登录、创建手术/锻炼计划、打卡训练、查看个人报表
+Develop a web application that provides two core features: post-operative rehabilitation and fitness training. The system has two user roles:
+- **Administrator**: Maintains the exercise library and rehab plan templates, and views data reports
+- **Regular User**: Registers and logs in, creates surgery/training plans, checks in for training, and views personal reports
 
 ---
 
-## 免费部署方案
+## Free Deployment Plan
 
-### 完全免费的组合方案
+### Fully Free Combination Plan
 
-| 组件 | 推荐服务 | 免费额度 | 限制 |
+| Component | Recommended Service | Free Quota | Limitations |
 |------|----------|----------|------|
-| **前端托管** | Vercel / Netlify | 无限 | 带宽 100GB/月，个人使用足够 |
-| **后端托管** | Railway | $5 试用额度 | 约 $5 后需付费，或换其他免费层 |
-| **后端托管** | Render | 免费层 | CPU 会休眠，首次请求慢 |
-| **数据库** | Railway PostgreSQL | 包含在$5 内 | 同上 |
-| **数据库** | Neon | 免费 0.5GB | Serverless PostgreSQL |
-| **文件存储** | Cloudflare R2 | 10GB/月 | 超出后$0.015/GB |
-| **邮件服务** | 阿里云邮件推送 | 2000 封/天 | 完全免费 |
-| **邮件服务** | SendGrid | 100 封/天 | 额度较低 |
+| **Frontend Hosting** | Vercel / Netlify | Unlimited | 100GB/month bandwidth, sufficient for personal use |
+| **Backend Hosting** | Railway | $5 trial credit | Paid after ~$5, or switch to another free tier |
+| **Backend Hosting** | Render | Free tier | CPU sleeps, first request is slow |
+| **Database** | Railway PostgreSQL | Included in $5 | Same as above |
+| **Database** | Neon | Free 0.5GB | Serverless PostgreSQL |
+| **File Storage** | Cloudflare R2 | 10GB/month | $0.015/GB after exceeding |
+| **Email Service** | Alibaba Cloud DirectMail | 2000 emails/day | Completely free |
+| **Email Service** | SendGrid | 100 emails/day | Lower quota |
 
 ---
 
-### 方案 A: Vercel + Railway + Cloudflare R2（推荐）
+### Plan A: Vercel + Railway + Cloudflare R2 (Recommended)
 
-**月成本：首月免费，之后约 $5-10/月**
+**Monthly cost: First month free, then about $5-10/month**
 
 ```
 ┌─────────────┐     ┌─────────────┐
 │   Vercel    │     │   Railway   │
-│   (前端)    │     │   (后端)    │
-│   免费      │     │   $5 试用    │
+│  (Frontend) │     │  (Backend)  │
+│    Free     │     │  $5 trial   │
 └─────────────┘     └──────┬──────┘
                            │
                     ┌──────▼──────┐
                     │  PostgreSQL │
-                    │  (包含)      │
+                    │  (Included)  │
                     └─────────────┘
 
 ┌─────────────┐     ┌─────────────┐
-│ Cloudflare  │     │   阿里云    │
-│     R2      │     │   邮件推送   │
-│   10GB 免费  │     │  2000 封免费 │
+│ Cloudflare  │     │   Alibaba   │
+│     R2      │     │  DirectMail │
+│  10GB free  │     │  2000 free  │
 └─────────────┘     └─────────────┘
 ```
 
-**步骤**
-1. Vercel 部署前端（绑定 GitHub 自动部署）
-2. Railway 部署后端 + 数据库（$5 额度用完前迁移）
-3. Cloudflare R2 存储用户上传的文件
-4. 阿里云邮件推送发送邮件
+**Steps**
+1. Deploy frontend on Vercel (bind GitHub for automatic deployment)
+2. Deploy backend + database on Railway (migrate before the $5 credit runs out)
+3. Use Cloudflare R2 to store user-uploaded files
+4. Use Alibaba Cloud DirectMail to send emails
 
-**额度用完后怎么办？**
-- Railway $5 用完后，可以：
-  - 迁移到 Render 免费层（但 CPU 会休眠）
-  - 迁移到 Neon 免费数据库 + Railway/Render 无状态后端
-  - 付费 $7-15/月继续使用 Railway
+**What to do after the quota runs out?**
+- After Railway's $5 runs out, you can:
+  - Migrate to Render's free tier (but the CPU will sleep)
+  - Migrate to Neon's free database + a stateless backend on Railway/Render
+  - Pay $7-15/month to continue using Railway
 
 ---
 
-### 方案 B: Vercel + Render + Neon（完全免费但有限制）
+### Plan B: Vercel + Render + Neon (Completely free but limited)
 
-**月成本：$0**
+**Monthly cost: $0**
 
 ```
 ┌─────────────┐     ┌─────────────┐
 │   Vercel    │     │   Render    │
-│   (前端)    │     │   (后端)    │
-│   免费      │     │   免费层    │
+│  (Frontend) │     │  (Backend)  │
+│    Free     │     │  Free tier  │
 └─────────────┘     └──────┬──────┘
                            │
                     ┌──────▼──────┐
                     │    Neon     │
                     │  PostgreSQL │
-                    │  0.5GB 免费  │
+                    │  0.5GB free  │
                     └─────────────┘
 ```
 
-**Render 免费层限制**
-- CPU：共享，性能较低
-- 休眠：15 分钟无请求后休眠，下次请求需等待 30 秒唤醒
-- 适合：测试、演示、极低频使用
+**Render Free Tier Limitations**
+- CPU: Shared, lower performance
+- Sleep: Sleeps after 15 minutes without requests; the next request waits 30 seconds to wake up
+- Suitable for: Testing, demos, very low-frequency use
 
-**Neon 免费层限制**
-- 存储：0.5GB
-- 计算：Serverless，按用量计费（免费额度内够用）
+**Neon Free Tier Limitations**
+- Storage: 0.5GB
+- Compute: Serverless, billed by usage (sufficient within the free quota)
 
 ---
 
-### 方案 C: 完全本地部署（开发/内网测试）
+### Plan C: Fully Local Deployment (Development/Intranet testing)
 
-**月成本：$0**
+**Monthly cost: $0**
 
-如果你只是想开发测试，或者在内网使用：
+If you just want to develop and test, or use it on an intranet:
 
 ```bash
-# 本地运行所有服务
+# Run all services locally
 docker compose up -d
 
-# 前端：http://localhost:3000
-# 后端：http://localhost:3001
-# 数据库：localhost:5432
+# Frontend: http://localhost:3000
+# Backend: http://localhost:3001
+# Database: localhost:5432
 ```
 
-**优点**
-- 完全免费
-- 数据完全本地控制
-- 无需担心额度
+**Pros**
+- Completely free
+- Full local control of data
+- No need to worry about quotas
 
-**缺点**
-- 只能本地访问
-- 需要自己维护服务器
-- 无法分享给其他人使用
+**Cons**
+- Only accessible locally
+- You must maintain the server yourself
+- Cannot share with others
 
 ---
 
-## 免费方案的问题和解决方案
+## Problems and Solutions for the Free Plan
 
-### 问题 1: Railway $5 额度用完后怎么办？
+### Problem 1: What to do after Railway's $5 credit runs out?
 
-**解决方案**
-1. 迁移到 **Neon (免费数据库)** + **Render (免费后端)**
-2. 拆分服务：前端 Vercel + 后端多账号 Railway
-3. 付费升级 Railway ($7/月起)
+**Solutions**
+1. Migrate to **Neon (free database)** + **Render (free backend)**
+2. Split services: Vercel frontend + multi-account Railway backend
+3. Pay to upgrade Railway (starting at $7/month)
 
-**迁移步骤 (Railway → Neon + Render)**
+**Migration Steps (Railway → Neon + Render)**
 ```bash
-# 1. 创建 Neon 数据库
-# neon.tech 注册 → 创建项目 → 获取连接字符串
+# 1. Create a Neon database
+# Register at neon.tech → create project → get the connection string
 
-# 2. 导出 Railway 数据
+# 2. Export Railway data
 pg_dump $RAILWAY_DB_URL > backup.sql
 
-# 3. 导入到 Neon
+# 3. Import into Neon
 psql $NEON_DB_URL < backup.sql
 
-# 4. 更新 Render 环境变量
+# 4. Update Render environment variables
 DATABASE_URL=postgresql://...
 
-# 5. 重新部署
+# 5. Redeploy
 ```
 
 ---
 
-### 问题 2: 文件存储 10GB 用完后怎么办？
+### Problem 2: What to do after the 10GB file storage runs out?
 
-**解决方案**
-1. 清理无用文件（用户删除的计划关联文件）
-2. 压缩上传的图片/视频
-3. 升级 Cloudflare R2 ($0.015/GB，很便宜)
-4. 限制用户上传文件大小和数量
+**Solutions**
+1. Clean up unused files (files linked to plans deleted by users)
+2. Compress uploaded images/videos
+3. Upgrade Cloudflare R2 ($0.015/GB, very cheap)
+4. Limit the size and number of files users can upload
 
-**优化建议**
+**Optimization Suggestions**
 ```env
-# 限制上传大小
+# Limit upload size
 MAX_UPLOAD_SIZE=5242880  # 5MB
 
-# 图片自动压缩
-# 使用 sharp 库在上传时压缩
+# Automatic image compression
+# Use the sharp library to compress on upload
 
-# 视频转码
-# 使用 ffmpeg 压缩视频
+# Video transcoding
+# Use ffmpeg to compress videos
 ```
 
 ---
 
-### 问题 3: 邮件 2000 封/天用完后怎么办？
+### Problem 3: What to do after the 2000 emails/day runs out?
 
-**解决方案**
-1. 降低提醒频率（从每天改为每周）
-2. 只发送关键提醒（连续 3 次、7 次未打卡）
-3. 添加多个邮件账号轮换
-4. 升级付费计划（一般用不完）
+**Solutions**
+1. Lower the reminder frequency (from daily to weekly)
+2. Only send critical reminders (3 or 7 consecutive missed check-ins)
+3. Add multiple rotating email accounts
+4. Upgrade to a paid plan (usually not needed)
 
-**实际用量估算**
+**Actual Usage Estimate**
 ```
-假设 100 个活跃用户：
-- 注册确认邮件：100 封（一次性）
-- 密码找回：极少
-- 缺卡提醒：假设 10% 用户缺卡，每人 1 封 = 10 封/天
-- 计划完成祝贺：假设每天 2 人完成 = 2 封/天
+Assuming 100 active users:
+- Registration confirmation emails: 100 (one-time)
+- Password recovery: very rare
+- Missed check-in reminders: assuming 10% of users miss, 1 email each = 10/day
+- Plan completion congratulations: assuming 2 people complete per day = 2/day
 
-合计：约 12-20 封/天 << 2000 封
+Total: about 12-20/day << 2000
 ```
 
 ---
 
-### 问题 4: 免费层的性能问题
+### Problem 4: Performance issues of the free tier
 
-| 问题 | 表现 | 解决方案 |
+| Problem | Symptom | Solution |
 |------|------|----------|
-| Render 休眠 | 首次请求等待 30 秒 | 使用 UptimeRobot 每 10 分钟 ping 一次 |
-| 数据库慢 | 查询延迟高 | 添加 Redis 缓存（Upstash 免费层） |
-| 带宽限制 | 图片加载慢 | 使用 CDN（Cloudflare 免费） |
+| Render sleep | First request waits 30 seconds | Use UptimeRobot to ping every 10 minutes |
+| Slow database | High query latency | Add Redis caching (Upstash free tier) |
+| Bandwidth limit | Slow image loading | Use a CDN (Cloudflare free) |
 
 ---
 
-### 问题 5: 数据备份
+### Problem 5: Data backup
 
-**免费方案的备份策略**
+**Backup Strategy for the Free Plan**
 
 ```bash
-# Railway/Nech 数据库自动备份
-# - Railway: 自动每日备份（付费功能）
-# - Neon: 需要手动导出
+# Railway/Neon database automatic backup
+# - Railway: automatic daily backup (paid feature)
+# - Neon: requires manual export
 
-# 手动备份脚本
+# Manual backup script
 #!/bin/bash
 pg_dump $DATABASE_URL > backup_$(date +%Y%m%d).sql
-# 存储到本地或上传到 GitHub Private Repo
+# Store locally or upload to a GitHub Private Repo
 ```
 
-**推荐**
-- 开发阶段：本地定期 `pg_dump`
-- 生产阶段：使用付费层的自动备份，或自建备份脚本
+**Recommendation**
+- Development phase: regular local `pg_dump`
+- Production phase: use the paid tier's automatic backups, or build your own backup script
 
 ---
 
-## 推荐路线
+## Recommended Roadmap
 
-### 阶段 1: 开发测试（$0/月）
-- 本地 Docker 开发
-- 完全免费
+### Phase 1: Development & Testing ($0/month)
+- Local Docker development
+- Completely free
 
-### 阶段 2: 内测上线（$0/月，3-6 个月）
-- Vercel 前端
-- Railway 后端（$5 额度）
-- Cloudflare R2 存储
-- 阿里云邮件推送
+### Phase 2: Beta Launch ($0/month, 3-6 months)
+- Vercel frontend
+- Railway backend ($5 credit)
+- Cloudflare R2 storage
+- Alibaba Cloud DirectMail
 
-### 阶段 3: 正式运营（约 ¥50-100/月）
-- 当 Railway $5 用完后
-- 迁移到云服务器或付费 PaaS
-- 根据实际用户数调整配置
+### Phase 3: Official Operation (about ¥50-100/month)
+- After Railway's $5 runs out
+- Migrate to a cloud server or paid PaaS
+- Adjust configuration based on actual user count
 
 ---
 
-## 部署方案
+## Deployment Plans
 
-### 方案一：Docker Compose 一键部署（推荐初学者）
+### Plan One: Docker Compose One-Click Deployment (Recommended for beginners)
 
-**架构图**
+**Architecture Diagram**
 ```
 ┌─────────────────────────────────────────────────────┐
-│              云服务器 (Ubuntu 22.04)                 │
+│              Cloud Server (Ubuntu 22.04)             │
 │  ┌───────────────────────────────────────────────┐  │
-│  │  Nginx (反向代理 + HTTPS)                      │  │
+│  │  Nginx (Reverse Proxy + HTTPS)                 │  │
 │  │  :80, :443                                    │  │
 │  └───────────────────────────────────────────────┘  │
 │           │                    │                    │
 │  ┌────────▼───────┐   ┌────────▼───────┐           │
 │  │  Frontend      │   │  Backend API   │           │
-│  │  (静态文件)     │   │  (PM2/Node)    │           │
+│  │  (Static files)│   │  (PM2/Node)    │           │
 │  │  :3000         │   │  :3001         │           │
 │  └────────────────┘   └────────┬───────┘           │
 │                                │                    │
@@ -264,57 +264,57 @@ pg_dump $DATABASE_URL > backup_$(date +%Y%m%d).sql
 │                       └────────────────┘           │
 │                                                    │
 │  ┌────────────────┐   ┌────────────────┐           │
-│  │  邮件服务       │   │  文件存储       │           │
-│  │  (SMTP 外部)    │   │  (本地/OSS)     │           │
+│  │  Email Service │   │  File Storage  │           │
+│  │  (External SMTP)│   │  (Local/OSS)   │           │
 │  └────────────────┘   └────────────────┘           │
 └─────────────────────────────────────────────────────┘
 ```
 
-**服务器要求**
-| 配置 | 要求 |
+**Server Requirements**
+| Spec | Requirement |
 |------|------|
-| CPU | 2 核或以上 |
-| 内存 | 4GB 或以上 |
-| 存储 | 40GB SSD |
-| 系统 | Ubuntu 22.04 LTS |
-| 网络 | 公网 IP，开放 80/443 端口 |
+| CPU | 2 cores or more |
+| Memory | 4GB or more |
+| Storage | 40GB SSD |
+| OS | Ubuntu 22.04 LTS |
+| Network | Public IP, ports 80/443 open |
 
-**部署步骤**
+**Deployment Steps**
 
 ```bash
-# 1. 购买并配置服务器
-# 阿里云/腾讯云购买 ECS → 选择 Ubuntu 22.04 → 设置 SSH 密钥
+# 1. Purchase and configure a server
+# Buy an ECS on Alibaba Cloud/Tencent Cloud → choose Ubuntu 22.04 → set up SSH key
 
-# 2. SSH 登录服务器
+# 2. SSH into the server
 ssh root@your-server-ip
 
-# 3. 安装 Docker
+# 3. Install Docker
 curl -fsSL https://get.docker.com | sh
 systemctl enable docker
 systemctl start docker
 
-# 4. 安装 Docker Compose
-docker compose version  # 确认已安装
+# 4. Install Docker Compose
+docker compose version  # confirm it is installed
 
-# 5. 克隆项目
+# 5. Clone the project
 git clone <your-repo> /opt/rehab-project
 cd /opt/rehab-project
 
-# 6. 配置环境变量
+# 6. Configure environment variables
 cp .env.example .env
-nano .env  # 编辑配置
+nano .env  # edit configuration
 
-# 7. 启动服务
+# 7. Start services
 docker compose up -d
 
-# 8. 运行数据库迁移
+# 8. Run database migrations
 docker compose exec api npx prisma migrate deploy
 
-# 9. 创建管理员账号
+# 9. Create an admin account
 docker compose exec api npm run create-admin
 ```
 
-**docker-compose.yml 示例**
+**docker-compose.yml Example**
 ```yaml
 version: '3.8'
 
@@ -369,24 +369,24 @@ volumes:
   uploads:
 ```
 
-**成本估算**
-| 项目 | 费用 |
+**Cost Estimate**
+| Item | Cost |
 |------|------|
-| 云服务器 (2 核 4G) | ¥80/月 |
-| 域名 | ¥6/月 (¥70/年) |
-| 对象存储 | ¥10-30/月 |
-| 邮件服务 | 免费 (2000 封/天内) |
-| **合计** | **约 ¥100-120/月** |
+| Cloud server (2-core 4G) | ¥80/month |
+| Domain | ¥6/month (¥70/year) |
+| Object storage | ¥10-30/month |
+| Email service | Free (within 2000 emails/day) |
+| **Total** | **about ¥100-120/month** |
 
 ---
 
-### 方案二：Vercel + Railway 云部署（免运维）
+### Plan Two: Vercel + Railway Cloud Deployment (No ops)
 
-**架构图**
+**Architecture Diagram**
 ```
 ┌─────────────────┐     ┌─────────────────┐
 │    Vercel       │     │    Railway      │
-│   (前端静态)     │     │  (后端 API)      │
+│ (Frontend static)│     │  (Backend API)  │
 │   :443 HTTPS    │────▶│   :443 HTTPS    │
 │                 │     │                 │
 │ - React SPA     │     │ - Express API   │
@@ -396,35 +396,35 @@ volumes:
                                  │
                           ┌──────▼─────────┐
                           │   PostgreSQL   │
-                          │   (托管数据库)  │
+                          │ (Managed DB)   │
                           └────────────────┘
 
 ┌─────────────────┐     ┌─────────────────┐
 │   Cloudflare    │     │   SendGrid/     │
-│      R2         │     │   阿里云邮件     │
-│  (文件存储)      │     │   (邮件服务)     │
+│      R2         │     │  Alibaba Email  │
+│  (File storage) │     │  (Email service)│
 └─────────────────┘     └─────────────────┘
 ```
 
-**部署步骤**
+**Deployment Steps**
 
-#### 前端部署到 Vercel
+#### Deploy Frontend to Vercel
 
 ```bash
-# 1. 全局安装 Vercel CLI
+# 1. Install Vercel CLI globally
 npm install -g vercel
 
-# 2. 登录 Vercel
+# 2. Log in to Vercel
 vercel login
 
-# 3. 进入前端目录
+# 3. Enter the frontend directory
 cd apps/web
 
-# 4. 部署
+# 4. Deploy
 vercel --prod
 ```
 
-**Vercel 配置 (.vercel/project.json)**
+**Vercel Configuration (.vercel/project.json)**
 ```json
 {
   "projectId": "prj_xxx",
@@ -432,31 +432,31 @@ vercel --prod
 }
 ```
 
-**Vercel 环境变量**
+**Vercel Environment Variables**
 ```
 NEXT_PUBLIC_API_URL=https://your-api-production.up.railway.app
 NEXT_PUBLIC_APP_URL=https://your-app.vercel.app
 ```
 
-#### 后端部署到 Railway
+#### Deploy Backend to Railway
 
 ```bash
-# 1. 安装 Railway CLI
+# 1. Install Railway CLI
 npm install -g @railway/cli
 
-# 2. 登录
+# 2. Log in
 railway login
 
-# 3. 进入后端目录
+# 3. Enter the backend directory
 cd apps/api
 
-# 4. 创建项目
+# 4. Create a project
 railway init
 
-# 5. 添加 PostgreSQL
+# 5. Add PostgreSQL
 railway add postgresql
 
-# 6. 设置环境变量
+# 6. Set environment variables
 railway variables set NODE_ENV=production
 railway variables set JWT_SECRET=$(openssl rand -hex 32)
 railway variables set MAIL_HOST=smtp.163.com
@@ -464,35 +464,35 @@ railway variables set MAIL_PORT=465
 railway variables set MAIL_USER=your-email@163.com
 railway variables set MAIL_PASS=your-smtp-pass
 
-# 7. 部署
+# 7. Deploy
 railway up
 ```
 
-#### 配置自定义域名
+#### Configure a Custom Domain
 
 ```bash
-# Railway 域名
+# Railway domain
 railway domains add api.your-domain.com
 
-# Vercel 域名在 Vercel 控制台配置
+# Configure the Vercel domain in the Vercel console
 ```
 
-**成本估算**
-| 项目 | 免费额度 | 付费价格 |
+**Cost Estimate**
+| Item | Free Quota | Paid Price |
 |------|----------|----------|
-| Vercel | 100GB 带宽/月 | $20/月 (Pro) |
-| Railway | $5 试用 | $7-15/月 (按用量) |
-| Cloudflare R2 | 10GB/月 | $0.015/GB |
-| 域名 | - | $12/年 |
-| **合计** | **首月$5，之后约$20-40/月** |
+| Vercel | 100GB bandwidth/month | $20/month (Pro) |
+| Railway | $5 trial | $7-15/month (by usage) |
+| Cloudflare R2 | 10GB/month | $0.015/GB |
+| Domain | - | $12/year |
+| **Total** | **$5 first month, then about $20-40/month** |
 
 ---
 
-### 方案三：GitHub Actions CI/CD + 自建服务器
+### Plan Three: GitHub Actions CI/CD + Self-Hosted Server
 
-**工作流程**
+**Workflow**
 ```
-开发者推送代码
+Developer pushes code
       │
       ▼
 ┌─────────────────┐
@@ -503,18 +503,18 @@ railway domains add api.your-domain.com
     ┌────┴────┐
     ▼         ▼
 ┌─────────┐ ┌─────────┐
-│ 构建镜像 │ │ 运行测试 │
+│Build image│ │Run tests│
 └────┬────┘ └─────────┘
      │
      ▼
 ┌─────────────────┐
-│  推送 Docker Hub │
+│ Push Docker Hub │
 └────────┬────────┘
          │
          ▼
 ┌─────────────────┐
-│  服务器拉取镜像  │
-│  自动重启服务    │
+│ Server pulls image│
+│ Auto-restart svc │
 └─────────────────┘
 ```
 
@@ -553,47 +553,47 @@ jobs:
 
 ---
 
-## 开发环境配置
+## Development Environment Configuration
 
-### 本地开发启动
+### Local Development Startup
 
 ```bash
-# 1. 克隆项目
+# 1. Clone the project
 git clone <your-repo>
 cd rehab-project
 
-# 2. 安装依赖
+# 2. Install dependencies
 npm install
-# 或
+# or
 pnpm install
 
-# 3. 配置环境变量
+# 3. Configure environment variables
 cp .env.example .env
-# 编辑 .env 文件
+# Edit the .env file
 
-# 4. 启动开发服务
+# 4. Start the development server
 npm run dev
-# 或
+# or
 pnpm dev
 
-# 5. 访问应用
-# 前端：http://localhost:3000
-# 后端：http://localhost:3001/api
+# 5. Access the application
+# Frontend: http://localhost:3000
+# Backend: http://localhost:3001/api
 ```
 
 ### .env.example
 
 ```env
-# 数据库
+# Database
 DATABASE_URL=postgresql://rehab:password@localhost:5432/rehab_db
-# 或 SQLite
+# or SQLite
 # DATABASE_URL=file:./dev.db
 
-# JWT 配置
+# JWT configuration
 JWT_SECRET=your-development-jwt-secret-change-in-prod
 JWT_EXPIRES_IN=7d
 
-# 邮件服务
+# Email service
 MAIL_HOST=smtp.163.com
 MAIL_PORT=465
 MAIL_SECURE=true
@@ -601,69 +601,69 @@ MAIL_USER=your-email@163.com
 MAIL_PASS=your-smtp-password
 MAIL_FROM=noreply@your-domain.com
 
-# 应用配置
+# Application configuration
 NODE_ENV=development
 API_URL=http://localhost:3001
 FRONTEND_URL=http://localhost:3000
 
-# 文件存储
+# File storage
 UPLOAD_DIR=./uploads
 MAX_UPLOAD_SIZE=10485760
 
-# 定时任务
+# Scheduled tasks
 CHECKIN_REMINDER_CRON=0 9 * * *
 ```
 
 ---
 
-## 文件存储方案
+## File Storage Plan
 
-### 开发环境
-- 本地文件系统存储
-- 路径：`./uploads/`
-- 分类：`/images`, `/videos`, `/avatars`
+### Development Environment
+- Local filesystem storage
+- Path: `./uploads/`
+- Categories: `/images`, `/videos`, `/avatars`
 
-### 生产环境
+### Production Environment
 
-| 方案 | 优点 | 缺点 | 成本 |
+| Plan | Pros | Cons | Cost |
 |------|------|------|------|
-| **本地存储** | 简单、无额外成本 | 扩展性差、备份麻烦 | 包含在服务器内 |
-| **阿里云 OSS** | 稳定、CDN 加速 | 需要额外配置 | ¥20-50/月 |
-| **Cloudflare R2** | 无出口流量费、兼容 S3 | 国内访问较慢 | 10GB 免费 |
-| **AWS S3** | 全球最成熟 | 出口流量费高 | $0.023/GB |
+| **Local storage** | Simple, no extra cost | Poor scalability, troublesome backups | Included in the server |
+| **Alibaba Cloud OSS** | Stable, CDN acceleration | Requires extra configuration | ¥20-50/month |
+| **Cloudflare R2** | No egress traffic fee, S3-compatible | Slower access from within China | 10GB free |
+| **AWS S3** | Most mature globally | High egress traffic fee | $0.023/GB |
 
-**推荐：初期用本地存储，用户增长后迁移到 OSS/R2**
-
----
-
-## 完整功能清单
-
-### 管理者功能
-
-| 模块 | 功能点 |
-|------|--------|
-| 动作库管理 | 增删改查动作、上传媒体文件、多语言录入 |
-| 康复阶段管理 | 定义康复阶段、配置注意事项 |
-| 康复计划模板 | 创建模板、配置各阶段动作 |
-| 锻炼计划模板 | 创建模板、配置每周训练 |
-| 用户管理 | 查看用户列表、禁用/启用账号 |
-| 数据报表 | 用户统计、打卡率、完成率图表 |
-
-### 普通用户功能
-
-| 模块 | 功能点 |
-|------|--------|
-| 账户管理 | 邮箱注册、登录、密码找回、语言偏好 |
-| 手术记录 | 创建/编辑手术信息 |
-| 康复计划 | 基于手术生成计划、每日打卡、自定义调整 |
-| 锻炼计划 | 选择模板创建计划、每日打卡、自定义调整 |
-| 学习中心 | 浏览动作库、观看教学视频（无需登录） |
-| 个人报表 | 打卡历史、完成率、进步曲线 |
-| 消息通知 | 邮件提醒、计划完成祝贺 |
+**Recommendation: Use local storage initially, migrate to OSS/R2 as users grow**
 
 ---
 
-## 数据库 ER 图
+## Complete Feature List
+
+### Administrator Features
+
+| Module | Feature Points |
+|------|--------|
+| Exercise library management | CRUD exercises, upload media files, multilingual entry |
+| Rehab phase management | Define rehab phases, configure precautions |
+| Rehab plan templates | Create templates, configure exercises per phase |
+| Training plan templates | Create templates, configure weekly training |
+| User management | View user list, disable/enable accounts |
+| Data reports | User statistics, check-in rate, completion rate charts |
+
+### Regular User Features
+
+| Module | Feature Points |
+|------|--------|
+| Account management | Email registration, login, password recovery, language preference |
+| Surgery records | Create/edit surgery info |
+| Rehab plan | Generate plan based on surgery, daily check-in, custom adjustments |
+| Training plan | Create plan from template, daily check-in, custom adjustments |
+| Learning center | Browse exercise library, watch instructional videos (no login required) |
+| Personal reports | Check-in history, completion rate, progress curve |
+| Notifications | Email reminders, plan completion congratulations |
+
+---
+
+## Database ER Diagram
 
 ```
 ┌──────────────┐       ┌───────────────┐

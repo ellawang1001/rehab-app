@@ -1,139 +1,139 @@
-# 项目设置完成检查清单
+# Project Setup Completion Checklist
 
-## 已完成的工作
+## Completed Work
 
-### 1. 项目骨架
-- [x] 创建 Monorepo 目录结构
-- [x] 配置根 package.json 和工作区
-- [x] 创建 docker-compose.yml
-- [x] 创建 .env.example 和 .gitignore
-- [x] 创建 README.md 和 QUICKSTART.md
+### 1. Project Skeleton
+- [x] Created the monorepo directory structure
+- [x] Configured the root package.json and workspaces
+- [x] Created docker-compose.yml
+- [x] Created .env.example and .gitignore
+- [x] Created README.md and QUICKSTART.md
 
-### 2. 后端 (apps/api)
-- [x] package.json 配置
-- [x] TypeScript 配置 (tsconfig.json)
-- [x] Vitest 测试配置
-- [x] Prisma Schema (12 个数据模型)
-- [x] 入口文件 (src/index.ts)
+### 2. Backend (apps/api)
+- [x] package.json configuration
+- [x] TypeScript configuration (tsconfig.json)
+- [x] Vitest test configuration
+- [x] Prisma Schema (12 data models)
+- [x] Entry file (src/index.ts)
 - [x] Dockerfile
-- [x] 基础测试文件
+- [x] Basic test files
 
-### 3. 前端 (apps/web)
-- [x] package.json 配置
-- [x] Next.js 配置
-- [x] Tailwind CSS 配置
-- [x] TypeScript 配置
-- [x] Vitest + Testing Library 配置
-- [x] 基础 UI 组件 (Button, Card, Input)
-- [x] 工具函数 (utils.ts)
-- [x] 首页 (App.tsx)
-- [x] 全局样式 (globals.css)
+### 3. Frontend (apps/web)
+- [x] package.json configuration
+- [x] Next.js configuration
+- [x] Tailwind CSS configuration
+- [x] TypeScript configuration
+- [x] Vitest + Testing Library configuration
+- [x] Basic UI components (Button, Card, Input)
+- [x] Utility functions (utils.ts)
+- [x] Home page (App.tsx)
+- [x] Global styles (globals.css)
 - [x] Dockerfile
-- [x] 测试文件和 setup.ts
+- [x] Test files and setup.ts
 
-### 4. 依赖安装
-- [x] 根工作区依赖
-- [x] 后端依赖
-- [x] 前端依赖
+### 4. Dependency Installation
+- [x] Root workspace dependencies
+- [x] Backend dependencies
+- [x] Frontend dependencies
 
 ---
 
-## 下一步操作
+## Next Steps
 
-### 立即可执行
+### Immediately Executable
 
-1. **启动数据库**
+1. **Start the database**
    ```bash
    docker compose up -d db
    ```
 
-2. **初始化数据库**
+2. **Initialize the database**
    ```bash
    cd apps/api
    npx prisma generate
    npx prisma migrate dev --name init
    ```
 
-3. **启动开发服务器**
+3. **Start the development server**
    ```bash
-   # 根目录
+   # Root directory
    npm run dev
    ```
 
-4. **运行测试**
+4. **Run the tests**
    ```bash
    npm test
    ```
 
 ---
 
-## 待开发功能
+## Features to Be Developed
 
-### Phase 2: 管理后台（周 2-3）
-- [ ] 动作库 CRUD API
-- [ ] 文件上传功能
-- [ ] 康复计划模板管理
-- [ ] 锻炼计划模板管理
-- [ ] 管理后台前端页面
+### Phase 2: Admin Backend (Weeks 2-3)
+- [ ] Exercise library CRUD API
+- [ ] File upload feature
+- [ ] Rehab plan template management
+- [ ] Training plan template management
+- [ ] Admin backend frontend pages
 
-### Phase 3: 用户功能（周 4-5）
-- [ ] 用户注册/登录 API
-- [ ] JWT 认证中间件
-- [ ] 手术记录管理
-- [ ] 康复计划生成逻辑
-- [ ] 锻炼计划创建
+### Phase 3: User Features (Weeks 4-5)
+- [ ] User registration/login API
+- [ ] JWT authentication middleware
+- [ ] Surgery record management
+- [ ] Rehab plan generation logic
+- [ ] Training plan creation
 
-### Phase 4: 打卡系统（周 6）
-- [ ] 打卡 CRUD API
-- [ ] 打卡历史记录
-- [ ] 个人统计报表
+### Phase 4: Check-in System (Week 6)
+- [ ] Check-in CRUD API
+- [ ] Check-in history records
+- [ ] Personal statistics reports
 
-### Phase 5: 提醒系统（周 7）
-- [ ] 邮件服务集成
-- [ ] 定时任务调度
-- [ ] 连续缺卡检测
+### Phase 5: Reminder System (Week 7)
+- [ ] Email service integration
+- [ ] Scheduled task scheduling
+- [ ] Consecutive missed check-in detection
 
-### Phase 6: 报表功能（周 8）
-- [ ] 管理员数据报表
-- [ ] 用户进度图表
-
----
-
-## 文件统计
-
-- 配置文件：~15 个
-- 源代码文件：~10 个
-- 测试文件：~3 个
-- UI 组件：~3 个
-- 文档文件：~5 个
+### Phase 6: Reporting Features (Week 8)
+- [ ] Administrator data reports
+- [ ] User progress charts
 
 ---
 
-## 技术栈确认
+## File Statistics
 
-### 后端
+- Configuration files: ~15
+- Source code files: ~10
+- Test files: ~3
+- UI components: ~3
+- Documentation files: ~5
+
+---
+
+## Tech Stack Confirmation
+
+### Backend
 - Express.js
 - Prisma ORM
-- PostgreSQL (开发：SQLite 可选)
+- PostgreSQL (development: SQLite optional)
 - JWT + bcrypt
 - Nodemailer
 - node-cron
 
-### 前端
+### Frontend
 - React 18
 - Tailwind CSS
 - shadcn/ui (Radix UI)
 - TanStack Query
 - React Hook Form
-- Zod 验证
+- Zod validation
 - i18next
 
-### 测试
+### Testing
 - Vitest
 - Testing Library
 - Supertest
 
-### 部署
+### Deployment
 - Docker Compose
-- Vercel (前端)
-- Railway/Render (后端)
+- Vercel (frontend)
+- Railway/Render (backend)

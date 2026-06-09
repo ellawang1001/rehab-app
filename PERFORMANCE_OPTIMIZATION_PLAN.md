@@ -1,40 +1,40 @@
-# 康复助手 - 性能优化实施方案
+# Rehab Assistant - Performance Optimization Implementation Plan
 
-## 问题诊断
+## Problem Diagnosis
 
-### 当前状态
-- **主 Bundle**: 627KB (gzip 176KB)
-- **代码分割**: 无 - 所有页面打包进单一文件
-- **懒加载**: 无 - 21 个页面全部静态导入
-- **首屏加载**: 约 2-3 秒（生产环境）
+### Current State
+- **Main Bundle**: 627KB (gzip 176KB)
+- **Code Splitting**: None - all pages bundled into a single file
+- **Lazy Loading**: None - all 21 pages statically imported
+- **Initial Load**: About 2-3 seconds (production environment)
 
-### 核心问题
-1. `App.tsx` 中所有页面组件静态导入
-2. 没有使用 `React.lazy()` 进行路由级代码分割
-3. Vite 没有配置 `manualChunks` 分离 vendor 代码
-4. hooks 统一从 `hooks/index.ts` 导出，tree-shaking 失效
+### Core Issues
+1. All page components in `App.tsx` are statically imported
+2. `React.lazy()` is not used for route-level code splitting
+3. Vite is not configured with `manualChunks` to separate vendor code
+4. Hooks are uniformly exported from `hooks/index.ts`, breaking tree-shaking
 
 ---
 
-## 优化方案（按优先级）
+## Optimization Plan (by priority)
 
-### P0 - 路由级懒加载 ( React.lazy )
+### P0 - Route-Level Lazy Loading ( React.lazy )
 
-**改造 App.tsx**，将静态导入改为动态导入：
+**Refactor App.tsx** to change static imports into dynamic imports:
 
 ```tsx
-// 修改前
+// Before
 import DashboardPage from './pages/DashboardPage'
 
-// 修改后
+// After
 const DashboardPage = lazy(() => import('./pages/DashboardPage'))
 ```
 
-**完整改造代码见**: `apps/web/src/App.tsx.optimized`
+**Full refactor code at**: `apps/web/src/App.tsx.optimized`
 
-### P0 - Vite 代码分割配置
+### P0 - Vite Code Splitting Configuration
 
-**修改 `vite.config.ts`**，添加 `manualChunks` 配置：
+**Modify `vite.config.ts`** to add `manualChunks` configuration:
 
 ```ts
 build: {
@@ -52,14 +52,14 @@ build: {
 }
 ```
 
-### P1 - 优化 Hooks 导入
+### P1 - Optimize Hooks Imports
 
-**修改前（低效）：**
+**Before (inefficient):**
 ```tsx
 import { useRehabTemplates, useFitnessPlans } from '@/hooks'
 ```
 
-**修改后（推荐）：**
+**After (recommended):**
 ```tsx
 import { useRehabTemplates } from '@/hooks/useTemplateList'
 import { useUserFitnessPlans } from '@/hooks/useFitnessPlans'
@@ -67,79 +67,79 @@ import { useUserFitnessPlans } from '@/hooks/useFitnessPlans'
 
 ---
 
-## 预期效果
+## Expected Results
 
-| 指标 | 优化前 | 优化后 | 提升 |
+| Metric | Before | After | Improvement |
 |------|--------|--------|------|
-| 初始 JS | 627KB | 80-120KB | ↓ 85% |
-| 首屏时间 | ~2.5s | ~0.8s | ↓ 68% |
-| 页面切换 | 卡顿 | 流畅 | 显著改善 |
+| Initial JS | 627KB | 80-120KB | ↓ 85% |
+| First Screen Time | ~2.5s | ~0.8s | ↓ 68% |
+| Page Switching | Laggy | Smooth | Significant improvement |
 
-### Bundle 分割后结构
+### Bundle Structure After Splitting
 
 ```
 assets/
-├── index.js           # 入口 (~50KB)
-├── LoginPage.js       # 懒加载页面
-├── DashboardPage.js   # 懒加载页面
-├── react-vendor.js    # React 核心 (~45KB)
+├── index.js           # Entry (~50KB)
+├── LoginPage.js       # Lazy-loaded page
+├── DashboardPage.js   # Lazy-loaded page
+├── react-vendor.js    # React core (~45KB)
 ├── react-query.js     # React Query (~25KB)
 ├── ui-vendor.js       # Radix UI (~35KB)
-└── utils-vendor.js    # 工具库 (~40KB)
+└── utils-vendor.js    # Utility libraries (~40KB)
 ```
 
 ---
 
-## 实施步骤
+## Implementation Steps
 
-### 第一步：改造 App.tsx (30 分钟)
-1. 将所有页面导入改为 `lazy()`
-2. 添加 `Suspense` 包裹 `Routes`
-3. 创建统一的 `PageLoader` 组件
+### Step 1: Refactor App.tsx (30 minutes)
+1. Change all page imports to `lazy()`
+2. Add `Suspense` wrapping `Routes`
+3. Create a unified `PageLoader` component
 
-### 第二步：配置 Vite (15 分钟)
-1. 修改 `vite.config.ts`
-2. 添加 `manualChunks` 配置
-3. 重新构建测试
+### Step 2: Configure Vite (15 minutes)
+1. Modify `vite.config.ts`
+2. Add `manualChunks` configuration
+3. Rebuild and test
 
-### 第三步：优化 Hooks (可选，30 分钟)
-1. 移除 `hooks/index.ts` 的统一导出
-2. 更新各页面的 import 语句
+### Step 3: Optimize Hooks (optional, 30 minutes)
+1. Remove the unified export from `hooks/index.ts`
+2. Update import statements in each page
 
 ---
 
-## 验证方法
+## Verification Methods
 
-### 构建分析
+### Build Analysis
 ```bash
 cd apps/web
 npm run build
 ```
 
-查看输出：
-- 确认生成多个 chunk 文件
-- 检查 vendor 文件是否独立
+Check the output:
+- Confirm multiple chunk files are generated
+- Check whether vendor files are independent
 
-### Lighthouse 测试
-1. 打开 Chrome DevTools → Lighthouse
-2. 运行性能测试
-3. 对比优化前后分数
+### Lighthouse Testing
+1. Open Chrome DevTools → Lighthouse
+2. Run the performance test
+3. Compare scores before and after optimization
 
-### Network 面板
-1. 打开 Network 面板
-2. 刷新页面
-3. 确认只加载必要的 chunk
-4. 切换路由时观察新增请求
-
----
-
-## 注意事项
-
-1. **Suspense fallback**: 确保 loading 状态有骨架屏
-2. **错误边界**: 懒加载组件需要错误边界处理
-3. **预加载**: 高频页面可使用 `preload` 提前加载
-4. **SEO**: 落地页（LandingPage）不建议懒加载
+### Network Panel
+1. Open the Network panel
+2. Refresh the page
+3. Confirm only necessary chunks are loaded
+4. Observe new requests when switching routes
 
 ---
 
-生成日期：2026-04-03
+## Notes
+
+1. **Suspense fallback**: Ensure the loading state has a skeleton screen
+2. **Error boundaries**: Lazy-loaded components need error boundary handling
+3. **Preloading**: High-frequency pages can use `preload` to load ahead of time
+4. **SEO**: The landing page (LandingPage) is not recommended for lazy loading
+
+---
+
+Generated: 2026-04-03

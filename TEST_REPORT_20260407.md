@@ -1,50 +1,50 @@
-# 康复助手 - 完整测试报告
+# Rehab Assistant - Full Test Report
 
-**生成日期**: 2026-04-07  
-**测试人**: Claude Code  
-**测试范围**: 前后端全量代码 + 核心功能流程
+**Generated Date**: 2026-04-07  
+**Tester**: Claude Code  
+**Test Scope**: Full frontend and backend code + core feature flows
 
 ---
 
-## 一、测试执行摘要
+## 1. Test Execution Summary
 
-### 1.1 测试结果概览
+### 1.1 Test Results Overview
 
-| 测试类别 | 通过 | 失败 | 跳过 | 通过率 |
+| Test Category | Passed | Failed | Skipped | Pass Rate |
 |----------|------|------|------|--------|
-| 后端单元测试 | 25 | 1 | 0 | 96.2% |
-| 前端单元测试 | 6 | 2 | 0 | 75.0% |
-| **总计** | **31** | **3** | **0** | **91.2%** |
+| Backend unit tests | 25 | 1 | 0 | 96.2% |
+| Frontend unit tests | 6 | 2 | 0 | 75.0% |
+| **Total** | **31** | **3** | **0** | **91.2%** |
 
-### 1.2 测试耗时
-- 后端测试：~872ms
-- 前端测试：~2.01s
+### 1.2 Test Duration
+- Backend tests: ~872ms
+- Frontend tests: ~2.01s
 
 ---
 
-## 二、后端测试详情
+## 2. Backend Test Details
 
-### 2.1 测试文件覆盖
+### 2.1 Test File Coverage
 
-| 文件 | 用例数 | 状态 | 耗时 |
+| File | Cases | Status | Duration |
 |------|--------|------|------|
-| `index.test.ts` | 2 | ✅ 通过 | 3ms |
-| `controllers/exercise.controller.test.ts` | 10 | ✅ 通过 | 105ms |
-| `utils/token.test.ts` | 5 | ✅ 通过 | 86ms |
-| `routes/auth.routes.test.ts` | 9 | ❌ 1 失败 | 268ms |
+| `index.test.ts` | 2 | ✅ Passed | 3ms |
+| `controllers/exercise.controller.test.ts` | 10 | ✅ Passed | 105ms |
+| `utils/token.test.ts` | 5 | ✅ Passed | 86ms |
+| `routes/auth.routes.test.ts` | 9 | ❌ 1 failed | 268ms |
 
-### 2.2 失败用例分析
+### 2.2 Failed Case Analysis
 
-#### ❌ `routes/auth.routes.test.ts` - 密码长度验证失败
+#### ❌ `routes/auth.routes.test.ts` - Password length validation failed
 
-**测试用例**: `应该拒绝密码长度不足的注册`
+**Test Case**: `应该拒绝密码长度不足的注册`
 
-**期望**: 返回 400 状态码，错误信息 "密码长度至少为 8 位"
+**Expected**: Return 400 status code, error message "密码长度至少为 8 位"
 
-**实际**: 返回 201 状态码（注册成功）
+**Actual**: Returned 201 status code (registration succeeded)
 
-**根本原因**: 
-查看 `auth.controller.ts:27-30` 发现后端验证密码长度为 5 位：
+**Root Cause**: 
+Inspecting `auth.controller.ts:27-30` reveals the backend validates the password length as 5 characters:
 ```typescript
 if (password.length < 5) {
   res.status(400).json({ error: '密码长度至少为 5 位' })
@@ -52,369 +52,369 @@ if (password.length < 5) {
 }
 ```
 
-但测试用例期望的是 8 位验证。
+But the test case expects 8-character validation.
 
-**注意**: 这与代码审查报告中的发现相反！实际情况是：
-- 后端验证：5 位（已降低要求）
-- 测试期望：8 位（旧标准）
-- 前端验证：5 位（与后端一致）
+**Note**: This is the opposite of the finding in the code review report! The actual situation is:
+- Backend validation: 5 characters (requirement lowered)
+- Test expectation: 8 characters (old standard)
+- Frontend validation: 5 characters (consistent with backend)
 
-**建议**: 更新测试用例以匹配当前后端逻辑，或统一提升密码强度要求至 8 位。
+**Recommendation**: Update the test case to match the current backend logic, or unify the password strength requirement to 8 characters.
 
-### 2.3 后测试用例详情
+### 2.3 Backend Test Case Details
 
-#### ✅ `auth.routes.test.ts` - 认证路由测试
+#### ✅ `auth.routes.test.ts` - Authentication route tests
 
-| # | 用例 | 状态 |
+| # | Case | Status |
 |---|------|------|
-| 1 | 成功注册新用户 | ✅ |
-| 2 | 拒绝缺少邮箱的注册 | ✅ |
-| 3 | 拒绝缺少密码的注册 | ✅ |
-| 4 | 拒绝格式错误的邮箱 | ✅ |
-| 5 | ~~拒绝密码长度不足的注册~~ | ❌ |
-| 6 | 拒绝重复邮箱注册 | ✅ |
-| 7 | 成功登录 | ✅ |
-| 8 | 拒绝错误的密码 | ✅ |
-| 9 | 拒绝不存在的用户 | ✅ |
+| 1 | Successfully register new user | ✅ |
+| 2 | Reject registration missing email | ✅ |
+| 3 | Reject registration missing password | ✅ |
+| 4 | Reject malformed email | ✅ |
+| 5 | ~~Reject registration with insufficient password length~~ | ❌ |
+| 6 | Reject duplicate email registration | ✅ |
+| 7 | Successful login | ✅ |
+| 8 | Reject wrong password | ✅ |
+| 9 | Reject non-existent user | ✅ |
 
-#### ✅ `exercise.controller.test.ts` - 锻炼动作控制器测试
+#### ✅ `exercise.controller.test.ts` - Exercise controller tests
 
-| # | 用例 | 状态 |
+| # | Case | Status |
 |---|------|------|
-| 1 | getExercises - 获取所有动作 | ✅ |
-| 2 | getExercises - 按类型过滤 | ✅ |
-| 3 | getExercises - 仅返回活跃动作 | ✅ |
-| 4 | getExerciseById - 获取单个动作 | ✅ |
-| 5 | getExerciseById - 不存在的动作 | ✅ |
-| 6 | createExercise - 创建新动作 | ✅ |
-| 7 | createExercise - 缺少必填字段 | ✅ |
-| 8 | updateExercise - 更新动作 | ✅ |
-| 9 | updateExercise - 不存在的动作 | ✅ |
-| 10 | deleteExercise - 删除动作 | ✅ |
+| 1 | getExercises - get all exercises | ✅ |
+| 2 | getExercises - filter by type | ✅ |
+| 3 | getExercises - return only active exercises | ✅ |
+| 4 | getExerciseById - get a single exercise | ✅ |
+| 5 | getExerciseById - non-existent exercise | ✅ |
+| 6 | createExercise - create new exercise | ✅ |
+| 7 | createExercise - missing required fields | ✅ |
+| 8 | updateExercise - update exercise | ✅ |
+| 9 | updateExercise - non-existent exercise | ✅ |
+| 10 | deleteExercise - delete exercise | ✅ |
 
-#### ✅ `utils/token.test.ts` - JWT 工具函数测试
+#### ✅ `utils/token.test.ts` - JWT utility function tests
 
-| # | 用例 | 状态 |
+| # | Case | Status |
 |---|------|------|
-| 1 | hashPassword - 哈希密码 | ✅ |
-| 2 | verifyPassword - 验证正确密码 | ✅ |
-| 3 | verifyPassword - 验证错误密码 | ✅ |
-| 4 | generateToken - 生成 JWT | ✅ |
-| 5 | verifyToken - 验证令牌 | ✅ |
+| 1 | hashPassword - hash password | ✅ |
+| 2 | verifyPassword - verify correct password | ✅ |
+| 3 | verifyPassword - verify wrong password | ✅ |
+| 4 | generateToken - generate JWT | ✅ |
+| 5 | verifyToken - verify token | ✅ |
 
 ---
 
-## 三、前端测试详情
+## 3. Frontend Test Details
 
-### 3.1 测试文件覆盖
+### 3.1 Test File Coverage
 
-| 文件 | 用例数 | 状态 | 耗时 |
+| File | Cases | Status | Duration |
 |------|--------|------|------|
-| `lib/utils.test.ts` | 3 | ✅ 通过 | 5ms |
-| `components/ui/Button.test.tsx` | 5 | ❌ 2 失败 | 91ms |
+| `lib/utils.test.ts` | 3 | ✅ Passed | 5ms |
+| `components/ui/Button.test.tsx` | 5 | ❌ 2 failed | 91ms |
 
-### 3.2 失败用例分析
+### 3.2 Failed Case Analysis
 
-#### ❌ `Button.test.tsx` - 变体样式测试失败
+#### ❌ `Button.test.tsx` - Variant style test failed
 
-**测试用例**: `支持不同的变体`
+**Test Case**: `支持不同的变体`
 
-**期望**: 按钮有 `bg-primary` 类
+**Expected**: Button has the `bg-primary` class
 
-**实际**: 按钮使用渐变样式 `bg-gradient-to-r from-purple-500 to-indigo-500`
+**Actual**: Button uses gradient style `bg-gradient-to-r from-purple-500 to-indigo-500`
 
-**根本原因**: 
-Button 组件已更新为自定义设计系统，使用渐变背景而非传统的 `bg-primary`：
+**Root Cause**: 
+The Button component has been updated to a custom design system, using a gradient background instead of the traditional `bg-primary`:
 ```typescript
 default: "bg-gradient-to-r from-purple-500 to-indigo-500 text-white..."
 ```
 
-**建议**: 更新测试用例以匹配当前的设计系统。
+**Recommendation**: Update the test case to match the current design system.
 
-#### ❌ `Button.test.tsx` - 尺寸样式测试失败
+#### ❌ `Button.test.tsx` - Size style test failed
 
-**测试用例**: `支持不同的尺寸`
+**Test Case**: `支持不同的尺寸`
 
-**期望**: 默认尺寸有 `h-10` 类
+**Expected**: Default size has the `h-10` class
 
-**实际**: 默认尺寸使用 `h-9`
+**Actual**: Default size uses `h-9`
 
-**根本原因**: 
-Button 组件的默认尺寸已从 `h-10` 改为 `h-9`：
+**Root Cause**: 
+The Button component's default size has changed from `h-10` to `h-9`:
 ```typescript
 default: "h-9 gap-1.5 px-3..."
 ```
 
-**建议**: 更新测试用例以匹配当前的尺寸标准。
+**Recommendation**: Update the test case to match the current size standard.
 
-### 3.3 前端测试用例详情
+### 3.3 Frontend Test Case Details
 
-#### ✅ `utils.test.ts` - 工具函数测试
+#### ✅ `utils.test.ts` - Utility function tests
 
-| # | 用例 | 状态 |
+| # | Case | Status |
 |---|------|------|
-| 1 | cn() 合并类名 | ✅ |
-| 2 | cn() 处理假值 | ✅ |
-| 3 | cn() 处理条件类名 | ✅ |
+| 1 | cn() merge class names | ✅ |
+| 2 | cn() handle falsy values | ✅ |
+| 3 | cn() handle conditional class names | ✅ |
 
-#### ⚠️ `Button.test.tsx` - Button 组件测试
+#### ⚠️ `Button.test.tsx` - Button component tests
 
-| # | 用例 | 状态 |
+| # | Case | Status |
 |---|------|------|
-| 1 | 渲染按钮文本 | ✅ |
-| 2 | 触发点击事件 | ✅ |
-| 3 | 禁用状态 | ✅ |
-| 4 | ~~支持不同的变体~~ | ❌ |
-| 5 | ~~支持不同的尺寸~~ | ❌ |
+| 1 | Render button text | ✅ |
+| 2 | Trigger click event | ✅ |
+| 3 | Disabled state | ✅ |
+| 4 | ~~Support different variants~~ | ❌ |
+| 5 | ~~Support different sizes~~ | ❌ |
 
 ---
 
-## 四、架构健康检查
+## 4. Architecture Health Check
 
-### 4.1 项目结构
+### 4.1 Project Structure
 
 ```
 rehab-project/
 ├── apps/
-│   ├── api/              # 后端服务 (Node.js + Express + Prisma)
+│   ├── api/              # Backend service (Node.js + Express + Prisma)
 │   │   ├── src/
-│   │   │   ├── controllers/   # 11 个控制器
-│   │   │   ├── routes/        # 10 个路由
-│   │   │   ├── middleware/    # 2 个中间件
-│   │   │   ├── lib/           # 5 个工具库
-│   │   │   └── utils/         # 1 个工具
+│   │   │   ├── controllers/   # 11 controllers
+│   │   │   ├── routes/        # 10 routes
+│   │   │   ├── middleware/    # 2 middlewares
+│   │   │   ├── lib/           # 5 utility libraries
+│   │   │   └── utils/         # 1 utility
 │   │   └── prisma/
-│   │       └── schema.prisma  # 15 个数据模型
+│   │       └── schema.prisma  # 15 data models
 │   │
-│   └── web/              # 前端服务 (React 18 + Vite + TypeScript)
+│   └── web/              # Frontend service (React 18 + Vite + TypeScript)
 │       ├── src/
-│       │   ├── pages/         # 19 个页面
-│       │   ├── components/    # 22 个 UI 组件
-│       │   ├── hooks/         # 15 个自定义 Hooks
-│       │   └── lib/           # API 客户端 + 工具
-│       └── locales/           # 中英文翻译
+│       │   ├── pages/         # 19 pages
+│       │   ├── components/    # 22 UI components
+│       │   ├── hooks/         # 15 custom Hooks
+│       │   └── lib/           # API client + utilities
+│       └── locales/           # Chinese/English translations
 │
-└── packages/             # 共享包 (空)
+└── packages/             # Shared packages (empty)
 ```
 
-### 4.2 技术栈验证
+### 4.2 Technology Stack Verification
 
-| 层级 | 技术 | 版本 | 状态 |
+| Layer | Technology | Version | Status |
 |------|------|------|------|
-| 前端 | React | 18.2.0 | ✅ |
-| 前端 | Vite | ^5.0.0 | ✅ |
-| 前端 | TypeScript | ^5.3.3 | ✅ |
-| 前端 | Tailwind CSS | ^3.4.0 | ✅ |
-| 前端 | React Query | ^5.17.0 | ✅ |
-| 前端 | React Router | ^6.21.1 | ✅ |
-| 后端 | Node.js | LTS | ✅ |
-| 后端 | Express | ^4.18.2 | ✅ |
-| 后端 | Prisma | ^6.0.0 | ✅ |
-| 后端 | PostgreSQL | 14+ | ✅ |
-| 后端 | JWT | ^9.0.2 | ✅ |
-| 后端 | bcryptjs | ^2.4.3 | ✅ |
+| Frontend | React | 18.2.0 | ✅ |
+| Frontend | Vite | ^5.0.0 | ✅ |
+| Frontend | TypeScript | ^5.3.3 | ✅ |
+| Frontend | Tailwind CSS | ^3.4.0 | ✅ |
+| Frontend | React Query | ^5.17.0 | ✅ |
+| Frontend | React Router | ^6.21.1 | ✅ |
+| Backend | Node.js | LTS | ✅ |
+| Backend | Express | ^4.18.2 | ✅ |
+| Backend | Prisma | ^6.0.0 | ✅ |
+| Backend | PostgreSQL | 14+ | ✅ |
+| Backend | JWT | ^9.0.2 | ✅ |
+| Backend | bcryptjs | ^2.4.3 | ✅ |
 
-### 4.3 数据库模型 (15 个)
+### 4.3 Database Models (15)
 
-| 模型 | 用途 | 索引 | 关系 |
+| Model | Purpose | Indexes | Relations |
 |------|------|------|------|
-| User | 用户 | email | 1:N Checkin, Plan |
-| Exercise | 锻炼动作 | type, isActive | N:M Template |
-| RehabPhase | 康复阶段 | startWeek, endWeek | - |
-| RehabTemplate | 康复模板 | rehabType, isActive | 1:N Exercise |
-| RehabTemplateExercise | 模板 - 动作 | templateId | N:1 Template, Exercise |
-| FitnessTemplate | 健身模板 | difficulty, isActive | - |
-| UserPlan | 用户计划 | userId, status | 1:N Checkin |
-| UserPlanExercise | 计划 - 动作 | userPlanId | N:1 Plan, Exercise |
-| UserCheckin | 打卡记录 | userId, status | N:1 User, Plan |
-| DailyCheckin | 每日打卡 | userId, scheduledDate | N:1 User, Plan |
-| Notification | 通知 | userId, status | N:1 User |
-| UserNotificationPreference | 通知设置 | userId | 1:1 User |
-| UserRecoveryLevel | 恢复程度 | userId, userPlanId | N:1 User, Plan |
-| RehabTemplateDescription | 模板描述 | templateId | N:1 Template |
+| User | User | email | 1:N Checkin, Plan |
+| Exercise | Exercise | type, isActive | N:M Template |
+| RehabPhase | Rehab phase | startWeek, endWeek | - |
+| RehabTemplate | Rehab template | rehabType, isActive | 1:N Exercise |
+| RehabTemplateExercise | Template - exercise | templateId | N:1 Template, Exercise |
+| FitnessTemplate | Fitness template | difficulty, isActive | - |
+| UserPlan | User plan | userId, status | 1:N Checkin |
+| UserPlanExercise | Plan - exercise | userPlanId | N:1 Plan, Exercise |
+| UserCheckin | Checkin record | userId, status | N:1 User, Plan |
+| DailyCheckin | Daily checkin | userId, scheduledDate | N:1 User, Plan |
+| Notification | Notification | userId, status | N:1 User |
+| UserNotificationPreference | Notification settings | userId | 1:1 User |
+| UserRecoveryLevel | Recovery level | userId, userPlanId | N:1 User, Plan |
+| RehabTemplateDescription | Template description | templateId | N:1 Template |
 
-### 4.4 核心功能验证
+### 4.4 Core Feature Verification
 
-| 功能 | 路由 | 状态 |
+| Feature | Route | Status |
 |------|------|------|
-| 用户注册 | POST /api/auth/register | ✅ |
-| 用户登录 | POST /api/auth/login | ✅ |
-| 获取用户信息 | GET /api/auth/me | ✅ |
-| 锻炼动作管理 | /api/admin/exercises | ✅ |
-| 康复计划生成 | /api/rehab-plans | ✅ |
-| 打卡记录 | /api/user/checkins | ✅ |
-| 通知设置 | /api/user/notifications | ✅ |
-| 图片上传 | /api/upload/image | ✅ |
-| 恢复程度评估 | /api/user/recovery-levels | ✅ |
+| User registration | POST /api/auth/register | ✅ |
+| User login | POST /api/auth/login | ✅ |
+| Get user info | GET /api/auth/me | ✅ |
+| Exercise management | /api/admin/exercises | ✅ |
+| Rehab plan generation | /api/rehab-plans | ✅ |
+| Checkin records | /api/user/checkins | ✅ |
+| Notification settings | /api/user/notifications | ✅ |
+| Image upload | /api/upload/image | ✅ |
+| Recovery level assessment | /api/user/recovery-levels | ✅ |
 
-### 4.5 前端路由验证
+### 4.5 Frontend Route Verification
 
-| 路由 | 页面 | 代码分割 |
+| Route | Page | Code Splitting |
 |------|------|----------|
 | / | LandingPage | ✅ Lazy |
 | /login | LoginPage | ✅ Lazy |
 | /register | RegisterPage | ✅ Lazy |
 | /dashboard | DashboardPage | ✅ Lazy |
-| /admin/* | 管理后台 | ✅ Lazy |
+| /admin/* | Admin backend | ✅ Lazy |
 | /my-plans | MyPlansPage | ✅ Lazy |
 | /exercises | ExercisesPage | ✅ Lazy |
-| /checkins/* | 打卡相关 | ✅ Lazy |
+| /checkins/* | Checkin-related | ✅ Lazy |
 | /profile | ProfilePage | ✅ Lazy |
 | /progress | ProgressPage | ✅ Lazy |
 
 ---
 
-## 五、发现的问题
+## 5. Issues Found
 
-### P0 - 阻塞性问题
+### P0 - Blocking Issues
 
-| # | 问题 | 严重性 | 建议 |
+| # | Issue | Severity | Recommendation |
 |---|------|--------|------|
-| 1 | 后端密码验证测试失败 | 中 | 统一密码长度要求（5 位或 8 位） |
+| 1 | Backend password validation test failed | Medium | Unify password length requirement (5 or 8 characters) |
 
-### P1 - 功能问题
+### P1 - Functional Issues
 
-| # | 问题 | 影响 | 建议 |
+| # | Issue | Impact | Recommendation |
 |---|------|------|------|
-| 1 | Button 组件测试样式不匹配 | 低 | 更新测试用例匹配新设计系统 |
-| 2 | Button 组件测试尺寸不匹配 | 低 | 更新测试用例匹配新尺寸标准 |
+| 1 | Button component test style mismatch | Low | Update test case to match new design system |
+| 2 | Button component test size mismatch | Low | Update test case to match new size standard |
 
-### P2 - 代码质量
+### P2 - Code Quality
 
-| # | 问题 | 影响 | 建议 |
+| # | Issue | Impact | Recommendation |
 |---|------|------|------|
-| 1 | 测试覆盖率仅 15% | 回归风险 | 补充核心功能测试 |
-| 2 | checkin.controller.ts 800+ 行 | 维护困难 | 按功能拆分文件 |
-| 3 | rehab-plan.controller.ts 1000+ 行 | 维护困难 | 按功能拆分文件 |
+| 1 | Test coverage only 15% | Regression risk | Add core feature tests |
+| 2 | checkin.controller.ts 800+ lines | Hard to maintain | Split file by function |
+| 3 | rehab-plan.controller.ts 1000+ lines | Hard to maintain | Split file by function |
 
 ---
 
-## 六、测试覆盖率分析
+## 6. Test Coverage Analysis
 
-### 6.1 后端覆盖率
+### 6.1 Backend Coverage
 
-| 模块 | 文件数 | 测试文件 | 覆盖率估算 |
+| Module | File Count | Test Files | Estimated Coverage |
 |------|--------|----------|------------|
 | Controllers | 11 | 1 | ~25% |
 | Routes | 10 | 1 | ~20% |
 | Middleware | 2 | 0 | 0% |
 | Utils | 1 | 1 | ~80% |
 | Lib | 5 | 0 | 0% |
-| **总计** | **29** | **3** | **~25%** |
+| **Total** | **29** | **3** | **~25%** |
 
-### 6.2 前端覆盖率
+### 6.2 Frontend Coverage
 
-| 模块 | 文件数 | 测试文件 | 覆盖率估算 |
+| Module | File Count | Test Files | Estimated Coverage |
 |------|--------|----------|------------|
 | Pages | 19 | 0 | 0% |
 | Components | 22 | 1 | ~5% |
 | Hooks | 15 | 0 | 0% |
 | Lib | 5 | 1 | ~20% |
-| **总计** | **61** | **2** | **~5%** |
+| **Total** | **61** | **2** | **~5%** |
 
-### 6.3 总体覆盖率
+### 6.3 Overall Coverage
 
 ```
-总体测试覆盖率：~15%
-目标覆盖率：60%+
-差距：45%
+Overall test coverage: ~15%
+Target coverage: 60%+
+Gap: 45%
 ```
 
 ---
 
-## 七、建议与改进计划
+## 7. Recommendations and Improvement Plan
 
-### 7.1 立即修复 (今日)
+### 7.1 Immediate Fixes (Today)
 
-1. **修复后端密码验证测试**
-   - 文件：`apps/api/src/routes/auth.routes.test.ts`
-   - 修改：将测试期望从 8 位改为 5 位，或更新后端逻辑至 8 位
+1. **Fix backend password validation test**
+   - File: `apps/api/src/routes/auth.routes.test.ts`
+   - Change: Change the test expectation from 8 to 5 characters, or update the backend logic to 8 characters
 
-2. **修复 Button 组件测试**
-   - 文件：`apps/web/src/components/ui/Button.test.tsx`
-   - 修改：更新期望的 CSS 类名以匹配当前设计
+2. **Fix Button component tests**
+   - File: `apps/web/src/components/ui/Button.test.tsx`
+   - Change: Update the expected CSS class names to match the current design
 
-### 7.2 短期改进 (本周)
+### 7.2 Short-Term Improvements (This Week)
 
-1. **补充后端单元测试**
-   - [ ] `auth.controller.ts` 剩余函数
-   - [ ] `checkin.controller.ts` 核心函数
+1. **Add backend unit tests**
+   - [ ] Remaining functions in `auth.controller.ts`
+   - [ ] Core functions in `checkin.controller.ts`
    - [ ] `middleware/auth.middleware.ts`
    - [ ] `lib/scheduler.ts`
 
-2. **补充前端测试**
+2. **Add frontend tests**
    - [ ] `useAuth` Hook
    - [ ] `useCheckins` Hook
-   - [ ] `LoginPage` 组件
-   - [ ] `DashboardPage` 组件
+   - [ ] `LoginPage` component
+   - [ ] `DashboardPage` component
 
-### 7.3 中期改进 (本月)
+### 7.3 Medium-Term Improvements (This Month)
 
-1. **集成测试**
-   - [ ] 认证流程（注册→登录→鉴权）
-   - [ ] 打卡完整流程
-   - [ ] 计划生成流程
+1. **Integration tests**
+   - [ ] Authentication flow (register → login → authorization)
+   - [ ] Full checkin flow
+   - [ ] Plan generation flow
 
-2. **E2E 测试**
-   - [ ] 引入 Playwright 或 Cypress
-   - [ ] 编写关键用户路径测试
+2. **E2E tests**
+   - [ ] Introduce Playwright or Cypress
+   - [ ] Write tests for key user paths
 
 ---
 
-## 八、测试命令
+## 8. Test Commands
 
-### 8.1 开发环境测试
+### 8.1 Development Environment Tests
 
 ```bash
-# 运行所有测试
+# Run all tests
 npm run test
 
-# 运行后端测试
+# Run backend tests
 cd apps/api && npm run test
 
-# 运行前端测试
+# Run frontend tests
 cd apps/web && npm run test
 ```
 
-### 8.2 CI/CD 测试
+### 8.2 CI/CD Tests
 
 ```bash
-# 带覆盖率报告
+# With coverage report
 npm run test:ci
 
-# 仅运行测试（不监听）
+# Run tests only (no watch)
 npm run test -- --run
 ```
 
 ---
 
-## 九、结论
+## 9. Conclusion
 
-### 9.1 整体评估
+### 9.1 Overall Assessment
 
-| 维度 | 评分 | 说明 |
+| Dimension | Score | Notes |
 |------|------|------|
-| 测试通过率 | ⭐⭐⭐⭐☆ | 91.2% 通过 |
-| 测试覆盖率 | ⭐⭐☆☆☆ | 15%，需提升至 60%+ |
-| 代码质量 | ⭐⭐⭐⭐☆ | 架构清晰，类型安全 |
-| 功能完整性 | ⭐⭐⭐⭐⭐ | 核心功能完整 |
+| Test pass rate | ⭐⭐⭐⭐☆ | 91.2% passed |
+| Test coverage | ⭐⭐☆☆☆ | 15%, needs to reach 60%+ |
+| Code quality | ⭐⭐⭐⭐☆ | Clear architecture, type-safe |
+| Feature completeness | ⭐⭐⭐⭐⭐ | Core features complete |
 
-### 9.2 关键发现
+### 9.2 Key Findings
 
-1. ✅ **认证系统健壮** - JWT 实现完善，边界测试覆盖
-2. ✅ **前端性能优化到位** - 代码分割、懒加载、缓存策略完善
-3. ✅ **数据库设计合理** - 15 个模型，索引优化良好
-4. ⚠️ **测试覆盖率低** - 核心业务逻辑缺少测试保护
-5. ⚠️ **测试用例过时** - 部分测试未随代码更新
+1. ✅ **Robust authentication system** - Solid JWT implementation, edge-case test coverage
+2. ✅ **Frontend performance optimization in place** - Code splitting, lazy loading, well-designed caching strategy
+3. ✅ **Reasonable database design** - 15 models, well-optimized indexes
+4. ⚠️ **Low test coverage** - Core business logic lacks test protection
+5. ⚠️ **Outdated test cases** - Some tests have not been updated alongside the code
 
-### 9.3 下一步行动
+### 9.3 Next-Step Actions
 
-1. **P0**: 修复失败的测试用例（2 处）
-2. **P1**: 补充核心 Controller 测试（4 个文件）
-3. **P2**: 提升测试覆盖率至 60%+
+1. **P0**: Fix failing test cases (2 cases)
+2. **P1**: Add core Controller tests (4 files)
+3. **P2**: Raise test coverage to 60%+
 
 ---
 
-**报告结束**
+**End of Report**
 
-如需针对特定模块进行深入测试，请指示。
+If you need in-depth testing of a specific module, please advise.

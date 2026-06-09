@@ -1,116 +1,116 @@
-# 康复助手 - 开发环境设置指南
+# Rehab Assistant - Development Environment Setup Guide
 
-## 前提条件
+## Prerequisites
 
-### 1. 安装 Docker Desktop（必须）
+### 1. Install Docker Desktop (required)
 
-由于应用使用 PostgreSQL 数据库，需要安装 Docker Desktop 来运行数据库容器。
+Since the application uses a PostgreSQL database, you need to install Docker Desktop to run the database container.
 
-**下载和安装步骤：**
+**Download and Installation Steps:**
 
-1. 访问 Docker 官网下载页面：
+1. Visit the Docker official download page:
    https://www.docker.com/products/docker-desktop/
 
-2. 下载 Docker Desktop for Windows
+2. Download Docker Desktop for Windows
 
-3. 运行安装程序，按照向导完成安装
+3. Run the installer and complete the installation following the wizard
 
-4. 启动 Docker Desktop，等待 Docker 引擎启动（状态栏显示绿色）
+4. Start Docker Desktop and wait for the Docker engine to start (the status bar shows green)
 
-5. 验证安装：
+5. Verify the installation:
    ```bash
    docker --version
    docker compose version
    ```
 
-### 2. 安装 Node.js
+### 2. Install Node.js
 
-确保已安装 Node.js 20+ 版本：
+Make sure Node.js 20+ is installed:
 ```bash
-node --version  # 应该显示 v20.x.x 或更高
-npm --version   # 应该显示 10.x.x 或更高
+node --version  # should show v20.x.x or higher
+npm --version   # should show 10.x.x or higher
 ```
 
 ---
 
-## 快速开始
+## Quick Start
 
-### 步骤 1：安装依赖
+### Step 1: Install dependencies
 
-在项目根目录运行：
+Run in the project root directory:
 ```bash
 npm install
 ```
 
-### 步骤 2：配置环境变量
+### Step 2: Configure environment variables
 
-**后端环境变量** (`apps/api/.env`)：
+**Backend environment variables** (`apps/api/.env`):
 ```env
-# 数据库配置（Docker PostgreSQL）
+# Database configuration (Docker PostgreSQL)
 DATABASE_URL=postgresql://postgres:postgres_password@localhost:5432/rehab_db
 
-# JWT 认证配置
+# JWT authentication configuration
 JWT_SECRET=dev-secret-key-change-in-production
 JWT_EXPIRES_IN=7d
 
-# 应用配置
+# Application configuration
 NODE_ENV=development
 PORT=3001
 ```
 
-**前端环境变量** (`apps/web/.env`)：
+**Frontend environment variables** (`apps/web/.env`):
 ```env
 VITE_API_URL=http://localhost:3001
 ```
 
-### 步骤 3：启动 Docker 数据库
+### Step 3: Start the Docker database
 
-在项目根目录运行：
+Run in the project root directory:
 ```bash
 docker compose up -d db
 ```
 
-等待数据库容器启动：
+Wait for the database container to start:
 ```bash
 docker compose ps
-# 应该看到 rehab-db 容器状态为 "healthy"
+# You should see the rehab-db container with status "healthy"
 ```
 
-### 步骤 4：运行数据库迁移
+### Step 4: Run the database migration
 
 ```bash
 npm run db:generate
 npm run db:migrate
 ```
 
-### 步骤 5：启动开发服务器
+### Step 5: Start the development server
 
-**方式 A：同时启动前后端**
+**Method A: Start frontend and backend together**
 ```bash
 npm run dev
 ```
 
-**方式 B：分别启动**
+**Method B: Start separately**
 
-后端 API：
+Backend API:
 ```bash
 npm run dev:api
 ```
 
-前端 Web：
+Frontend Web:
 ```bash
 npm run dev:web
 ```
 
 ---
 
-## 验证安装
+## Verify the Installation
 
-### 1. 检查 API 健康状态
+### 1. Check API health status
 
-访问：http://localhost:3001/health
+Visit: http://localhost:3001/health
 
-应该返回：
+Should return:
 ```json
 {
   "status": "healthy",
@@ -118,34 +118,34 @@ npm run dev:web
 }
 ```
 
-### 2. 测试用户注册
+### 2. Test user registration
 
-使用 curl 测试：
+Test using curl:
 ```bash
 curl -X POST http://localhost:3001/api/auth/register \
   -H "Content-Type: application/json" \
   -d '{
     "email": "test@example.com",
     "password": "test1234",
-    "name": "测试用户"
+    "name": "Test User"
   }'
 ```
 
-成功响应：
+Successful response:
 ```json
 {
-  "message": "注册成功",
+  "message": "Registration successful",
   "user": {
     "id": "...",
     "email": "test@example.com",
-    "name": "测试用户",
+    "name": "Test User",
     "role": "USER"
   },
   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
 }
 ```
 
-### 3. 测试用户登录
+### 3. Test user login
 
 ```bash
 curl -X POST http://localhost:3001/api/auth/login \
@@ -156,148 +156,148 @@ curl -X POST http://localhost:3001/api/auth/login \
   }'
 ```
 
-### 4. 测试前端
+### 4. Test the frontend
 
-访问：http://localhost:3000
+Visit: http://localhost:3000
 
-- 点击"登录"或"注册"按钮
-- 测试用户注册和登录流程
+- Click the "Login" or "Register" button
+- Test the user registration and login flow
 
 ---
 
-## 常见问题
+## FAQ
 
-### Q1: Docker 容器无法启动
+### Q1: Docker container fails to start
 
-**解决方案：**
+**Solution:**
 ```bash
-# 查看容器日志
+# View container logs
 docker compose logs db
 
-# 重启容器
+# Restart the container
 docker compose down
 docker compose up -d db
 ```
 
-### Q2: 端口被占用（EADDRINUSE）
+### Q2: Port is occupied (EADDRINUSE)
 
-**3001 端口被占用：**
+**Port 3001 is occupied:**
 ```bash
-# Windows: 查找占用端口的进程
+# Windows: Find the process occupying the port
 netstat -ano | findstr :3001
-# 然后 taskkill /PID <PID> /F
+# Then taskkill /PID <PID> /F
 
-# 或者修改 apps/api/.env 中的 PORT
+# Or modify PORT in apps/api/.env
 ```
 
-**3000 端口被占用：**
+**Port 3000 is occupied:**
 ```bash
-# 修改前端端口（在 vite.config.ts 中）
+# Modify the frontend port (in vite.config.ts)
 ```
 
-### Q3: Prisma 客户端未生成
+### Q3: Prisma client not generated
 
-**解决方案：**
+**Solution:**
 ```bash
 npm run db:generate
 ```
 
-### Q4: 数据库迁移失败
+### Q4: Database migration fails
 
-**解决方案：**
+**Solution:**
 ```bash
-# 重置数据库（警告：删除所有数据）
+# Reset the database (warning: deletes all data)
 docker compose down
 docker volume rm rehab-project_postgres_data
 docker compose up -d db
 
-# 重新运行迁移
+# Re-run the migration
 npm run db:migrate
 ```
 
 ---
 
-## 下一步开发
+## Next Steps in Development
 
-完成环境设置后，可以继续开发以下功能：
+After completing the environment setup, you can continue developing the following features:
 
-1. **认证功能**（已完成）
-   - ✅ 用户注册
-   - ✅ 用户登录
-   - ✅ JWT 认证
-   - ⏳ 忘记密码
-   - ⏳ 更新个人资料
+1. **Authentication features** (completed)
+   - ✅ User registration
+   - ✅ User login
+   - ✅ JWT authentication
+   - ⏳ Forgot password
+   - ⏳ Update profile
 
-2. **管理后台功能**
-   - ⏳ 动作库管理
-   - ⏳ 康复计划模板管理
-   - ⏳ 锻炼计划模板管理
+2. **Admin backend features**
+   - ⏳ Exercise library management
+   - ⏳ Rehab plan template management
+   - ⏳ Training plan template management
 
-3. **用户功能**
-   - ⏳ 手术记录管理
-   - ⏳ 康复计划生成
-   - ⏳ 锻炼计划创建
-   - ⏳ 打卡功能
+3. **User features**
+   - ⏳ Surgery record management
+   - ⏳ Rehab plan generation
+   - ⏳ Training plan creation
+   - ⏳ Check-in feature
 
 ---
 
-## 项目结构
+## Project Structure
 
 ```
 rehab-project/
 ├── apps/
-│   ├── api/              # 后端 API
+│   ├── api/              # Backend API
 │   │   ├── src/
-│   │   │   ├── controllers/   # 控制器
-│   │   │   ├── middleware/    # 中间件
-│   │   │   ├── routes/        # 路由
-│   │   │   ├── utils/         # 工具函数
-│   │   │   └── index.ts       # 入口文件
-│   │   ├── prisma/            # 数据库 Schema
-│   │   └── .env               # 环境变量
+│   │   │   ├── controllers/   # Controllers
+│   │   │   ├── middleware/    # Middleware
+│   │   │   ├── routes/        # Routes
+│   │   │   ├── utils/         # Utility functions
+│   │   │   └── index.ts       # Entry file
+│   │   ├── prisma/            # Database Schema
+│   │   └── .env               # Environment variables
 │   │
-│   └── web/              # 前端 Web
+│   └── web/              # Frontend Web
 │       ├── src/
-│       │   ├── components/    # UI 组件
-│       │   ├── pages/         # 页面组件
+│       │   ├── components/    # UI components
+│       │   ├── pages/         # Page components
 │       │   ├── hooks/         # React Hooks
-│       │   ├── lib/           # 工具库
-│       │   └── App.tsx        # 主应用
-│       └── .env               # 环境变量
+│       │   ├── lib/           # Utility library
+│       │   └── App.tsx        # Main application
+│       └── .env               # Environment variables
 │
-├── docker-compose.yml    # Docker 配置
-└── package.json          # 项目配置
+├── docker-compose.yml    # Docker configuration
+└── package.json          # Project configuration
 ```
 
 ---
 
-## 有用的命令
+## Useful Commands
 
 ```bash
-# 开发
-npm run dev              # 同时启动前后端
-npm run dev:api          # 只启动后端
-npm run dev:web          # 只启动前端
+# Development
+npm run dev              # Start frontend and backend together
+npm run dev:api          # Start backend only
+npm run dev:web          # Start frontend only
 
-# 数据库
-npm run db:generate      # 生成 Prisma 客户端
-npm run db:migrate       # 运行数据库迁移
-npm run db:studio        # 打开 Prisma Studio
+# Database
+npm run db:generate      # Generate Prisma client
+npm run db:migrate       # Run database migration
+npm run db:studio        # Open Prisma Studio
 
-# 构建
-npm run build            # 构建所有项目
-npm run build:api        # 只构建后端
-npm run build:web        # 只构建前端
+# Build
+npm run build            # Build all projects
+npm run build:api        # Build backend only
+npm run build:web        # Build frontend only
 
-# 测试
-npm run test             # 运行测试
+# Testing
+npm run test             # Run tests
 ```
 
 ---
 
-## 获取帮助
+## Getting Help
 
-如果遇到问题：
-1. 检查本指南的"常见问题"部分
-2. 查看相关日志输出
-3. 参考项目文档
+If you run into problems:
+1. Check the "FAQ" section of this guide
+2. Review the relevant log output
+3. Refer to the project documentation

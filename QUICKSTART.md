@@ -1,133 +1,133 @@
-# 快速启动指南
+# Quick Start Guide
 
-## 前置要求
+## Prerequisites
 
 - Node.js 20+
-- npm 或 pnpm
-- Docker（可选，用于数据库）
+- npm or pnpm
+- Docker (optional, for the database)
 
-## 第一次运行
+## First Run
 
-### 1. 安装依赖
+### 1. Install dependencies
 
 ```bash
-# 在项目根目录
+# In the project root directory
 npm install
 
-# 或指定使用 pnpm
+# Or specify pnpm
 pnpm install
 ```
 
-### 2. 配置环境变量
+### 2. Configure environment variables
 
 ```bash
-# 复制环境变量文件
+# Copy the environment variable file
 cp .env.example .env
 
-# 编辑 .env 文件，填入邮件服务等配置
+# Edit the .env file, filling in the email service and other configuration
 ```
 
-### 3. 启动数据库
+### 3. Start the database
 
 ```bash
-# 使用 Docker 启动 PostgreSQL
+# Start PostgreSQL using Docker
 docker compose up -d db
 
-# 等待数据库就绪
+# Wait for the database to be ready
 docker compose logs db
 ```
 
-### 4. 运行数据库迁移
+### 4. Run the database migration
 
 ```bash
-# 进入 API 目录
+# Enter the API directory
 cd apps/api
 
-# 生成 Prisma 客户端
+# Generate the Prisma client
 npx prisma generate
 
-# 运行迁移
+# Run the migration
 npx prisma migrate dev --name init
 
-# (可选) 添加种子数据
+# (Optional) Add seed data
 npm run db:seed
 ```
 
-### 5. 启动开发服务器
+### 5. Start the development server
 
 ```bash
-# 返回项目根目录
+# Return to the project root directory
 cd ../..
 
-# 启动所有服务（前端 + 后端）
+# Start all services (frontend + backend)
 npm run dev
 ```
 
-或者分别启动：
+Or start them separately:
 
 ```bash
-# 终端 1 - 启动后端
+# Terminal 1 - Start the backend
 cd apps/api
 npm run dev
 
-# 终端 2 - 启动前端
+# Terminal 2 - Start the frontend
 cd apps/web
 npm run dev
 ```
 
-## 访问应用
+## Access the Application
 
-- 前端：http://localhost:3000
-- 后端 API：http://localhost:3001
-- API 健康检查：http://localhost:3001/health
+- Frontend: http://localhost:3000
+- Backend API: http://localhost:3001
+- API health check: http://localhost:3001/health
 
-## 运行测试
+## Run Tests
 
 ```bash
-# 运行所有测试
+# Run all tests
 npm test
 
-# 运行前端测试
+# Run frontend tests
 cd apps/web && npm test
 
-# 运行后端测试
+# Run backend tests
 cd apps/api && npm test
 
-# 生成覆盖率报告
+# Generate coverage report
 npm run test:ci
 ```
 
-## 常见问题
+## FAQ
 
-### 端口被占用
+### Port is occupied
 
-如果 3000 或 3001 端口被占用，修改对应的配置：
-- 前端：修改 `apps/web/package.json` 中的 `dev` 脚本
-- 后端：修改 `.env` 中的 `PORT`
+If port 3000 or 3001 is occupied, modify the corresponding configuration:
+- Frontend: modify the `dev` script in `apps/web/package.json`
+- Backend: modify `PORT` in `.env`
 
-### 数据库连接失败
+### Database connection fails
 
-检查 Docker 是否运行：
+Check whether Docker is running:
 ```bash
 docker compose ps
 ```
 
-重启数据库：
+Restart the database:
 ```bash
 docker compose restart db
 ```
 
-### Prisma 客户端过期
+### Prisma client is outdated
 
-重新生成 Prisma 客户端：
+Regenerate the Prisma client:
 ```bash
 cd apps/api
 npx prisma generate
 ```
 
-## 下一步
+## Next Steps
 
-1. 创建管理员账号
-2. 添加动作数据
-3. 创建康复计划模板
-4. 测试用户注册和登录
+1. Create an admin account
+2. Add exercise data
+3. Create rehab plan templates
+4. Test user registration and login

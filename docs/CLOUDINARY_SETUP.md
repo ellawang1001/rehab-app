@@ -1,112 +1,112 @@
-# Cloudinary 图片存储配置指南
+# Cloudinary Image Storage Configuration Guide
 
-## 第一步：注册 Cloudinary 账号
+## Step 1: Register a Cloudinary Account
 
-1. 访问 [https://cloudinary.com](https://cloudinary.com)
-2. 点击 **"Sign Up Free"**
-3. 使用 GitHub 账号快速登录（推荐）或用邮箱注册
+1. Visit [https://cloudinary.com](https://cloudinary.com)
+2. Click **"Sign Up Free"**
+3. Sign in quickly with a GitHub account (recommended) or register with an email
 
-## 第二步：获取 API 密钥
+## Step 2: Get the API Keys
 
-登录成功后，进入 Dashboard：
+After logging in successfully, go to the Dashboard:
 
-1. 点击左上角的用户名 → **"Account Settings"**
-2. 在 **"API Keys"** 标签页中找到：
-   - **Cloud Name** (如：`dxxxxx`)
-   - **API Key** (如：`123456789012345`)
-   - **API Secret** (如：`abcdefghijklmnopqrst`) - 需要点击 "Reveal" 显示
+1. Click your username in the top-left → **"Account Settings"**
+2. In the **"API Keys"** tab, find:
+   - **Cloud Name** (e.g. `dxxxxx`)
+   - **API Key** (e.g. `123456789012345`)
+   - **API Secret** (e.g. `abcdefghijklmnopqrst`) - you need to click "Reveal" to show it
 
-## 第三步：配置环境变量
+## Step 3: Configure Environment Variables
 
-### 开发环境（本地）
+### Development Environment (local)
 
-在 `apps/api/.env` 文件中添加：
+Add the following to the `apps/api/.env` file:
 
 ```bash
-CLOUDINARY_CLOUD_NAME=你的 cloud_name
-CLOUDINARY_API_KEY=你的 api_key
-CLOUDINARY_API_SECRET=你的 api_secret
+CLOUDINARY_CLOUD_NAME=your cloud_name
+CLOUDINARY_API_KEY=your api_key
+CLOUDINARY_API_SECRET=your api_secret
 ```
 
-### 生产环境（Railway）
+### Production Environment (Railway)
 
-在 Railway 项目面板中：
-1. 点击你的 API 服务
-2. 进入 "Variables" 标签页
-3. 添加以下三个变量：
+In the Railway project panel:
+1. Click your API service
+2. Go to the "Variables" tab
+3. Add the following three variables:
    - `CLOUDINARY_CLOUD_NAME`
    - `CLOUDINARY_API_KEY`
    - `CLOUDINARY_API_SECRET`
 
-## 第四步：验证配置
+## Step 4: Verify the Configuration
 
-重启 API 服务后，访问管理员页面创建动作，尝试上传 GIF 图片。
+After restarting the API service, go to the admin page to create an exercise and try uploading a GIF image.
 
-上传成功后，可以在 Cloudinary Dashboard 的 "Media" 标签页中查看已上传的图片。
+After a successful upload, you can view the uploaded image in the "Media" tab of the Cloudinary Dashboard.
 
-## 免费额度说明
+## Free Tier Description
 
-| 资源 | 免费额度 |
+| Resource | Free Tier |
 |------|---------|
-| 存储 | 25 GB |
-| 流量 | 25 GB/月 |
-| 变换 | 25 GB/月 |
-| API 调用 | 50,000 次/月 |
+| Storage | 25 GB |
+| Bandwidth | 25 GB/month |
+| Transformations | 25 GB/month |
+| API calls | 50,000/month |
 
-对于小型项目完全够用。
+More than enough for a small project.
 
-## 图片 URL 说明
+## Image URL Description
 
-上传成功后返回的 URL 格式：
+The URL format returned after a successful upload:
 ```
 https://res.cloudinary.com/YOUR_CLOUD_NAME/image/upload/v1234567890/rehab/exercises/xxxxx.gif
 ```
 
-这个 URL 可以直接用在：
-- 锻炼动作的 `mediaUrl` 字段
-- 康复计划的演示图片
-- 任何需要图片的地方
+This URL can be used directly in:
+- The `mediaUrl` field of an exercise
+- Demonstration images for rehabilitation plans
+- Anywhere an image is needed
 
-## 优化建议
+## Optimization Suggestions
 
-### GIF 转 WebP（自动）
+### GIF to WebP (automatic)
 
-Cloudinary 支持自动格式优化，在 URL 后添加参数即可：
+Cloudinary supports automatic format optimization; just add a parameter after the URL:
 ```
 https://res.cloudinary.com/xxx/image/upload/f_auto/rehab/exercises/xxx.gif
 ```
 
-### 图片压缩
+### Image Compression
 
-在上传时或 URL 中添加质量参数：
+Add a quality parameter at upload time or in the URL:
 ```
 https://res.cloudinary.com/xxx/image/upload/q_auto/rehab/exercises/xxx.gif
 ```
 
-### 裁剪和缩放
+### Cropping and Scaling
 
 ```
 https://res.cloudinary.com/xxx/image/upload/w_300,h_300,c_fill/rehab/exercises/xxx.gif
 ```
 
-## 管理图片
+## Managing Images
 
-在 Cloudinary Dashboard 可以：
-- 查看所有上传的图片
-- 删除不需要的图片
-- 创建文件夹分类管理
-- 查看使用量统计
+In the Cloudinary Dashboard you can:
+- View all uploaded images
+- Delete unneeded images
+- Create folders for categorized management
+- View usage statistics
 
-## 故障排查
+## Troubleshooting
 
-### 上传失败：401 Unauthorized
-- 检查 API Key 和 Secret 是否正确
-- 确认环境变量已正确配置
+### Upload fails: 401 Unauthorized
+- Check whether the API Key and Secret are correct
+- Confirm the environment variables are configured correctly
 
-### 上传失败：403 Forbidden
-- 确认账号状态正常
-- 检查是否超出免费额度
+### Upload fails: 403 Forbidden
+- Confirm the account status is normal
+- Check whether you have exceeded the free tier
 
-### 图片无法访问
-- 确认 URL 是否正确
-- 检查 Cloudinary 账号是否欠费
+### Image cannot be accessed
+- Confirm the URL is correct
+- Check whether the Cloudinary account is in arrears

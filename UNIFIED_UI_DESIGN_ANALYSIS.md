@@ -1,30 +1,30 @@
-# 康复助手 - 统一 UI 风格设计分析报告
+# Rehab Assistant - Unified UI Style Design Analysis Report
 
-## 执行摘要
+## Executive Summary
 
-本报告在之前架构分析的基础上，**特别针对弹窗/对话框/模态框的统一风格**进行深入分析，并提供完整的设计系统改造方案。
+Building on the previous architecture analysis, this report conducts an in-depth analysis **specifically targeting the unified style of popups/dialogs/modals**, and provides a complete design system redesign plan.
 
-**核心问题**: 当前项目存在多种弹窗样式，缺乏统一的设计规范：
+**Core Problem**: The current project has multiple popup styles and lacks a unified design specification:
 
-| 组件 | 文件位置 | 背景遮罩 | 圆角 | 宽度 | 问题 |
+| Component | File Location | Backdrop Overlay | Corner Radius | Width | Issue |
 |------|----------|----------|------|------|------|
-| ConfirmModal | `components/ConfirmModal.tsx` | `bg-black/90 backdrop-blur` | `rounded-2xl` | `w-[90%] max-w-sm` | 独立实现 |
-| Dialog | `components/ui/Dialog.tsx` | `bg-black/50` | `rounded-lg` | `max-w-sm` | 简单封装 |
-| Sheet | `components/ui/Sheet.tsx` | `bg-black/90` | - | `w-3/4` | Radix UI 封装 |
-| PoseMonitorModal | `PlanDetailPage.tsx:259` | `bg-black bg-opacity-50` | `rounded-lg` | `max-w-4xl` | 内联实现 |
-| MediaPreviewModal | `PlanDetailPage.tsx:1102` | `bg-black bg-opacity-50` | `rounded-lg` | `max-w-4xl` | 内联实现 |
-| ExerciseGuideModal | `PlanDetailPage.tsx:1165` | `bg-black bg-opacity-50` | `rounded-lg` | `max-w-2xl` | 内联实现 |
-| SurgeryDateModal | `ExercisesPage.tsx:286` | `bg-black/50 backdrop-blur-sm` | `rounded-2xl` | `max-w-md` | 内联实现 |
+| ConfirmModal | `components/ConfirmModal.tsx` | `bg-black/90 backdrop-blur` | `rounded-2xl` | `w-[90%] max-w-sm` | Standalone implementation |
+| Dialog | `components/ui/Dialog.tsx` | `bg-black/50` | `rounded-lg` | `max-w-sm` | Simple wrapper |
+| Sheet | `components/ui/Sheet.tsx` | `bg-black/90` | - | `w-3/4` | Radix UI wrapper |
+| PoseMonitorModal | `PlanDetailPage.tsx:259` | `bg-black bg-opacity-50` | `rounded-lg` | `max-w-4xl` | Inline implementation |
+| MediaPreviewModal | `PlanDetailPage.tsx:1102` | `bg-black bg-opacity-50` | `rounded-lg` | `max-w-4xl` | Inline implementation |
+| ExerciseGuideModal | `PlanDetailPage.tsx:1165` | `bg-black bg-opacity-50` | `rounded-lg` | `max-w-2xl` | Inline implementation |
+| SurgeryDateModal | `ExercisesPage.tsx:286` | `bg-black/50 backdrop-blur-sm` | `rounded-2xl` | `max-w-md` | Inline implementation |
 
 ---
 
-## 第一部分：现有弹窗组件详细分析
+## Part One: Detailed Analysis of Existing Popup Components
 
-### 1.1 ConfirmModal（确认对话框）
+### 1.1 ConfirmModal (Confirmation Dialog)
 
-**位置**: `components/ConfirmModal.tsx`
+**Location**: `components/ConfirmModal.tsx`
 
-**当前实现**:
+**Current Implementation**:
 ```tsx
 <div className="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center z-50 p-2 sm:p-4 fade-in">
   <div className="bg-white rounded-2xl w-[90%] max-w-xs sm:max-w-sm mx-auto p-4 sm:p-6 shadow-2xl scale-in">
@@ -38,18 +38,18 @@
 </div>
 ```
 
-**特点**:
-- ✅ 使用 `backdrop-blur` 毛玻璃效果
-- ✅ 响应式设计 (`w-[90%]` + `max-w-sm`)
-- ✅ 动画效果 (`fade-in`, `scale-in`)
-- ✅ 支持 `destructive` 变体
-- ❌ 硬编码样式，无法复用
+**Characteristics**:
+- ✅ Uses `backdrop-blur` frosted glass effect
+- ✅ Responsive design (`w-[90%]` + `max-w-sm`)
+- ✅ Animation effects (`fade-in`, `scale-in`)
+- ✅ Supports `destructive` variant
+- ❌ Hardcoded styles, cannot be reused
 
-### 1.2 Dialog（基础对话框）
+### 1.2 Dialog (Basic Dialog)
 
-**位置**: `components/ui/Dialog.tsx`
+**Location**: `components/ui/Dialog.tsx`
 
-**当前实现**:
+**Current Implementation**:
 ```tsx
 <Dialog>
   <div className="fixed inset-0 z-50 bg-black/50" />
@@ -61,74 +61,74 @@
 </Dialog>
 ```
 
-**特点**:
-- ✅ 简单的组合式组件
-- ✅ 支持 `DialogHeader`, `DialogFooter` 等子组件
-- ❌ 遮罩透明度固定 `50%`
-- ❌ 无动画效果
-- ❌ 尺寸固定 `max-w-sm`
+**Characteristics**:
+- ✅ Simple compositional component
+- ✅ Supports child components like `DialogHeader`, `DialogFooter`
+- ❌ Overlay opacity fixed at `50%`
+- ❌ No animation effects
+- ❌ Fixed size `max-w-sm`
 
-### 1.3 Sheet（侧边抽屉）
+### 1.3 Sheet (Side Drawer)
 
-**位置**: `components/ui/Sheet.tsx`
+**Location**: `components/ui/Sheet.tsx`
 
-**当前实现**: 基于 Radix UI 的封装，支持四个方向。
+**Current Implementation**: A wrapper based on Radix UI, supporting four directions.
 
-**特点**:
-- ✅ 完整的动画支持
-- ✅ 多方向支持 (top/bottom/left/right)
-- ✅ 暗色模式支持 (`bg-background`)
-- ✅ 可访问性支持
-- ❌ 复杂，学习成本高
+**Characteristics**:
+- ✅ Complete animation support
+- ✅ Multi-direction support (top/bottom/left/right)
+- ✅ Dark mode support (`bg-background`)
+- ✅ Accessibility support
+- ❌ Complex, high learning curve
 
-### 1.4 内联模态框（三个详情页面）
+### 1.4 Inline Modals (Three Detail Pages)
 
-**位置**: 
-- `PlanDetailPage.tsx` (3 个：PoseMonitor, MediaPreview, ExerciseGuide)
-- `RehabPlanDetailPage.tsx` (1 个：PoseMonitor)
-- `FitnessPlanDetailPage.tsx` (1 个：PoseMonitor)
-- `ExercisesPage.tsx` (1 个：SurgeryDate)
+**Locations**: 
+- `PlanDetailPage.tsx` (3: PoseMonitor, MediaPreview, ExerciseGuide)
+- `RehabPlanDetailPage.tsx` (1: PoseMonitor)
+- `FitnessPlanDetailPage.tsx` (1: PoseMonitor)
+- `ExercisesPage.tsx` (1: SurgeryDate)
 
-**共同问题**:
-- ❌ 代码重复 - 相同的遮罩层结构写了 6 次
-- ❌ 样式不统一 - 有的用 `bg-opacity-50`, 有的用 `backdrop-blur`
-- ❌ 尺寸不一致 - `max-w-2xl`, `max-w-4xl`, `max-w-md`
-- ❌ 关闭按钮不统一 - 有的用 SVG，有的没关闭按钮
-- ❌ 暗色模式不支持 - 硬编码 `bg-white`
+**Common Issues**:
+- ❌ Code duplication - the same overlay layer structure is written 6 times
+- ❌ Inconsistent styles - some use `bg-opacity-50`, some use `backdrop-blur`
+- ❌ Inconsistent sizes - `max-w-2xl`, `max-w-4xl`, `max-w-md`
+- ❌ Inconsistent close buttons - some use SVG, some have no close button
+- ❌ No dark mode support - hardcoded `bg-white`
 
 ---
 
-## 第二部分：统一设计系统方案
+## Part Two: Unified Design System Plan
 
-### 2.1 设计原则
+### 2.1 Design Principles
 
-1. **单一来源** - 所有弹窗共享同一套基础样式
-2. **变体系统** - 通过 `variant` 和 `size` 支持不同场景
-3. **暗色模式** - 使用 CSS 变量，自动适配主题
-4. **响应式** - 移动端优先，桌面端自适应
-5. **动画一致** - 统一的进入/退出动画
+1. **Single source** - All popups share the same set of base styles
+2. **Variant system** - Support different scenarios via `variant` and `size`
+3. **Dark mode** - Use CSS variables to automatically adapt to the theme
+4. **Responsive** - Mobile-first, desktop adaptive
+5. **Consistent animation** - Unified enter/exit animations
 
-### 2.2 统一 Modal 组件架构
+### 2.2 Unified Modal Component Architecture
 
 ```
 components/ui/Modal/
-├── Modal.tsx           # 基础 Modal 组件
-├── ModalTrigger.tsx    # 触发器（可选）
-├── ModalContent.tsx    # 内容区域
-├── ModalHeader.tsx     # 头部（标题 + 关闭按钮）
-├── ModalBody.tsx       # 主体内容
-├── ModalFooter.tsx     # 底部按钮区
-└── index.ts            # 统一导出
+├── Modal.tsx           # Base Modal component
+├── ModalTrigger.tsx    # Trigger (optional)
+├── ModalContent.tsx    # Content area
+├── ModalHeader.tsx     # Header (title + close button)
+├── ModalBody.tsx       # Main body content
+├── ModalFooter.tsx     # Footer button area
+└── index.ts            # Unified export
 
 components/ModalPresets/
-├── ConfirmModal.tsx    # 确认对话框（基于基础 Modal）
-├── AlertDialog.tsx     # 警告对话框
-├── FormModal.tsx       # 表单对话框
-├── MediaPreviewModal.tsx # 媒体预览
-└── CameraMonitorModal.tsx # 摄像头监测
+├── ConfirmModal.tsx    # Confirmation dialog (based on base Modal)
+├── AlertDialog.tsx     # Alert dialog
+├── FormModal.tsx       # Form dialog
+├── MediaPreviewModal.tsx # Media preview
+└── CameraMonitorModal.tsx # Camera monitoring
 ```
 
-### 2.3 基础 Modal 组件实现
+### 2.3 Base Modal Component Implementation
 
 ```tsx
 // components/ui/Modal/Modal.tsx
@@ -164,7 +164,7 @@ export const Modal: React.FC<ModalProps> = ({
 
   return (
     <>
-      {/* Overlay/Backdrop - 统一遮罩层 */}
+      {/* Overlay/Backdrop - unified overlay layer */}
       <div
         className={cn(
           'fixed inset-0 z-50 bg-black/80 backdrop-blur-sm',
@@ -174,7 +174,7 @@ export const Modal: React.FC<ModalProps> = ({
         onClick={handleClose}
       />
       
-      {/* Modal Container - 统一容器 */}
+      {/* Modal Container - unified container */}
       <div
         className={cn(
           'fixed inset-0 z-50 flex items-center justify-center',
@@ -186,18 +186,18 @@ export const Modal: React.FC<ModalProps> = ({
       >
         <div
           className={cn(
-            // 基础样式 - 暗色模式支持
+            // Base styles - dark mode support
             'relative w-full bg-card text-card-foreground',
             'border border-border shadow-2xl',
             'rounded-2xl',
-            // 响应式尺寸
+            // Responsive size
             'max-w-[90vw] sm:max-w-md',
-            // 自定义类名
+            // Custom class name
             className
           )}
           onClick={(e) => e.stopPropagation()}
         >
-          {/* 关闭按钮 - 可选 */}
+          {/* Close button - optional */}
           {showCloseButton && (
             <button
               onClick={handleClose}
@@ -223,7 +223,7 @@ export const Modal: React.FC<ModalProps> = ({
 Modal.displayName = 'Modal'
 ```
 
-### 2.4 尺寸变体
+### 2.4 Size Variants
 
 ```tsx
 // components/ui/Modal/variants.ts
@@ -249,18 +249,18 @@ export const modalVariants = {
     '4xl': modalSizes['4xl'],
     full: modalSizes.full,
   },
-  // 预设场景变体
+  // Preset scenario variants
   presets: {
-    confirm: 'sm',      // 确认对话框 - 小号
-    form: 'md',         // 表单输入 - 中号
-    media: 'lg',        // 媒体预览 - 大号
-    camera: '3xl',      // 摄像头监测 - 超大号
-    guide: '2xl',       // 动作指导 - 大号
+    confirm: 'sm',      // Confirmation dialog - small
+    form: 'md',         // Form input - medium
+    media: 'lg',        // Media preview - large
+    camera: '3xl',      // Camera monitoring - extra large
+    guide: '2xl',       // Exercise guide - large
   }
 }
 ```
 
-### 2.5 组合式子组件
+### 2.5 Compositional Child Components
 
 ```tsx
 // components/ui/Modal/ModalHeader.tsx
@@ -324,7 +324,7 @@ export function ModalFooter({
 }
 ```
 
-### 2.6 预设组件：ConfirmModal
+### 2.6 Preset Component: ConfirmModal
 
 ```tsx
 // components/ModalPresets/ConfirmModal.tsx
@@ -419,13 +419,13 @@ export function ConfirmModal({
 
 ---
 
-## 第三部分：特殊场景模态框设计
+## Part Three: Special Scenario Modal Design
 
-### 3.1 摄像头监测模态框 (CameraMonitorModal)
+### 3.1 Camera Monitoring Modal (CameraMonitorModal)
 
-**使用场景**: PlanDetailPage, RehabPlanDetailPage, FitnessPlanDetailPage 的实时动作监测
+**Use Case**: Real-time movement monitoring in PlanDetailPage, RehabPlanDetailPage, FitnessPlanDetailPage
 
-**统一设计**:
+**Unified Design**:
 ```tsx
 // components/ModalPresets/CameraMonitorModal.tsx
 interface CameraMonitorModalProps {
@@ -451,14 +451,14 @@ export function CameraMonitorModal({
   const [error, setError] = useState<string | null>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
 
-  // ... 摄像头逻辑 ...
+  // ... camera logic ...
 
   return (
     <Modal 
       open={open} 
       onOpenChange={onOpenChange}
-      size="3xl"  // 超大尺寸
-      className="bg-card"  // 暗色模式支持
+      size="3xl"  // Extra large size
+      className="bg-card"  // Dark mode support
     >
       <ModalHeader
         title={`${t('planDetail.realtimeMonitor')} - ${exerciseName}`}
@@ -477,9 +477,9 @@ export function CameraMonitorModal({
           </Alert>
         ) : (
           <>
-            {/* 并排视频区域 */}
+            {/* Side-by-side video area */}
             <div className="grid md:grid-cols-2 gap-4">
-              {/* 用户摄像头 */}
+              {/* User camera */}
               <div>
                 <p className="text-sm font-medium mb-2 text-center">{t('planDetail.yourMovement')}</p>
                 <div className="aspect-video bg-muted rounded-lg overflow-hidden">
@@ -493,7 +493,7 @@ export function CameraMonitorModal({
                 </div>
               </div>
               
-              {/* 标准动作 */}
+              {/* Standard movement */}
               <div>
                 <p className="text-sm font-medium mb-2 text-center">{t('planDetail.standardMovement')}</p>
                 <div className="aspect-video bg-muted rounded-lg overflow-hidden">
@@ -510,7 +510,7 @@ export function CameraMonitorModal({
               </div>
             </div>
             
-            {/* 提示信息 */}
+            {/* Tip information */}
             <Alert variant="info">
               <AlertTitle>💡 {t('planDetail.tips')}</AlertTitle>
               <AlertDescription>{t('planDetail.cameraTip')}</AlertDescription>
@@ -529,7 +529,7 @@ export function CameraMonitorModal({
 }
 ```
 
-### 3.2 媒体预览模态框 (MediaPreviewModal)
+### 3.2 Media Preview Modal (MediaPreviewModal)
 
 ```tsx
 // components/ModalPresets/MediaPreviewModal.tsx
@@ -575,7 +575,7 @@ export function MediaPreviewModal({
 }
 ```
 
-### 3.3 表单输入模态框 (FormModal)
+### 3.3 Form Input Modal (FormModal)
 
 ```tsx
 // components/ModalPresets/FormModal.tsx
@@ -631,200 +631,200 @@ export function FormModal<T>({
 
 ---
 
-## 第四部分：暗色模式适配方案
+## Part Four: Dark Mode Adaptation Plan
 
-### 4.1 遮罩层颜色变量
+### 4.1 Overlay Layer Color Variables
 
 ```css
 /* globals.css */
 :root {
   --modal-overlay: rgba(0, 0, 0, 0.8);
-  --modal-bg: oklch(1 0 0);  /* 白色 */
+  --modal-bg: oklch(1 0 0);  /* White */
   --modal-border: oklch(0.9 0.02 240);
   --modal-foreground: oklch(0.2 0.02 240);
 }
 
 .dark {
-  --modal-overlay: rgba(0, 0, 0, 0.85);  /* 暗色模式更深 */
-  --modal-bg: oklch(0.2 0.02 240);       /* 深灰色 */
+  --modal-overlay: rgba(0, 0, 0, 0.85);  /* Darker in dark mode */
+  --modal-bg: oklch(0.2 0.02 240);       /* Dark gray */
   --modal-border: oklch(0.3 0.02 240);
   --modal-foreground: oklch(0.95 0.01 240);
 }
 ```
 
-### 4.2 Modal 组件暗色适配
+### 4.2 Modal Component Dark Mode Adaptation
 
 ```tsx
-// Modal.tsx 暗色模式版本
+// Modal.tsx dark mode version
 <div
   className={cn(
     'relative w-full',
-    // 使用 CSS 变量
+    // Use CSS variables
     'bg-[var(--modal-bg)] text-[var(--modal-foreground)]',
     'border-[var(--modal-border)]',
-    // ... 其他样式
+    // ... other styles
   )}
 >
 ```
 
-### 4.3 子组件样式继承
+### 4.3 Child Component Style Inheritance
 
-所有子组件使用 `text-muted-foreground`, `border-border` 等语义化类名，自动继承暗色模式。
+All child components use semantic class names such as `text-muted-foreground` and `border-border`, automatically inheriting dark mode.
 
 ---
 
-## 第五部分：移动端优化
+## Part Five: Mobile Optimization
 
-### 5.1 移动端特殊处理
+### 5.1 Special Mobile Handling
 
 ```tsx
-// Modal.tsx 移动端优化
+// Modal.tsx mobile optimization
 <div
   className={cn(
     'fixed inset-0 z-50 flex items-center justify-center',
-    // 移动端内边距
+    // Mobile padding
     'p-3 sm:p-4 md:p-6',
-    // 底部对齐（可选，适合选择器类弹窗）
+    // Bottom alignment (optional, suitable for picker-type popups)
     'sm:items-center',
     className
   )}
 >
   <div
     className={cn(
-      // 移动端全宽
+      // Full width on mobile
       'w-full sm:max-w-md',
-      // 最大高度 + 滚动
+      // Max height + scrolling
       'max-h-[85vh] sm:max-h-none overflow-y-auto',
-      // 圆角
+      // Corner radius
       'rounded-t-2xl sm:rounded-2xl',
-      // 阴影
+      // Shadow
       'shadow-2xl'
     )}
   >
 ```
 
-### 5.2 触摸友好的按钮尺寸
+### 5.2 Touch-Friendly Button Sizes
 
 ```tsx
-// ModalFooter 移动端优化
+// ModalFooter mobile optimization
 <div className={cn(
   'flex gap-2',
-  // 移动端垂直排列
+  // Vertical arrangement on mobile
   'flex-col sm:flex-row',
-  // 按钮最小高度
+  // Minimum button height
   '[&>button]:min-h-[44px]'
 )}>
 ```
 
 ---
 
-## 第六部分：迁移清单
+## Part Six: Migration Checklist
 
-### 6.1 需要创建的文件
+### 6.1 Files to Create
 
-| 文件 | 类型 | 内容 | 优先级 |
+| File | Type | Content | Priority |
 |------|------|------|--------|
-| `components/ui/Modal/Modal.tsx` | 新增 | 基础 Modal 组件 | P0 |
-| `components/ui/Modal/ModalHeader.tsx` | 新增 | 头部组件 | P0 |
-| `components/ui/Modal/ModalBody.tsx` | 新增 | 主体组件 | P0 |
-| `components/ui/Modal/ModalFooter.tsx` | 新增 | 底部组件 | P0 |
-| `components/ui/Modal/index.ts` | 新增 | 统一导出 | P0 |
-| `components/ModalPresets/ConfirmModal.tsx` | 新增 | 确认对话框 | P0 |
-| `components/ModalPresets/CameraMonitorModal.tsx` | 新增 | 摄像头监测 | P1 |
-| `components/ModalPresets/MediaPreviewModal.tsx` | 新增 | 媒体预览 | P1 |
-| `components/ModalPresets/FormModal.tsx` | 新增 | 表单输入 | P1 |
+| `components/ui/Modal/Modal.tsx` | New | Base Modal component | P0 |
+| `components/ui/Modal/ModalHeader.tsx` | New | Header component | P0 |
+| `components/ui/Modal/ModalBody.tsx` | New | Body component | P0 |
+| `components/ui/Modal/ModalFooter.tsx` | New | Footer component | P0 |
+| `components/ui/Modal/index.ts` | New | Unified export | P0 |
+| `components/ModalPresets/ConfirmModal.tsx` | New | Confirmation dialog | P0 |
+| `components/ModalPresets/CameraMonitorModal.tsx` | New | Camera monitoring | P1 |
+| `components/ModalPresets/MediaPreviewModal.tsx` | New | Media preview | P1 |
+| `components/ModalPresets/FormModal.tsx` | New | Form input | P1 |
 
-### 6.2 需要修改的页面
+### 6.2 Pages to Modify
 
-| 页面 | 使用的模态框 | 改动 | 优先级 |
+| Page | Modal Used | Change | Priority |
 |------|-------------|------|--------|
-| `MyPlansPage.tsx` | ConfirmModal | 使用新 ConfirmModal | P0 |
-| `ExercisesPage.tsx` | SurgeryDateModal | 使用新 FormModal | P0 |
-| `PlanDetailPage.tsx` | PoseMonitorModal | 使用新 CameraMonitorModal | P0 |
-| `PlanDetailPage.tsx` | MediaPreviewModal | 使用新 MediaPreviewModal | P0 |
-| `PlanDetailPage.tsx` | ExerciseGuideModal | 使用新 FormModal | P0 |
-| `RehabPlanDetailPage.tsx` | PoseMonitorModal | 使用新 CameraMonitorModal | P1 |
-| `FitnessPlanDetailPage.tsx` | PoseMonitorModal | 使用新 CameraMonitorModal | P1 |
+| `MyPlansPage.tsx` | ConfirmModal | Use the new ConfirmModal | P0 |
+| `ExercisesPage.tsx` | SurgeryDateModal | Use the new FormModal | P0 |
+| `PlanDetailPage.tsx` | PoseMonitorModal | Use the new CameraMonitorModal | P0 |
+| `PlanDetailPage.tsx` | MediaPreviewModal | Use the new MediaPreviewModal | P0 |
+| `PlanDetailPage.tsx` | ExerciseGuideModal | Use the new FormModal | P0 |
+| `RehabPlanDetailPage.tsx` | PoseMonitorModal | Use the new CameraMonitorModal | P1 |
+| `FitnessPlanDetailPage.tsx` | PoseMonitorModal | Use the new CameraMonitorModal | P1 |
 
-### 6.3 废弃的文件
+### 6.3 Deprecated Files
 
-| 文件 | 处理方式 |
+| File | Handling |
 |------|----------|
-| `components/ConfirmModal.tsx` | 删除（由 ModalPresets/ConfirmModal 替代） |
-| `components/ui/Dialog.tsx` | 保留（简单场景仍可使用） |
+| `components/ConfirmModal.tsx` | Delete (replaced by ModalPresets/ConfirmModal) |
+| `components/ui/Dialog.tsx` | Keep (still usable for simple scenarios) |
 
 ---
 
-## 第七部分：完整工作量估算
+## Part Seven: Complete Effort Estimate
 
-| 阶段 | 内容 | 预估时间 |
+| Phase | Content | Estimated Time |
 |------|------|----------|
-| **阶段 1** | 创建基础 Modal 组件系统 | 3h |
-| **阶段 2** | 创建预设组件 (Confirm, Form, Media, Camera) | 3h |
-| **阶段 3** | 迁移 PlanDetailPage (3 个模态框) | 2h |
-| **阶段 4** | 迁移 ExercisesPage + MyPlansPage | 1h |
-| **阶段 5** | 迁移 Rehab/FitnessPlanDetailPage | 1h |
-| **阶段 6** | 暗色模式适配测试 | 1h |
-| **阶段 7** | 移动端适配测试 | 1h |
-| **总计** | | **12 小时** |
+| **Phase 1** | Create the base Modal component system | 3h |
+| **Phase 2** | Create preset components (Confirm, Form, Media, Camera) | 3h |
+| **Phase 3** | Migrate PlanDetailPage (3 modals) | 2h |
+| **Phase 4** | Migrate ExercisesPage + MyPlansPage | 1h |
+| **Phase 5** | Migrate Rehab/FitnessPlanDetailPage | 1h |
+| **Phase 6** | Dark mode adaptation testing | 1h |
+| **Phase 7** | Mobile adaptation testing | 1h |
+| **Total** | | **12 hours** |
 
 ---
 
-## 第八部分：Runna 风格弹窗设计
+## Part Eight: Runna-Style Popup Design
 
-### 8.1 颜色方案
+### 8.1 Color Scheme
 
-| 元素 | 浅色模式 | 暗色模式 (Runna) |
+| Element | Light Mode | Dark Mode (Runna) |
 |------|----------|-----------------|
-| 遮罩 | `rgba(0,0,0,0.5)` | `rgba(0,0,0,0.85)` |
-| 背景 | `#FFFFFF` | `#1E1E1E` |
-| 边框 | `#E5E5E5` | `#333333` |
-| 标题 | `#1A1A1A` | `#FFFFFF` |
-| 描述 | `#666666` | `#A0A0A0` |
+| Overlay | `rgba(0,0,0,0.5)` | `rgba(0,0,0,0.85)` |
+| Background | `#FFFFFF` | `#1E1E1E` |
+| Border | `#E5E5E5` | `#333333` |
+| Title | `#1A1A1A` | `#FFFFFF` |
+| Description | `#666666` | `#A0A0A0` |
 
-### 8.2 设计特征
+### 8.2 Design Characteristics
 
 ```tsx
-// Runna 风格确认对话框
+// Runna-style confirmation dialog
 <ConfirmModal
   isOpen={true}
   title="确认操作"
   description="这是一个使用 Runna 风格的确认对话框"
   variant="destructive"
-  // 暗色模式下：
-  // - 深色背景 #1E1E1E
-  // - 淡色边框 #333333
-  // - 白色标题
-  // - 灰色描述
-  // - 渐变按钮保持紫色
+  // In dark mode:
+  // - Dark background #1E1E1E
+  // - Light border #333333
+  // - White title
+  // - Gray description
+  // - Gradient button stays purple
 />
 ```
 
 ---
 
-## 第九部分：总结与建议
+## Part Nine: Summary and Recommendations
 
-### 9.1 核心问题
+### 9.1 Core Issues
 
-1. **代码重复**: 6 处内联模态框，每处 ~80 行相似代码
-2. **风格不统一**: 遮罩透明度、圆角大小、宽度不一致
-3. **暗色模式不支持**: 硬编码 `bg-white`, `text-gray-600`
-4. **移动端体验差**: 没有针对小屏幕优化
+1. **Code duplication**: 6 inline modals, each ~80 lines of similar code
+2. **Inconsistent styles**: Overlay opacity, corner radius, and width are inconsistent
+3. **No dark mode support**: Hardcoded `bg-white`, `text-gray-600`
+4. **Poor mobile experience**: No optimization for small screens
 
-### 9.2 解决方案优势
+### 9.2 Advantages of the Solution
 
-1. **统一管理**: 所有弹窗共享基础组件
-2. **风格一致**: 统一的遮罩、圆角、动画
-3. **暗色模式**: 使用 CSS 变量，自动适配
-4. **移动端友好**: 响应式尺寸，触摸优化
+1. **Unified management**: All popups share base components
+2. **Consistent style**: Unified overlay, corner radius, animation
+3. **Dark mode**: Uses CSS variables, automatically adapts
+4. **Mobile-friendly**: Responsive sizes, touch optimization
 
-### 9.3 实施建议
+### 9.3 Implementation Recommendations
 
-1. **先创建基础组件**, 验证暗色模式效果
-2. **从一个页面开始迁移** (建议 PlanDetailPage)
-3. **逐步替换** 其他页面的内联模态框
-4. **最后删除** 旧的 ConfirmModal.tsx
+1. **Create the base components first**, validate the dark mode effect
+2. **Start migrating from one page** (PlanDetailPage recommended)
+3. **Gradually replace** the inline modals on other pages
+4. **Finally delete** the old ConfirmModal.tsx
 
 ---
 
-**等待您的指令开始实施。**
+**Awaiting your instructions to begin implementation.**

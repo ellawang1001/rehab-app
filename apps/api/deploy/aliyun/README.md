@@ -1,55 +1,55 @@
-# GymLog API · 阿里云国内部署指南
+# GymLog API · Aliyun China Deployment Guide
 
-> 把后端 API 部署到阿里云服务器（杭州 47.114.113.75），对外提供 `https://api.gymlog.cn`。
-
----
-
-## 📋 部署清单概览
-
-```
-准备阶段（本地）
-  ├─ ✅ 阿里云账号企业实名（已完成）
-  ├─ ⏳ 域名 gymlog.cn 持有者过户（审核中）
-  └─ ⏳ ICP 备案（域名过户后启动）
-
-服务器准备（备案前可做）
-  ├─ 1. SSH 上服务器、装 Docker
-  ├─ 2. 创建 Aliyun OSS Bucket + RAM 子用户
-  ├─ 3. 创建邮件推送域名 + SMTP 密码
-  └─ 4. clone 项目代码到 /opt/gymlog
-
-部署上线（备案通过后）
-  ├─ 5. 域名 api.gymlog.cn 解析到 47.114.113.75
-  ├─ 6. 填好 .env.production
-  ├─ 7. 跑 deploy.sh
-  └─ 8. 跑 init-ssl.sh
-```
+> Deploy the backend API to an Aliyun server (Hangzhou 47.114.113.75), serving `https://api.gymlog.cn` externally.
 
 ---
 
-## 🛠 服务器初始化（一次性）
+## 📋 Deployment Checklist Overview
 
-### 1. SSH 登录
+```
+Preparation Stage (local)
+  ├─ ✅ Aliyun account enterprise real-name verification (done)
+  ├─ ⏳ Domain gymlog.cn ownership transfer (under review)
+  └─ ⏳ ICP filing (starts after domain transfer)
+
+Server Preparation (can be done before filing)
+  ├─ 1. SSH into the server, install Docker
+  ├─ 2. Create Aliyun OSS Bucket + RAM sub-user
+  ├─ 3. Create DirectMail domain + SMTP password
+  └─ 4. clone the project code to /opt/gymlog
+
+Going Live (after filing approval)
+  ├─ 5. Point domain api.gymlog.cn to 47.114.113.75
+  ├─ 6. Fill in .env.production
+  ├─ 7. Run deploy.sh
+  └─ 8. Run init-ssl.sh
+```
+
+---
+
+## 🛠 Server Initialization (one-time)
+
+### 1. SSH Login
 ```bash
 ssh ubuntu@47.114.113.75
 ```
 
-### 2. 安装 Docker + Compose
+### 2. Install Docker + Compose
 ```bash
-# 装 Docker（阿里云脚本，省得拉国外镜像）
+# Install Docker (Aliyun script, avoids pulling overseas images)
 curl -fsSL https://get.docker.com | sudo sh -s -- --mirror Aliyun
 
-# 把 ubuntu 用户加到 docker 组（避免每次 sudo）
+# Add the ubuntu user to the docker group (avoid sudo every time)
 sudo usermod -aG docker ubuntu
-# 重新登录生效
+# Re-login to take effect
 exit && ssh ubuntu@47.114.113.75
 
-# 验证
+# Verify
 docker --version
 docker compose version
 ```
 
-### 3. 配置 Docker 国内镜像源（构建 / 拉镜像快很多）
+### 3. Configure Docker China Mirror Source (much faster building / pulling images)
 ```bash
 sudo mkdir -p /etc/docker
 sudo tee /etc/docker/daemon.json <<'EOF'
@@ -69,7 +69,7 @@ EOF
 sudo systemctl restart docker
 ```
 
-### 4. 创建项目目录 + clone 代码
+### 4. Create Project Directory + clone code
 ```bash
 sudo mkdir -p /opt/gymlog
 sudo chown ubuntu:ubuntu /opt/gymlog
@@ -77,107 +77,107 @@ cd /opt/gymlog
 git clone https://github.com/zwshbb/rehab-app.git .
 ```
 
-### 5. 创建阿里云 OSS Bucket（国内文件存储）
-1. 控制台 → 对象存储 OSS → 创建 Bucket
-2. 配置：
-   - Bucket 名：`gymlog-cn`
-   - 地域：**华东 1（杭州）**（和服务器同区，内网免流量费）
-   - 读写权限：**公共读**
-   - 版本控制：开启（防止误删）
-3. 控制台 → RAM 访问控制 → 用户 → 创建用户
-   - 用户名：`gymlog-api-oss`
-   - 访问方式：勾选「OpenAPI 调用访问」
-   - 创建后**保存 AccessKey ID + Secret**（关闭页面就再也看不到）
-   - 给该用户授权：附加策略 `AliyunOSSFullAccess`（也可以更精细到只对 `gymlog-cn` bucket）
+### 5. Create Aliyun OSS Bucket (China file storage)
+1. Console → Object Storage OSS → Create Bucket
+2. Configuration:
+   - Bucket name: `gymlog-cn`
+   - Region: **East China 1 (Hangzhou)** (same zone as the server, internal traffic is free)
+   - Read/write permission: **Public Read**
+   - Versioning: enabled (prevents accidental deletion)
+3. Console → RAM Access Control → Users → Create User
+   - Username: `gymlog-api-oss`
+   - Access method: check "OpenAPI Access"
+   - After creation, **save the AccessKey ID + Secret** (you can never see it again once the page is closed)
+   - Authorize this user: attach the `AliyunOSSFullAccess` policy (can also be scoped more granularly to just the `gymlog-cn` bucket)
 
-### 6. 创建阿里云邮件推送（国内邮件服务）
-1. 控制台 → 邮件推送 → 域名管理 → 添加域名 `gymlog.cn`
-2. 按提示在阿里云 DNS 里加 TXT/MX 记录（验证域名归属）
-3. 域名验证通过 → 控制台 → 发信地址 → 创建：
-   - 发信地址：`noreply@gymlog.cn`
-   - 域名：`gymlog.cn`
-   - **保存 SMTP 密码**
-4. 备注：阿里云邮件推送 200 封/天免费，超出 ¥1/万封
+### 6. Create Aliyun DirectMail (China email service)
+1. Console → DirectMail → Domain Management → Add domain `gymlog.cn`
+2. Follow the prompts to add TXT/MX records in Aliyun DNS (verify domain ownership)
+3. Domain verification passed → Console → Sender Addresses → Create:
+   - Sender address: `noreply@gymlog.cn`
+   - Domain: `gymlog.cn`
+   - **Save the SMTP password**
+4. Note: Aliyun DirectMail offers 200 emails/day free, ¥1 per 10,000 emails beyond that
 
 ---
 
-## 🚀 部署上线流程
+## 🚀 Going-Live Process
 
-### Step 1: 域名解析（备案通过后）
-阿里云 DNS 控制台 → `gymlog.cn` → 添加记录：
-| 主机记录 | 类型 | 值 | TTL |
+### Step 1: Domain Resolution (after filing approval)
+Aliyun DNS Console → `gymlog.cn` → Add record:
+| Host Record | Type | Value | TTL |
 |---|---|---|---|
 | `api` | A | `47.114.113.75` | 600 |
 
-> 用 `dig api.gymlog.cn` 或 https://www.ipaddress.com/dns-lookup/ 验证 5-10 分钟后是否生效
+> Use `dig api.gymlog.cn` or https://www.ipaddress.com/dns-lookup/ to verify whether it has taken effect after 5-10 minutes
 
-### Step 2: 填环境变量
+### Step 2: Fill in Environment Variables
 ```bash
 cd /opt/gymlog/apps/api/deploy/aliyun
 cp .env.production.example .env.production
 nano .env.production
 ```
 
-需要填的值：
-- `POSTGRES_PASSWORD` — 用 `openssl rand -base64 24` 生成
-- `JWT_SECRET` — 用 `openssl rand -hex 32` 生成
-- `ALIYUN_OSS_ACCESS_KEY_ID` / `ALIYUN_OSS_ACCESS_KEY_SECRET` — RAM 子用户那对
-- `MAIL_USER` / `MAIL_PASS` — `noreply@gymlog.cn` + 邮件推送的 SMTP 密码
-- `COMPANY_NAME` — 营业执照公司全称
-- `ICP_NUMBER` — 备案号（备案下来后填）
+Values to fill in:
+- `POSTGRES_PASSWORD` — generate with `openssl rand -base64 24`
+- `JWT_SECRET` — generate with `openssl rand -hex 32`
+- `ALIYUN_OSS_ACCESS_KEY_ID` / `ALIYUN_OSS_ACCESS_KEY_SECRET` — the pair from the RAM sub-user
+- `MAIL_USER` / `MAIL_PASS` — `noreply@gymlog.cn` + the DirectMail SMTP password
+- `COMPANY_NAME` — the full company name from the business license
+- `ICP_NUMBER` — the filing number (fill in after the filing comes through)
 
 ```bash
-chmod 600 .env.production    # 重要！防止其他用户读密钥
+chmod 600 .env.production    # Important! Prevents other users from reading the secrets
 ```
 
-### Step 3: 首次部署
+### Step 3: First Deployment
 ```bash
 cd /opt/gymlog/apps/api/deploy/aliyun
 bash scripts/deploy.sh
 ```
 
-脚本会：
-1. 检查环境
-2. 构建 API 镜像（首次约 3-5 分钟）
-3. 启动 Postgres + 等 healthy
-4. 启动 API（自动跑 prisma migrate deploy）
-5. 启动 nginx（HTTP-only，给 SSL 申请用）
-6. 健康检查
+The script will:
+1. Check the environment
+2. Build the API image (about 3-5 minutes the first time)
+3. Start Postgres + wait until healthy
+4. Start the API (automatically runs prisma migrate deploy)
+5. Start nginx (HTTP-only, for SSL application)
+6. Health check
 
-完成后 `curl http://47.114.113.75/health` 应返回 200。
+When done, `curl http://47.114.113.75/health` should return 200.
 
-### Step 4: 申请 SSL 证书 + 切到 HTTPS
+### Step 4: Apply for SSL Certificate + Switch to HTTPS
 ```bash
 bash scripts/init-ssl.sh
 ```
 
-脚本会：
-1. 验证域名解析
-2. 验证 80 端口可达
-3. 用 Let's Encrypt 申请证书
-4. 切换 nginx 到 HTTPS 配置
-5. 重载 nginx
-6. 设置每周一凌晨 3 点自动续期 cron
+The script will:
+1. Verify domain resolution
+2. Verify port 80 is reachable
+3. Apply for the certificate using Let's Encrypt
+4. Switch nginx to the HTTPS configuration
+5. Reload nginx
+6. Set up an auto-renewal cron at 3 AM every Monday
 
-完成后 `curl https://api.gymlog.cn/health` 应返回 200。
+When done, `curl https://api.gymlog.cn/health` should return 200.
 
-### Step 5: 创建管理员账号
+### Step 5: Create the Admin Account
 ```bash
 docker compose -f docker-compose.production.yml exec api npx tsx scripts/init-admin.ts
 ```
 
 ---
 
-## 🔄 日常运维
+## 🔄 Routine Operations
 
-### 部署新版本（拉 main 分支最新代码）
+### Deploy a New Version (pull the latest code from the main branch)
 ```bash
 cd /opt/gymlog/apps/api/deploy/aliyun
 bash scripts/update.sh
 ```
-脚本会自动：备份数据库 → 拉代码 → 重新构建 → 滚动重启 → 健康检查。
+The script automatically: backs up the database → pulls code → rebuilds → rolling restart → health check.
 
-### 回滚到上一版本
+### Roll Back to the Previous Version
 ```bash
 cd /opt/gymlog
 git reset --hard HEAD~1
@@ -185,29 +185,29 @@ cd apps/api/deploy/aliyun
 bash scripts/update.sh
 ```
 
-### 查看日志
+### View Logs
 ```bash
 cd /opt/gymlog/apps/api/deploy/aliyun
 
-# 全部
+# All
 docker compose -f docker-compose.production.yml logs -f
 
-# 单个服务
+# A single service
 docker compose -f docker-compose.production.yml logs -f api
 docker compose -f docker-compose.production.yml logs -f nginx
 docker compose -f docker-compose.production.yml logs -f postgres
 ```
 
-### 备份数据库（手动）
+### Back Up the Database (manual)
 ```bash
 cd /opt/gymlog/apps/api/deploy/aliyun
 docker compose -f docker-compose.production.yml exec postgres \
     pg_dump -U gymlog gymlog | gzip > "backups/manual_$(date +%Y%m%d_%H%M%S).sql.gz"
 ```
 
-> 注：`update.sh` 每次会自动备份并保留最近 14 个
+> Note: `update.sh` automatically backs up each time and keeps the most recent 14
 
-### 恢复数据库（紧急）
+### Restore the Database (emergency)
 ```bash
 cd /opt/gymlog/apps/api/deploy/aliyun
 gunzip -c backups/db_xxxxx.sql.gz | \
@@ -215,85 +215,85 @@ gunzip -c backups/db_xxxxx.sql.gz | \
     psql -U gymlog gymlog
 ```
 
-### 进入数据库 psql
+### Enter the Database psql
 ```bash
 docker compose -f docker-compose.production.yml exec postgres psql -U gymlog
 ```
 
 ---
 
-## 🛡 安全清单
+## 🛡 Security Checklist
 
-部署完成后，**必须**做以下事项：
+After deployment, you **must** do the following:
 
-- [ ] `chmod 600 .env.production` — 防止其他用户读密钥
-- [ ] 阿里云控制台 → 安全组 → 只放行：22（SSH）、80（HTTP）、443（HTTPS）；**关掉 5432**（数据库不能对公网）
-- [ ] SSH 改用密钥登录，禁用密码登录（`/etc/ssh/sshd_config` 里 `PasswordAuthentication no`）
-- [ ] `ufw enable` 启用主机防火墙（白名单 22/80/443）
-- [ ] 定期更新系统补丁：`sudo apt update && sudo apt upgrade -y`
-- [ ] 检查证书过期时间：`docker compose ... run --rm certbot certificates`
+- [ ] `chmod 600 .env.production` — prevents other users from reading the secrets
+- [ ] Aliyun Console → Security Group → only allow: 22 (SSH), 80 (HTTP), 443 (HTTPS); **close 5432** (the database must not be exposed to the public internet)
+- [ ] Switch SSH to key-based login and disable password login (`PasswordAuthentication no` in `/etc/ssh/sshd_config`)
+- [ ] `ufw enable` to enable the host firewall (whitelist 22/80/443)
+- [ ] Regularly update system patches: `sudo apt update && sudo apt upgrade -y`
+- [ ] Check the certificate expiration time: `docker compose ... run --rm certbot certificates`
 
 ---
 
-## 📊 目录结构
+## 📊 Directory Structure
 
 ```
 apps/api/deploy/aliyun/
-├── README.md                        ← 本文档
-├── Dockerfile.production            ← 多阶段构建镜像
-├── docker-compose.production.yml    ← 服务编排
-├── .env.production.example          ← 环境变量模板
-├── .env.production                  ← ❌ 生产实际值（不入 git）
+├── README.md                        ← This document
+├── Dockerfile.production            ← Multi-stage build image
+├── docker-compose.production.yml    ← Service orchestration
+├── .env.production.example          ← Environment variable template
+├── .env.production                  ← ❌ Actual production values (not committed to git)
 ├── nginx/
-│   ├── nginx.conf                   ← nginx 主配
+│   ├── nginx.conf                   ← nginx main config
 │   └── conf.d/
-│       ├── http-only.conf           ← HTTP-only（SSL 申请前）
-│       └── https.conf.disabled      ← HTTPS（SSL 申请后启用）
+│       ├── http-only.conf           ← HTTP-only (before SSL application)
+│       └── https.conf.disabled      ← HTTPS (enabled after SSL application)
 ├── scripts/
-│   ├── deploy.sh                    ← 首次部署
-│   ├── update.sh                    ← 滚动更新（含数据库备份）
-│   └── init-ssl.sh                  ← Let's Encrypt 证书申请 / 续期
-├── backups/                         ← 数据库备份（自动生成）
-└── logs/                            ← 应用 / nginx 日志（自动生成）
+│   ├── deploy.sh                    ← First deployment
+│   ├── update.sh                    ← Rolling update (includes database backup)
+│   └── init-ssl.sh                  ← Let's Encrypt certificate application / renewal
+├── backups/                         ← Database backups (auto-generated)
+└── logs/                            ← Application / nginx logs (auto-generated)
 ```
 
 ---
 
-## 🐛 常见报错
+## 🐛 Common Errors
 
-### `prisma migrate deploy` 报 schema drift
+### `prisma migrate deploy` reports schema drift
 ```bash
 docker compose ... exec api npx prisma migrate status
-# 如果有未提交的迁移，对比开发环境后手动跑：
+# If there are uncommitted migrations, compare with the dev environment and run manually:
 docker compose ... exec api npx prisma migrate resolve --applied <name>
 ```
 
-### nginx 报 `host not found in upstream "api"`
-- API 容器没起来，检查：`docker compose ... ps`
-- API 健康检查失败，看日志：`docker compose ... logs api`
+### nginx reports `host not found in upstream "api"`
+- The API container didn't start, check: `docker compose ... ps`
+- The API health check failed, view the logs: `docker compose ... logs api`
 
-### SSL 申请失败 `urn:ietf:params:acme:error:dns`
-- 域名 A 记录还没生效，等 5-10 分钟
-- DNS 缓存：`dig +trace api.gymlog.cn` 强制重查
+### SSL application fails `urn:ietf:params:acme:error:dns`
+- The domain A record hasn't taken effect yet, wait 5-10 minutes
+- DNS cache: `dig +trace api.gymlog.cn` forces a re-lookup
 
-### SSL 申请失败 `Connection refused on port 80`
-- 阿里云安全组没放行 80 端口
-- nginx 没起来：`docker compose ... ps nginx`
-- 服务器主机防火墙（ufw / firewalld）拦了 80
+### SSL application fails `Connection refused on port 80`
+- The Aliyun security group hasn't allowed port 80
+- nginx isn't running: `docker compose ... ps nginx`
+- The server host firewall (ufw / firewalld) is blocking 80
 
-### API 启动报 `cannot find module '@prisma/client'`
-- 镜像构建时 `prisma generate` 没跑成功
-- 重新构建：`docker compose ... build --no-cache api`
+### API startup reports `cannot find module '@prisma/client'`
+- `prisma generate` didn't run successfully during the image build
+- Rebuild: `docker compose ... build --no-cache api`
 
-### 上传图片失败
-- 检查 `STORAGE_PROVIDER=aliyun-oss`
-- 检查 RAM 子用户的 OSS 权限
-- 看 API 日志的具体错误信息
+### Image upload fails
+- Check `STORAGE_PROVIDER=aliyun-oss`
+- Check the RAM sub-user's OSS permissions
+- Look at the specific error message in the API logs
 
 ---
 
-## 📞 紧急联系
+## 📞 Emergency Contacts
 
-- 阿里云工单：控制台右上「工单」→ 提工单（一般 1 小时内回）
-- Let's Encrypt 状态：https://letsencrypt.status.io/
-- 项目 GitHub：https://github.com/zwshbb/rehab-app
+- Aliyun ticket: Console top-right "Ticket" → submit a ticket (usually replied within 1 hour)
+- Let's Encrypt status: https://letsencrypt.status.io/
+- Project GitHub: https://github.com/zwshbb/rehab-app

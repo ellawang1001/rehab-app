@@ -1,57 +1,57 @@
-# Cloudinary 图片上传 - 使用指南
+# Cloudinary Image Upload - Usage Guide
 
-## 实现完成 ✅
+## Implementation Complete ✅
 
-已完成的 Cloudinary 图片上传功能包括：
+The completed Cloudinary image upload feature includes:
 
-### 后端 (`apps/api`)
+### Backend (`apps/api`)
 
-1. **依赖安装**
+1. **Dependency Installation**
    - `cloudinary` - Cloudinary Node.js SDK
-   - `multer` - 文件上传中间件
+   - `multer` - File upload middleware
 
-2. **新增文件**
-   - `src/lib/cloudinary.ts` - Cloudinary 配置和上传工具
-   - `src/routes/upload.routes.ts` - 上传 API 路由
+2. **New Files**
+   - `src/lib/cloudinary.ts` - Cloudinary configuration and upload utilities
+   - `src/routes/upload.routes.ts` - Upload API routes
 
-3. **路由注册**
-   - `POST /api/upload/image` - 单张图片上传
-   - `POST /api/upload/images` - 批量上传（最多 10 张）
+3. **Route Registration**
+   - `POST /api/upload/image` - Single image upload
+   - `POST /api/upload/images` - Batch upload (up to 10 images)
 
-### 前端 (`apps/web`)
+### Frontend (`apps/web`)
 
-1. **API 客户端**
-   - `src/lib/exercises.api.ts` - 新增 `uploadImage()` 函数
+1. **API Client**
+   - `src/lib/exercises.api.ts` - Added the `uploadImage()` function
 
-2. **上传组件**
-   - `src/components/ImageUpload.tsx` - 可复用的图片上传组件
+2. **Upload Component**
+   - `src/components/ImageUpload.tsx` - Reusable image upload component
 
 ---
 
-## 使用方法
+## How to Use
 
-### 1. 配置 Cloudinary 环境变量
+### 1. Configure Cloudinary Environment Variables
 
-在 `apps/api/.env` 文件中添加：
+Add the following to the `apps/api/.env` file:
 
 ```bash
-CLOUDINARY_CLOUD_NAME=你的 cloud_name
-CLOUDINARY_API_KEY=你的 api_key
-CLOUDINARY_API_SECRET=你的 api_secret
+CLOUDINARY_CLOUD_NAME=your cloud_name
+CLOUDINARY_API_KEY=your api_key
+CLOUDINARY_API_SECRET=your api_secret
 ```
 
-**获取密钥：** 访问 [cloudinary.com](https://cloudinary.com) → Account Settings → API Keys
+**Get the keys:** Visit [cloudinary.com](https://cloudinary.com) → Account Settings → API Keys
 
-### 2. 重启 API 服务
+### 2. Restart the API Service
 
 ```bash
 cd /d/claude/rehab-project/apps/api
 npm run dev
 ```
 
-### 3. 在管理员页面使用
+### 3. Use It on the Admin Page
 
-#### 方式 A：使用 ImageUpload 组件
+#### Option A: Use the ImageUpload Component
 
 ```tsx
 import { ImageUpload } from '@/components/ImageUpload'
@@ -62,7 +62,7 @@ function MyForm() {
   return (
     <div>
       <ImageUpload
-        label="动作演示 GIF"
+        label="Exercise Demo GIF"
         value={mediaUrl}
         onChange={(url) => setMediaUrl(url)}
         accept="image/gif,image/png,image/jpeg"
@@ -73,7 +73,7 @@ function MyForm() {
 }
 ```
 
-#### 方式 B：直接调用 API
+#### Option B: Call the API Directly
 
 ```tsx
 import { uploadImage } from '@/lib/exercises.api'
@@ -81,26 +81,26 @@ import { uploadImage } from '@/lib/exercises.api'
 async function handleUpload(file: File) {
   try {
     const result = await uploadImage(file)
-    console.log('上传成功:', result.url)
-    // 保存 result.url 到你的数据字段
+    console.log('Upload succeeded:', result.url)
+    // Save result.url to your data field
   } catch (error) {
-    console.error('上传失败:', error)
+    console.error('Upload failed:', error)
   }
 }
 ```
 
 ---
 
-## API 端点
+## API Endpoints
 
-### 单张图片上传
+### Single Image Upload
 
 ```
 POST /api/upload/image
 Content-Type: multipart/form-data
 
 Body:
-  file: <图片文件>
+  file: <image file>
 
 Headers:
   Authorization: Bearer <admin_token>
@@ -110,18 +110,18 @@ Response:
   "url": "https://res.cloudinary.com/xxx/image/upload/...",
   "public_id": "rehab/exercises/xxxxx",
   "secure_url": "https://res.cloudinary.com/xxx/image/upload/...",
-  "message": "上传成功"
+  "message": "Upload succeeded"
 }
 ```
 
-### 批量上传
+### Batch Upload
 
 ```
 POST /api/upload/images
 Content-Type: multipart/form-data
 
 Body:
-  files: <图片文件 1>, <图片文件 2>, ...
+  files: <image file 1>, <image file 2>, ...
 
 Response:
 {
@@ -129,35 +129,35 @@ Response:
     { "url": "...", "public_id": "...", "secure_url": "..." },
     { "url": "...", "public_id": "...", "secure_url": "..." }
   ],
-  "message": "成功上传 2 张图片"
+  "message": "Successfully uploaded 2 images"
 }
 ```
 
 ---
 
-## 上传限制
+## Upload Limits
 
-| 配置 | 值 |
+| Configuration | Value |
 |------|-----|
-| 最大文件大小 | 10 MB |
-| 支持格式 | GIF, PNG, JPG, WebP |
-| 批量上传 | 最多 10 张/次 |
-| 存储路径 | Cloudinary `rehab/exercises/` 文件夹 |
+| Maximum file size | 10 MB |
+| Supported formats | GIF, PNG, JPG, WebP |
+| Batch upload | Up to 10 images per request |
+| Storage path | Cloudinary `rehab/exercises/` folder |
 
 ---
 
-## 在现有页面中集成
+## Integrating into Existing Pages
 
-### 示例：修改 ExerciseFormPage
+### Example: Modify ExerciseFormPage
 
-找到 `apps/web/src/pages/admin/ExerciseFormPage.tsx`，添加：
+Find `apps/web/src/pages/admin/ExerciseFormPage.tsx` and add:
 
 ```tsx
 import { ImageUpload } from '@/components/ImageUpload'
 
-// 在表单中添加
+// Add inside the form
 <ImageUpload
-  label="动作演示图"
+  label="Exercise Demo Image"
   value={formData.mediaUrl || ''}
   onChange={(url) => setFormData({ ...formData, mediaUrl: url })}
 />
@@ -165,53 +165,53 @@ import { ImageUpload } from '@/components/ImageUpload'
 
 ---
 
-## 部署到生产环境
+## Deploying to Production
 
-### Railway 配置
+### Railway Configuration
 
-在 Railway 项目面板的 "Variables" 中添加：
+Add the following in the "Variables" section of the Railway project panel:
 
 ```
-CLOUDINARY_CLOUD_NAME=你的 cloud_name
-CLOUDINARY_API_KEY=你的 api_key
-CLOUDINARY_API_SECRET=你的 api_secret
+CLOUDINARY_CLOUD_NAME=your cloud_name
+CLOUDINARY_API_KEY=your api_key
+CLOUDINARY_API_SECRET=your api_secret
 ```
 
-### 验证部署
+### Verify the Deployment
 
-部署完成后，访问 Railway 分配的域名测试上传功能。
+After deployment, visit the domain assigned by Railway to test the upload feature.
 
 ---
 
-## 免费额度
+## Free Tier
 
-| 资源 | 免费额度 |
+| Resource | Free Tier |
 |------|---------|
-| 存储 | 25 GB |
-| 流量 | 25 GB/月 |
-| 变换 | 25 GB/月 |
-| API 调用 | 50,000 次/月 |
+| Storage | 25 GB |
+| Bandwidth | 25 GB/month |
+| Transformations | 25 GB/month |
+| API calls | 50,000/month |
 
-**注：** 对于小型项目完全够用。
+**Note:** More than enough for a small project.
 
 ---
 
-## 图片优化
+## Image Optimization
 
-### 自动格式转换（GIF → WebP）
+### Automatic Format Conversion (GIF → WebP)
 
-在 Cloudinary URL 后添加参数：
+Add a parameter after the Cloudinary URL:
 ```
 https://res.cloudinary.com/xxx/image/upload/f_auto/rehab/exercises/xxx.gif
 ```
 
-### 质量优化
+### Quality Optimization
 
 ```
 https://res.cloudinary.com/xxx/image/upload/q_auto/rehab/exercises/xxx.gif
 ```
 
-### 缩略图
+### Thumbnails
 
 ```
 https://res.cloudinary.com/xxx/image/upload/w_200,h_200,c_fill/rehab/exercises/xxx.gif
@@ -219,43 +219,43 @@ https://res.cloudinary.com/xxx/image/upload/w_200,h_200,c_fill/rehab/exercises/x
 
 ---
 
-## 管理图片
+## Managing Images
 
-访问 [Cloudinary Dashboard](https://cloudinary.com/console)：
+Visit the [Cloudinary Dashboard](https://cloudinary.com/console):
 
-- **Media** - 查看所有上传的图片
-- **Upload** - 手动上传图片
-- **Settings** - 账号设置
-- **Plan** - 查看使用量
-
----
-
-## 故障排查
-
-### 上传失败：401 Unauthorized
-- 检查 JWT Token 是否有效
-- 确认用户是管理员角色
-
-### 上传失败：500 Internal Server Error
-- 检查 Cloudinary 环境变量是否配置
-- 查看 Railway 日志：`railway logs`
-
-### 图片无法显示
-- 确认 URL 是否正确
-- 检查 Cloudinary 账号状态
+- **Media** - View all uploaded images
+- **Upload** - Manually upload images
+- **Settings** - Account settings
+- **Plan** - View usage
 
 ---
 
-## 相关文件
+## Troubleshooting
 
-| 文件 | 说明 |
+### Upload fails: 401 Unauthorized
+- Check whether the JWT Token is valid
+- Confirm the user has the admin role
+
+### Upload fails: 500 Internal Server Error
+- Check whether the Cloudinary environment variables are configured
+- View the Railway logs: `railway logs`
+
+### Image cannot be displayed
+- Confirm the URL is correct
+- Check the Cloudinary account status
+
+---
+
+## Related Files
+
+| File | Description |
 |------|------|
-| `apps/api/src/lib/cloudinary.ts` | Cloudinary 配置 |
-| `apps/api/src/routes/upload.routes.ts` | 上传路由 |
-| `apps/web/src/components/ImageUpload.tsx` | 上传组件 |
-| `apps/web/src/lib/exercises.api.ts` | API 客户端 |
-| `docs/CLOUDINARY_SETUP.md` | 详细配置指南 |
+| `apps/api/src/lib/cloudinary.ts` | Cloudinary configuration |
+| `apps/api/src/routes/upload.routes.ts` | Upload routes |
+| `apps/web/src/components/ImageUpload.tsx` | Upload component |
+| `apps/web/src/lib/exercises.api.ts` | API client |
+| `docs/CLOUDINARY_SETUP.md` | Detailed configuration guide |
 
 ---
 
-**需要帮助？** 查看 `docs/CLOUDINARY_SETUP.md` 获取详细配置说明。
+**Need help?** Check `docs/CLOUDINARY_SETUP.md` for detailed configuration instructions.

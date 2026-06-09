@@ -1,168 +1,168 @@
-# 康复助手 - 落地页优化与用户认证逻辑综合分析报告
+# Rehab Assistant - Landing Page Optimization and User Authentication Logic Comprehensive Analysis Report
 
-**生成日期**: 2026-04-04  
-**分析范围**: 落地页性能优化 + 用户认证逻辑 + 语言设置  
-**报告类型**: 综合分析与实现方案
+**Generated**: 2026-04-04
+**Analysis Scope**: Landing page performance optimization + user authentication logic + language settings
+**Report Type**: Comprehensive analysis and implementation plan
 
 ---
 
-## 一、执行摘要
+## 1. Executive Summary
 
-### 1.1 需求确认
+### 1.1 Requirements Confirmation
 
-用户已确认的三点需求：
+The three requirements confirmed by the user:
 
-| 需求 | 确认方案 | 当前状态 |
+| Requirement | Confirmed Approach | Current Status |
 |------|----------|----------|
-| 1. 新用户缺省英文 | 定义 A: localStorage 为空的用户 | ✅ 基本实现 |
-| 2. 新用户切换语言后刷新的保留 | 选项 A: 保留 | ✅ 当前已保留 |
-| 3. 老用户访问哪些 URL 需跳转 | 选项 A: 仅 "/" 落地页 | ❌ 需实现 |
-| 4. 管理员用户跳转到哪里 | 选项 B: /admin/dashboard | ❌ 需实现 |
+| 1. New users default to English | Definition A: users with empty localStorage | ✅ Basically implemented |
+| 2. Retain new user's language after switching and refreshing | Option A: retain | ✅ Currently retained |
+| 3. Which URLs require redirect for existing users | Option A: only the "/" landing page | ❌ Needs implementation |
+| 4. Where admin users redirect to | Option B: /admin/dashboard | ❌ Needs implementation |
 
-### 1.2 核心发现
+### 1.2 Core Findings
 
-**性能方面**:
-- 落地页未独立代码分割，打包进 94kB 主 bundle
-- 初始加载 ~458 kB，首屏时间 ~2.5s
-- 优化后预计可减少 ~80-90 kB，首屏时间降至 ~1.2s
+**Performance**:
+- The landing page is not code-split separately; it is bundled into the 94kB main bundle
+- Initial load ~458 kB, first-screen time ~2.5s
+- After optimization, expected to reduce by ~80-90 kB, first-screen time down to ~1.2s
 
-**逻辑方面**:
-- 落地页无认证检查，老用户访问 "/" 显示落地页而非 Dashboard
-- 管理员登录后需特殊处理跳转到 /admin/dashboard
-- 语言设置机制基本符合需求
+**Logic**:
+- The landing page has no authentication check; existing users visiting "/" see the landing page instead of the Dashboard
+- After admin login, special handling is needed to redirect to /admin/dashboard
+- The language setting mechanism basically meets the requirements
 
 ---
 
-## 二、落地页实现逻辑分析
+## 2. Landing Page Implementation Logic Analysis
 
-### 2.1 组件结构
+### 2.1 Component Structure
 
 ```
-LandingPage (198 行，内嵌在 App.tsx 中)
-├── 状态管理
+LandingPage (198 lines, inlined within App.tsx)
+├── State management
 │   ├── showPrivacyModal
 │   ├── showTermsModal
 │   └── showContactModal
 │
-├── UI 结构
+├── UI structure
 │   ├── Header (Logo + LanguageSwitcher)
-│   ├── Hero Section (欢迎标题 + 登录/注册按钮)
-│   ├── 特性卡片 (3 个功能图标)
-│   ├── Footer (版权 + 链接)
-│   └── 弹窗 (隐私/条款/联系 - 约 120 行)
+│   ├── Hero Section (welcome title + login/register buttons)
+│   ├── Feature cards (3 feature icons)
+│   ├── Footer (copyright + links)
+│   └── Modals (privacy/terms/contact - about 120 lines)
 │
-└── 路由配置
+└── Route configuration
     └── <Route path="/" element={<LandingPage />} />
 ```
 
-### 2.2 当前问题
+### 2.2 Current Issues
 
-| # | 问题 | 影响 | 优先级 |
+| # | Issue | Impact | Priority |
 |---|------|------|--------|
-| 1 | 未独立代码分割 | 打包进主 bundle 94kB | P0 |
-| 2 | 无认证检查逻辑 | 老用户看到落地页 | P0 |
-| 3 | 弹窗代码打包进主 bundle | ~120 行冗余代码 | P1 |
-| 4 | SVG Logo 重复内嵌 | 代码冗余 | P2 |
-| 5 | Tailwind 类冗长 | CSS 体积增加 | P2 |
+| 1 | Not code-split separately | Bundled into the main bundle, 94kB | P0 |
+| 2 | No authentication check logic | Existing users see the landing page | P0 |
+| 3 | Modal code bundled into the main bundle | ~120 lines of redundant code | P1 |
+| 4 | SVG Logo inlined repeatedly | Code redundancy | P2 |
+| 5 | Verbose Tailwind classes | Increased CSS size | P2 |
 
 ---
 
-## 三、用户认证场景分析
+## 3. User Authentication Scenario Analysis
 
-### 3.1 认证机制架构
+### 3.1 Authentication Mechanism Architecture
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                      客户端 (Browser)                        │
+│                      Client (Browser)                        │
 │  ┌─────────────────────────────────────────────────────┐   │
 │  │                  localStorage                        │   │
 │  │  ┌─────────────────────────────────────────────┐   │   │
-│  │  │  auth_token: JWT (7 天有效期)                  │   │   │
-│  │  │  i18nextLng: 'zh' \| 'en' (语言偏好)          │   │   │
+│  │  │  auth_token: JWT (7-day validity)             │   │   │
+│  │  │  i18nextLng: 'zh' \| 'en' (language pref)     │   │   │
 │  │  └─────────────────────────────────────────────┘   │   │
 │  └─────────────────────────────────────────────────────┘   │
 │                                                             │
 │  ┌─────────────────────────────────────────────────────┐   │
 │  │                 useAuth Hook                         │   │
-│  │  - 应用启动时检查 localStorage.auth_token             │   │
-│  │  - 调用 GET /api/auth/me 验证用户信息                 │   │
-│  │  - 更新 React 状态 (user, isAuthenticated, loading)   │   │
-│  │  - Token 过期/无效时自动登出                          │   │
+│  │  - Checks localStorage.auth_token on app startup     │   │
+│  │  - Calls GET /api/auth/me to verify user info        │   │
+│  │  - Updates React state (user, isAuthenticated, loading)│ │
+│  │  - Auto-logout when token is expired/invalid         │   │
 │  └─────────────────────────────────────────────────────┘   │
 └─────────────────────────────────────────────────────────────┘
                               │
                               │ Bearer Token
                               ▼
 ┌─────────────────────────────────────────────────────────────┐
-│                      服务端 (Express)                        │
+│                      Server (Express)                        │
 │  ┌─────────────────────────────────────────────────────┐   │
-│  │            authMiddleware (JWT 验证)                  │   │
-│  │  - 验证 Authorization: Bearer <token>                │   │
+│  │            authMiddleware (JWT verification)         │   │
+│  │  - Verifies Authorization: Bearer <token>            │   │
 │  │  - jwt.verify(token, JWT_SECRET)                     │   │
-│  │  - 解码 payload: { userId, email, role }             │   │
+│  │  - Decodes payload: { userId, email, role }          │   │
 │  └─────────────────────────────────────────────────────┘   │
 └─────────────────────────────────────────────────────────────┘
 ```
 
-### 3.2 用户类型定义
+### 3.2 User Type Definitions
 
-| 用户类型 | localStorage.i18nextLng | localStorage.auth_token | 显示语言 | 访问 "/" 行为 |
+| User Type | localStorage.i18nextLng | localStorage.auth_token | Display Language | Behavior on Visiting "/" |
 |----------|------------------------|------------------------|----------|-------------|
-| 新用户 (定义 A) | null | null | 英文 (fallback) | 显示落地页 ✅ |
-| 访问过未登录 | 'zh' | null | 中文 | 显示落地页 ✅ |
-| 老用户 (已登录) | - | 有效 Token | 用户偏好 | 跳转 Dashboard ⚠️ |
-| 管理员 (已登录) | - | 有效 Token | 用户偏好 | 跳转 Admin Dashboard ⚠️ |
-| 用户 logout 后 | 'zh' | null | 中文 | 显示落地页 ✅ |
+| New user (Definition A) | null | null | English (fallback) | Show landing page ✅ |
+| Visited but not logged in | 'zh' | null | Chinese | Show landing page ✅ |
+| Existing user (logged in) | - | Valid Token | User preference | Redirect to Dashboard ⚠️ |
+| Admin (logged in) | - | Valid Token | User preference | Redirect to Admin Dashboard ⚠️ |
+| After user logout | 'zh' | null | Chinese | Show landing page ✅ |
 
-### 3.3 当前行为与期望行为对比
+### 3.3 Current Behavior vs. Expected Behavior
 
-| 场景 | 当前行为 | 期望行为 | 是否符合 |
+| Scenario | Current Behavior | Expected Behavior | Conforms? |
 |------|----------|----------|----------|
-| **新用户首次访问 "/"** | | | |
-| - localStorage 为空 | 显示英文落地页 | 显示英文落地页 | ✅ |
-| - 切换语言为中文 | localStorage 保存'zh' | localStorage 保存'zh' | ✅ |
-| - 刷新页面 | 显示中文 | 显示中文 (保留) | ✅ |
-| **老用户访问 "/" (未 logout)** | | | |
-| - 有有效 token | 显示落地页 ❌ | 跳转 Dashboard | ❌ |
-| **管理员访问 "/" (未 logout)** | | | |
-| - 有有效 token + ADMIN 角色 | 显示落地页 ❌ | 跳转 /admin/dashboard | ❌ |
-| **用户 logout 后访问 "/"** | | | |
-| - token 已清除 | 显示落地页 | 显示落地页 | ✅ |
+| **New user's first visit to "/"** | | | |
+| - localStorage empty | Show English landing page | Show English landing page | ✅ |
+| - Switch language to Chinese | localStorage saves 'zh' | localStorage saves 'zh' | ✅ |
+| - Refresh page | Show Chinese | Show Chinese (retained) | ✅ |
+| **Existing user visits "/" (not logged out)** | | | |
+| - Has a valid token | Show landing page ❌ | Redirect to Dashboard | ❌ |
+| **Admin visits "/" (not logged out)** | | | |
+| - Has valid token + ADMIN role | Show landing page ❌ | Redirect to /admin/dashboard | ❌ |
+| **User visits "/" after logout** | | | |
+| - Token already cleared | Show landing page | Show landing page | ✅ |
 
 ---
 
-## 四、待实现功能详解
+## 4. Features to Be Implemented in Detail
 
-### 4.1 需求 2: 老用户访问 "/" 跳转 Dashboard
+### 4.1 Requirement 2: Existing Users Visiting "/" Redirect to Dashboard
 
-#### 当前缺失的逻辑
+#### Currently Missing Logic
 ```typescript
-// App.tsx - LandingPage 组件 (当前)
+// App.tsx - LandingPage component (current)
 function LandingPage() {
   const { t } = useTranslation()
   const [showPrivacyModal, setShowPrivacyModal] = useState(false)
-  // ... 无认证检查
-  
+  // ... no authentication check
+
   return (
     <div className="min-h-screen gradient-bg">
-      {/* 落地页内容 */}
+      {/* Landing page content */}
     </div>
   )
 }
 ```
 
-#### 需要添加的逻辑
+#### Logic to Be Added
 ```typescript
 function LandingPage() {
   const { t } = useTranslation()
   const { isAuthenticated, loading, user } = useAuth()
   const navigate = useNavigate()
   const [showPrivacyModal, setShowPrivacyModal] = useState(false)
-  
-  // 认证检查与重定向
+
+  // Authentication check and redirect
   useEffect(() => {
     if (!loading && isAuthenticated) {
-      // 根据角色决定跳转目标
+      // Decide the redirect target based on role
       if (user?.role === 'ADMIN') {
         navigate('/admin/dashboard', { replace: true })
       } else {
@@ -171,8 +171,8 @@ function LandingPage() {
       return
     }
   }, [isAuthenticated, loading, user, navigate])
-  
-  // Loading 状态
+
+  // Loading state
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -180,76 +180,76 @@ function LandingPage() {
       </div>
     )
   }
-  
-  // 未登录用户显示落地页
+
+  // Show landing page for users who are not logged in
   return (...)
 }
 ```
 
 ---
 
-### 4.2 需求 3 & 4: 区分普通用户与管理员的跳转目标
+### 4.2 Requirements 3 & 4: Distinguish Redirect Targets for Regular Users vs. Admins
 
-#### 当前登录实现
+#### Current Login Implementation
 ```typescript
-// LoginPage.tsx - 登录成功后的处理
+// LoginPage.tsx - handling after a successful login
 const handleSubmit = async (e: FormEvent) => {
   await login({ email, password })
-  
+
   try {
     const { user } = await getMe()
     if (user.role === 'ADMIN') {
-      navigate('/admin/dashboard')  // 管理员跳转
+      navigate('/admin/dashboard')  // Admin redirect
       return
     }
   } catch (err) {
-    // 忽略错误
+    // Ignore error
   }
-  
-  navigate('/dashboard')  // 普通用户跳转
+
+  navigate('/dashboard')  // Regular user redirect
 }
 ```
 
-**结论**: 登录时的角色判断已实现，但落地页的重定向逻辑需要补充相同的判断
+**Conclusion**: The role check at login is already implemented, but the redirect logic on the landing page needs the same check added.
 
 ---
 
-## 五、性能优化方案
+## 5. Performance Optimization Plan
 
-### 5.1 构建产物分析
+### 5.1 Build Output Analysis
 
-#### 当前构建统计
+#### Current Build Statistics
 ```
 ┌─────────────────────────────────────────────┐
-│ Chunk                  │ 大小    │ 说明     │
+│ Chunk                  │ Size    │ Note     │
 ├─────────────────────────────────────────────┤
-│ index.js (主 bundle)   │ 94 kB   │ 含 LandingPage │
+│ index.js (main bundle) │ 94 kB   │ Includes LandingPage │
 │ router-vendor.js       │ 155 kB  │ React Router │
 │ ui-vendor.js           │ 86 kB   │ Radix UI  │
 │ react-query.js         │ 49 kB   │ React Query │
-│ utils-vendor.js        │ 21 kB   │ 工具库    │
-│ index.css              │ 73 kB   │ 全局样式  │
+│ utils-vendor.js        │ 21 kB   │ Utility libs │
+│ index.css              │ 73 kB   │ Global styles │
 ├─────────────────────────────────────────────┤
-│ 总计                   │ ~458 kB │ gzip 后~150-180kB │
+│ Total                  │ ~458 kB │ ~150-180kB after gzip │
 └─────────────────────────────────────────────┘
 ```
 
-#### 优化方案对比
+#### Optimization Plan Comparison
 
-| 方案 | 描述 | 实施难度 | 预期收益 | 优先级 |
+| Plan | Description | Implementation Difficulty | Expected Benefit | Priority |
 |------|------|----------|----------|--------|
-| A | 落地页独立代码分割 | ⭐ | -80-90 kB | P0 |
-| B | 弹窗组件懒加载 | ⭐ | -5-8 kB | P1 |
-| C | CSS 语义化优化 | ⭐⭐ | 提升维护性 | P1 |
-| D | 翻译按需加载 | ⭐⭐ | -17 kB | P2 |
-| E | 提取公共组件 | ⭐ | -1-2 kB | P2 |
+| A | Separate code splitting for the landing page | ⭐ | -80-90 kB | P0 |
+| B | Lazy-load modal components | ⭐ | -5-8 kB | P1 |
+| C | CSS semantic optimization | ⭐⭐ | Improves maintainability | P1 |
+| D | On-demand translation loading | ⭐⭐ | -17 kB | P2 |
+| E | Extract common components | ⭐ | -1-2 kB | P2 |
 
-### 5.2 推荐实施方案
+### 5.2 Recommended Implementation Plan
 
-#### 阶段 1: 落地页独立分割 + 认证检查 (P0)
+#### Phase 1: Separate Landing Page Splitting + Authentication Check (P0)
 
 ```typescript
-// 步骤 1: 抽取 LandingPage 到独立文件
+// Step 1: Extract LandingPage into a separate file
 // apps/web/src/pages/LandingPage.tsx
 
 import { useState, useEffect } from 'react'
@@ -258,7 +258,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
 import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher'
 
-// 弹窗组件 (可懒加载)
+// Modal components (can be lazy-loaded)
 // ...
 
 export default function LandingPage() {
@@ -268,8 +268,8 @@ export default function LandingPage() {
   const [showPrivacyModal, setShowPrivacyModal] = useState(false)
   const [showTermsModal, setShowTermsModal] = useState(false)
   const [showContactModal, setShowContactModal] = useState(false)
-  
-  // 认证检查与重定向
+
+  // Authentication check and redirect
   useEffect(() => {
     if (!loading && isAuthenticated) {
       if (user?.role === 'ADMIN') {
@@ -280,8 +280,8 @@ export default function LandingPage() {
       return
     }
   }, [isAuthenticated, loading, user, navigate])
-  
-  // Loading 状态
+
+  // Loading state
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -289,7 +289,7 @@ export default function LandingPage() {
       </div>
     )
   }
-  
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-purple-50 to-white">
       {/* Header */}
@@ -302,18 +302,18 @@ export default function LandingPage() {
           <LanguageSwitcher />
         </div>
       </header>
-      
+
       {/* Hero Section */}
-      {/* 特性卡片 */}
+      {/* Feature cards */}
       {/* Footer */}
-      {/* 弹窗 */}
+      {/* Modals */}
     </div>
   )
 }
 ```
 
 ```typescript
-// 步骤 2: App.tsx 改为懒加载
+// Step 2: Change App.tsx to lazy-load
 const LandingPage = lazy(() => import('./pages/LandingPage'))
 const LoginPage = lazy(() => import('./pages/LoginPage'))
 // ...
@@ -334,20 +334,20 @@ function App() {
 }
 ```
 
-#### 阶段 2: 弹窗懒加载 (P1)
+#### Phase 2: Lazy-load Modals (P1)
 
 ```typescript
-// 抽取弹窗到独立组件
+// Extract modals into separate components
 // apps/web/src/components/modals/PrivacyModal.tsx
 // apps/web/src/components/modals/TermsModal.tsx
 // apps/web/src/components/modals/ContactModal.tsx
 
-// LandingPage.tsx 中懒加载
+// Lazy-load in LandingPage.tsx
 const PrivacyModal = lazy(() => import('@/components/modals/PrivacyModal'))
 const TermsModal = lazy(() => import('@/components/modals/TermsModal'))
 const ContactModal = lazy(() => import('@/components/modals/ContactModal'))
 
-// 使用
+// Usage
 {showPrivacyModal && (
   <Suspense fallback={null}>
     <PrivacyModal onClose={() => setShowPrivacyModal(false)} />
@@ -355,7 +355,7 @@ const ContactModal = lazy(() => import('@/components/modals/ContactModal'))
 )}
 ```
 
-#### 阶段 3: CSS 语义化优化 (P1)
+#### Phase 3: CSS Semantic Optimization (P1)
 
 ```css
 /* apps/web/src/globals.css */
@@ -363,23 +363,23 @@ const ContactModal = lazy(() => import('@/components/modals/ContactModal'))
   .gradient-bg {
     @apply min-h-screen bg-gradient-to-b from-purple-50 to-white;
   }
-  
+
   .glass {
     @apply sticky top-0 z-50 w-full border-b bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/60;
   }
-  
+
   .hero-section {
     @apply container flex flex-col items-center justify-center gap-6 py-20 md:py-32;
   }
-  
+
   .hero-title {
     @apply text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl lg:text-6xl text-center;
   }
-  
+
   .feature-cards {
     @apply container mb-6 grid grid-cols-3 gap-3 w-full max-w-3xl mx-auto;
   }
-  
+
   .feature-card {
     @apply flex flex-col items-center p-3 rounded-lg bg-white/50;
   }
@@ -388,118 +388,118 @@ const ContactModal = lazy(() => import('@/components/modals/ContactModal'))
 
 ---
 
-## 六、待确认问题清单
+## 6. List of Questions to Confirm
 
-### 6.1 边界情况
+### 6.1 Edge Cases
 
-| # | 问题 | 场景描述 | 建议方案 |
+| # | Issue | Scenario Description | Suggested Approach |
 |---|------|----------|----------|
-| 1 | Token 过期的老用户 | 有 token 但已过期，算新用户还是老用户？ | 视为新用户 (已登出状态) |
-| 2 | 网络错误无法验证 | token 存在但网络错误无法调用 getMe | 保留 token，显示 loading 超时处理 |
-| 3 | 多 Tab 状态同步 | 一个 Tab logout，其他 Tab 如何处理 | 可选：使用 BroadcastChannel |
-| 4 | 登录/注册页面 | 老用户访问 /login 或 /register 是否重定向 | 当前已实现重定向 |
+| 1 | Existing user with an expired token | Has a token but it has expired — counted as new or existing user? | Treat as new user (logged-out state) |
+| 2 | Cannot verify due to network error | Token exists but a network error prevents calling getMe | Keep token, show loading timeout handling |
+| 3 | Multi-tab state sync | One tab logs out — how do other tabs handle it | Optional: use BroadcastChannel |
+| 4 | Login/register page | Should existing users visiting /login or /register be redirected | Redirect already implemented |
 
-### 6.2 性能优化范围
+### 6.2 Performance Optimization Scope
 
-| # | 问题 | 建议 |
+| # | Issue | Recommendation |
 |---|------|------|
-| 1 | 落地页独立分割 | 必须实施 (P0) |
-| 2 | 弹窗懒加载 | 建议实施 (P1) |
-| 3 | CSS 语义化 | 建议实施 (P1) |
-| 4 | 翻译按需加载 | 可选 (P2) |
-| 5 | Logo 组件抽取 | 可选 (P2) |
+| 1 | Separate landing page splitting | Must implement (P0) |
+| 2 | Lazy-load modals | Recommended to implement (P1) |
+| 3 | CSS semanticization | Recommended to implement (P1) |
+| 4 | On-demand translation loading | Optional (P2) |
+| 5 | Logo component extraction | Optional (P2) |
 
 ---
 
-## 七、实现计划
+## 7. Implementation Plan
 
-### 7.1 阶段划分
+### 7.1 Phase Breakdown
 
-| 阶段 | 内容 | 预计时间 | 文件变更 |
+| Phase | Content | Estimated Time | File Changes |
 |------|------|----------|----------|
-| **阶段 1** | 落地页独立 + 认证检查 | 1 小时 | App.tsx, 新建 LandingPage.tsx |
-| **阶段 2** | 弹窗懒加载 + CSS 优化 | 1-2 小时 | LandingPage.tsx, 新建 modals/, globals.css |
-| **阶段 3** | 测试与调优 | 30 分钟 | 测试验证 |
+| **Phase 1** | Separate landing page + authentication check | 1 hour | App.tsx, new LandingPage.tsx |
+| **Phase 2** | Lazy-load modals + CSS optimization | 1-2 hours | LandingPage.tsx, new modals/, globals.css |
+| **Phase 3** | Testing and tuning | 30 minutes | Test verification |
 
-### 7.2 文件变更清单
+### 7.2 File Change List
 
-| 文件 | 操作 | 说明 |
+| File | Operation | Note |
 |------|------|------|
-| `apps/web/src/pages/LandingPage.tsx` | 新建 | 从 App.tsx 抽取，添加认证检查 |
-| `apps/web/src/App.tsx` | 修改 | 改为懒加载导入 LandingPage |
-| `apps/web/src/components/modals/PrivacyModal.tsx` | 新建 | 隐私政策弹窗 |
-| `apps/web/src/components/modals/TermsModal.tsx` | 新建 | 服务条款弹窗 |
-| `apps/web/src/components/modals/ContactModal.tsx` | 新建 | 联系我们弹窗 |
-| `apps/web/src/globals.css` | 修改 | 添加语义化 CSS 类 |
+| `apps/web/src/pages/LandingPage.tsx` | Create | Extracted from App.tsx, add authentication check |
+| `apps/web/src/App.tsx` | Modify | Change to lazy-loaded import of LandingPage |
+| `apps/web/src/components/modals/PrivacyModal.tsx` | Create | Privacy policy modal |
+| `apps/web/src/components/modals/TermsModal.tsx` | Create | Terms of service modal |
+| `apps/web/src/components/modals/ContactModal.tsx` | Create | Contact us modal |
+| `apps/web/src/globals.css` | Modify | Add semantic CSS classes |
 
 ---
 
-## 八、测试验证清单
+## 8. Test Verification Checklist
 
-### 8.1 功能测试
+### 8.1 Functional Tests
 
-| # | 测试场景 | 预期结果 | 状态 |
+| # | Test Scenario | Expected Result | Status |
 |---|----------|----------|------|
-| 1 | 新用户首次访问 "/" | 显示英文落地页 | ⬜ |
-| 2 | 新用户切换语言 (英→中) | 落地页变为中文 | ⬜ |
-| 3 | 新用户切换语言后刷新 | 保持中文 | ⬜ |
-| 4 | 用户注册成功 | 跳转到 Dashboard | ⬜ |
-| 5 | 用户登录成功 (普通用户) | 跳转到 Dashboard | ⬜ |
-| 6 | 用户登录成功 (管理员) | 跳转到 /admin/dashboard | ⬜ |
-| 7 | 老用户 (已登录) 访问 "/" | 跳转到 Dashboard | ⬜ |
-| 8 | 老用户 (管理员) 访问 "/" | 跳转到 /admin/dashboard | ⬜ |
-| 9 | 用户点击 logout | 跳转到落地页 | ⬜ |
-| 10 | logout 后刷新页面 | 保持落地页，不跳转 | ⬜ |
-| 11 | Token 过期用户访问 "/" | 显示落地页 (英文) | ⬜ |
+| 1 | New user's first visit to "/" | Show English landing page | ⬜ |
+| 2 | New user switches language (EN→ZH) | Landing page changes to Chinese | ⬜ |
+| 3 | New user refreshes after switching language | Stays Chinese | ⬜ |
+| 4 | User registers successfully | Redirect to Dashboard | ⬜ |
+| 5 | User logs in successfully (regular user) | Redirect to Dashboard | ⬜ |
+| 6 | User logs in successfully (admin) | Redirect to /admin/dashboard | ⬜ |
+| 7 | Existing user (logged in) visits "/" | Redirect to Dashboard | ⬜ |
+| 8 | Existing user (admin) visits "/" | Redirect to /admin/dashboard | ⬜ |
+| 9 | User clicks logout | Redirect to landing page | ⬜ |
+| 10 | Refresh page after logout | Stays on landing page, no redirect | ⬜ |
+| 11 | User with expired token visits "/" | Show landing page (English) | ⬜ |
 
-### 8.2 性能测试
+### 8.2 Performance Tests
 
-| # | 测试项 | 优化前 | 目标值 | 状态 |
+| # | Test Item | Before Optimization | Target Value | Status |
 |---|--------|--------|--------|------|
-| 1 | 初始 JS 下载大小 | ~458 kB | ~250 kB | ⬜ |
-| 2 | 首屏加载时间 | ~2.5s | ~1.2s | ⬜ |
+| 1 | Initial JS download size | ~458 kB | ~250 kB | ⬜ |
+| 2 | First-screen load time | ~2.5s | ~1.2s | ⬜ |
 | 3 | LCP | ~3.0s | ~1.5s | ⬜ |
 | 4 | TTI | ~3.5s | ~1.8s | ⬜ |
-| 5 | LandingPage chunk 大小 | 94 kB (主 bundle) | ~10-15 kB (独立) | ⬜ |
+| 5 | LandingPage chunk size | 94 kB (main bundle) | ~10-15 kB (separate) | ⬜ |
 
 ---
 
-## 九、总结
+## 9. Summary
 
-### 9.1 当前问题汇总
+### 9.1 Current Issue Summary
 
-| 类别 | 问题 | 优先级 |
+| Category | Issue | Priority |
 |------|------|--------|
-| **逻辑** | 落地页无认证检查 | P0 |
-| **逻辑** | 管理员重定向逻辑缺失 | P0 |
-| **性能** | 落地页未代码分割 | P0 |
-| **性能** | 弹窗代码打包进主 bundle | P1 |
-| **性能** | CSS 类冗长重复 | P2 |
+| **Logic** | Landing page has no authentication check | P0 |
+| **Logic** | Missing admin redirect logic | P0 |
+| **Performance** | Landing page not code-split | P0 |
+| **Performance** | Modal code bundled into the main bundle | P1 |
+| **Performance** | Verbose and duplicated CSS classes | P2 |
 
-### 9.2 优化预期
+### 9.2 Optimization Expectations
 
-| 指标 | 当前值 | 优化后 | 改善幅度 |
+| Metric | Current Value | After Optimization | Improvement |
 |------|--------|--------|----------|
-| 初始 JS | ~458 kB | ~250 kB | **-45%** |
-| 首屏时间 | ~2.5s | ~1.2s | **-52%** |
+| Initial JS | ~458 kB | ~250 kB | **-45%** |
+| First-screen time | ~2.5s | ~1.2s | **-52%** |
 | LCP | ~3.0s | ~1.5s | **-50%** |
 
-### 9.3 核心修改
+### 9.3 Core Changes
 
 ```
-必须修改:
-1. 抽取 LandingPage 到独立文件
-2. 添加认证检查与重定向逻辑 (区分普通用户/管理员)
-3. App.tsx 改为懒加载导入
+Must change:
+1. Extract LandingPage into a separate file
+2. Add authentication check and redirect logic (distinguish regular user/admin)
+3. Change App.tsx to lazy-loaded import
 
-可选修改:
-1. 弹窗组件懒加载
-2. CSS 语义化
-3. Logo 组件抽取
+Optional changes:
+1. Lazy-load modal components
+2. CSS semanticization
+3. Logo component extraction
 ```
 
 ---
 
-**报告结束**
+**End of Report**
 
-等待您的指令开始实现。
+Awaiting your instructions to begin implementation.

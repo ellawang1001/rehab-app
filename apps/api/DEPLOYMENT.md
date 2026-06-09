@@ -1,20 +1,20 @@
-# 生产环境部署指南
+# Production Deployment Guide
 
-## 数据库重置与初始化
+## Database Reset and Initialization
 
-### 方法一：使用 Prisma 命令（推荐）
+### Method 1: Using Prisma Commands (Recommended)
 
 ```bash
 cd apps/api
 
-# 1. 重置数据库（删除所有数据并重新迁移）
+# 1. Reset the database (delete all data and re-migrate)
 npx prisma migrate reset --force
 
-# 2. 插入管理员账号
+# 2. Insert the admin account
 npx tsx scripts/seed-admin.ts
 ```
 
-### 方法二：使用重置脚本
+### Method 2: Using the Reset Script
 
 **Linux/Mac:**
 ```bash
@@ -32,28 +32,28 @@ npx prisma generate
 npx tsx scripts/seed-admin.ts
 ```
 
-## 管理员账号
+## Admin Account
 
-| 字段 | 值 |
+| Field | Value |
 |------|------|
 | Email | `admin@localhost` |
-| 密码 | `wangok1` |
+| Password | `wangok1` |
 
-## 部署后验证
+## Post-Deployment Verification
 
 ```bash
-# 检查 API 是否正常运行
+# Check whether the API is running properly
 curl http://<your-api-url>/health
 
-# 检查管理员账号是否存在
+# Check whether the admin account exists
 curl -X POST http://<your-api-url>/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"admin@localhost","password":"wangok1"}'
 ```
 
-## 环境变量配置
+## Environment Variable Configuration
 
-确保生产环境配置了以下变量：
+Make sure the following variables are configured in the production environment:
 
 ```env
 DATABASE_URL=postgresql://user:password@host:5432/database

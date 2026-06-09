@@ -1,255 +1,255 @@
 ---
 type: rehab
 category: shoulder
-title: 肩关节不稳术后康复指导
+title: Post-Operative Rehabilitation Guide for Shoulder Instability
 version: 1.0
 last_updated: 2026-03-29
 ---
 
-# 肩关节不稳术后康复指导
+# Post-Operative Rehabilitation Guide for Shoulder Instability
 
-> **重要提示**：本文作为肩关节不稳的术后康复指导建议，请结合患者实际情况并在专业医生指导下执行。
-
----
-
-## 目录
-
-1. [术后护理](#一术后护理)
-   - [保持伤口干燥](#1-保持伤口干燥)
-   - [换药拆线](#2-换药拆线)
-   - [局部冰敷](#3-局部冰敷)
-   - [保护用具使用](#4-保护用具使用)
-2. [康复训练动作](#二康复训练动作)
-3. [康复进度表](#三康复进度表)
+> **Important Note**: This document serves as a post-operative rehabilitation guidance and recommendation for shoulder instability. Please adapt it to the patient's actual condition and perform it under the guidance of a professional physician.
 
 ---
 
-## 一、术后护理
+## Table of Contents
 
-### 1. 保持伤口干燥
-
-伤口干燥是预防感染的关键。
-
-- **术后短期内**：请勿让伤口接触水分，不宜直接洗澡
-- **术后恢复一段时间后**：如需洗澡可使用保鲜膜覆盖以保护伤口
-
-![伤口保护示意](shoulder-ice.webp)
-
-### 2. 换药拆线
-
-| 项目 | 要求 |
-|------|------|
-| 换药频率 | 每 2-3 天更换一次敷料 |
-| 注意事项 | 保持伤口清洁，防止感染 |
-| 拆线时间 | 术后约 2 周 |
-| 拆线地点 | 可至当地医院完成 |
-
-### 3. 局部冰敷
-
-局部冰敷是术后减轻炎症和肿胀的有效方法。
-
-#### 注意事项
-
-| 项目 | 要求 |
-|------|------|
-| 防冻伤 | 冰袋需用干净干毛巾包裹，避免直接接触皮肤 |
-| 单次时间 | 每次不超过 15 分钟 |
-| 间隔时间 | 两次冰敷间隔至少 2 小时 |
-| 持续时间 | 只要患处还有肿胀即可继续 |
-| 锻炼后 | 可进行冰敷减轻肿胀和疼痛 |
-
-![冰敷示意](shoulder-ice.webp)
-
-### 4. 保护用具使用
-
-正确使用肩部支具对恢复至关重要。
-
-| 项目 | 要求 |
-|------|------|
-| 佩戴时间 | 术后 4 周内，日常及睡觉时均需佩戴，外出尽量佩戴 |
-| 佩戴姿势 | 患侧前臂应位于身体侧方，而非前方 |
-| 灵活调整 | 白天在家可适当放松，仅佩戴腰枕 |
-| 夜间睡眠 | 若无法入睡可移除支具，用患臂抱枕头睡觉 |
-
-![支具佩戴](shoulder-protector.webp)
+1. [Post-Operative Care](#1-post-operative-care)
+   - [Keep the Wound Dry](#1-keep-the-wound-dry)
+   - [Dressing Changes and Suture Removal](#2-dressing-changes-and-suture-removal)
+   - [Local Ice Application](#3-local-ice-application)
+   - [Use of Protective Devices](#4-use-of-protective-devices)
+2. [Rehabilitation Exercises](#2-rehabilitation-exercises)
+3. [Rehabilitation Progress Schedule](#3-rehabilitation-progress-schedule)
 
 ---
 
-## 二、康复训练动作
+## 1. Post-Operative Care
 
-### 动作 1: 环绕钟摆
+### 1. Keep the Wound Dry
 
-| 字段 | 内容 |
+Keeping the wound dry is key to preventing infection.
+
+- **Shortly after surgery**: Do not let the wound come into contact with water; bathing directly is not advisable
+- **After a period of recovery following surgery**: If bathing is necessary, you may cover the wound with plastic wrap to protect it
+
+![Wound Protection Illustration](shoulder-ice.webp)
+
+### 2. Dressing Changes and Suture Removal
+
+| Item | Requirement |
 |------|------|
-| **动作要领** | 取站立弯腰位，健侧手扶住桌子或者墙壁，轻轻活动患侧肩关节，进行环绕钟摆样动作 |
-| **训练频率** | 一天 2-3 组，每组 10-15 次 |
-| **训练时段** | 术后第 1 周 |
-| **图片** | ![环绕钟摆](shoulder-huanrao.gif) |
+| Dressing change frequency | Change the dressing every 2-3 days |
+| Precautions | Keep the wound clean to prevent infection |
+| Suture removal time | About 2 weeks after surgery |
+| Suture removal location | Can be done at a local hospital |
 
-### 动作 2: 前后向钟摆
+### 3. Local Ice Application
 
-| 字段 | 内容 |
+Local ice application is an effective method to reduce inflammation and swelling after surgery.
+
+#### Precautions
+
+| Item | Requirement |
 |------|------|
-| **动作要领** | 取站立弯腰位，健侧手扶住桌子或者墙壁，轻轻活动患侧肩关节，进行前后向钟摆样动作 |
-| **训练频率** | 一天 2-3 组，每组 10-15 次 |
-| **训练时段** | 术后第 1 周 |
-| **图片** | ![前后向钟摆](shoulder-qianhou.gif) |
+| Prevent frostbite | The ice pack must be wrapped in a clean, dry towel to avoid direct contact with the skin |
+| Single session duration | No more than 15 minutes each time |
+| Interval | At least 2 hours between two ice applications |
+| Overall duration | Continue as long as the affected area is still swollen |
+| After exercise | Ice application can be done to reduce swelling and pain |
 
-### 动作 3: 侧向钟摆
+![Ice Application Illustration](shoulder-ice.webp)
 
-| 字段 | 内容 |
+### 4. Use of Protective Devices
+
+Correct use of the shoulder brace is crucial to recovery.
+
+| Item | Requirement |
 |------|------|
-| **动作要领** | 取站立弯腰位，健侧手扶住桌子或者墙壁，轻轻活动患侧肩关节，进行侧向钟摆样动作 |
-| **训练频率** | 一天 2-3 组，每组 10-15 次 |
-| **训练时段** | 术后第 1 周 |
-| **图片** | ![侧向钟摆](shoulder-cexiang.gif) |
+| Wearing time | Within 4 weeks after surgery, wear it during daily activities and sleep; wear it whenever possible when going out |
+| Wearing posture | The forearm on the affected side should be positioned at the side of the body, not in front |
+| Flexible adjustment | During the day at home, you may relax appropriately and wear only the waist cushion |
+| Nighttime sleep | If you cannot fall asleep, you may remove the brace and sleep with the affected arm hugging a pillow |
 
-### 动作 4: 肘关节运动
-
-| 字段 | 内容 |
-|------|------|
-| **动作要领** | 握拳、绷紧上臂肌肉、屈伸肘关节 |
-| **训练频率** | 一天 2-3 组，每组 10-20 次 |
-| **训练时段** | 术后第 1 周 |
-| **图片** | ![肘关节运动](shoulder-zhou.gif) |
-
-### 动作 5: 绕肩
-
-| 字段 | 内容 |
-|------|------|
-| **动作要领** | 放松状态下，前、后、上、下活动肩关节，部分过于僵硬或不敢动的患者，家属可以帮助其绕肩 |
-| **训练频率** | 一天 2-3 组，每组 10-20 次 |
-| **训练时段** | 术后第 1 周 |
-| **图片** | ![绕肩](shoulder-rao.gif) |
-
-### 动作 6: 挺胸夹背
-
-| 字段 | 内容 |
-|------|------|
-| **动作要领** | 挺胸夹背，感觉两侧肩胛的挤压感和酸胀感 |
-| **训练频率** | 每次坚持 5 秒，10 次一组，每日 3 组 |
-| **训练时段** | 术后第 1 周 |
-| **图片** | ![挺胸夹背](shoulder-ting.gif) |
-
-### 动作 7: 耸肩
-
-| 字段 | 内容 |
-|------|------|
-| **动作要领** | 患侧手臂适当远离身体，轻轻将患肩耸向耳边，直到感到轻微酸胀 |
-| **训练频率** | 每次坚持 5 秒，10 次一组，每日 3 组 |
-| **训练时段** | 术后第 1 周 |
-| **图片** | ![耸肩](shoulder-song.gif) |
-
-### 动作 8: 前屈活动度
-
-| 字段 | 内容 |
-|------|------|
-| **动作要领** | 借助 1.2-1.5 米硬质棍棒，患侧肘关节伸直，用健侧手将患侧肩关节往前往上推，推至能忍受的疼痛为止 |
-| **训练频率** | 一天 2-3 组，每组 10-15 次 |
-| **训练时段** | 术后第 1 周；0-4 周肘关节不超过肩关节高度 (90° 以内) |
-| **图片** | ![前屈活动度](shoulder-qianqu.gif) |
-
-### 动作 9: 外展活动度
-
-| 字段 | 内容 |
-|------|------|
-| **动作要领** | 借助 1.2-1.5 米硬质棍棒，患侧肘关节伸直，用健侧手将患侧肩关节往外侧及上方推起，推至能忍受的疼痛为止 |
-| **训练频率** | 一天 2-3 组，每组 10-15 次 |
-| **训练时段** | 术后第 1 周；0-4 周肘关节不超过肩关节高度 (90° 以内)，6 周后可超过 |
-| **图片** | ![外展活动度](shoulder-waizhan.gif) |
-
-### 动作 10: 仰卧位木棍辅助外旋
-
-| 字段 | 内容 |
-|------|------|
-| **动作要领** | 准备 80-100cm 硬质棍状物，仰卧位，患侧肘关节紧贴躯干屈曲 90°，两手掌心相对握持棍棒，用健侧手将患侧手向外侧推开 |
-| **训练频率** | 一天 2-3 组，每组 10-15 次，停留 3-5 秒后放松回位 |
-| **训练时段** | 术后第 7 周 |
-| **图片** | ![仰卧外旋](shoulder-yangwo.gif) |
-
-### 动作 11: 内旋活动度
-
-| 字段 | 内容 |
-|------|------|
-| **动作要领** | 使用弹力带或毛巾绕至后背（类似"搓澡"动作），患侧手在下，健侧手在上，利用健侧上肢将患侧手向上拉起 |
-| **训练频率** | 一天 2-3 组，每组 10-15 次 |
-| **训练时段** | 术后第 6 周 |
-| **图片** | ![内旋活动度](shoulder-neixuan.gif) |
-
-### 动作 12: 前屈爬墙（正对墙壁）
-
-| 字段 | 内容 |
-|------|------|
-| **动作要领** | 正对墙壁站立，手掌放墙面上，屈肘，利用手指缓慢向上爬行至轻微疼痛，随高度增加向墙面移动脚步 |
-| **训练频率** | 每次坚持 5 秒，10 次一组，每日 3 组 |
-| **训练时段** | 术后第 6 周 |
-| **图片** | ![前屈爬墙](shoulder-paoqiang1.gif) |
-
-### 动作 13: 外展爬墙（侧对墙壁）
-
-| 字段 | 内容 |
-|------|------|
-| **动作要领** | 侧对墙壁站立，手掌放墙面上，屈肘，利用手指缓慢向上爬行至轻微疼痛，随高度增加向墙面移动脚步 |
-| **训练频率** | 每次坚持 5 秒，10 次一组，每日 3 组 |
-| **训练时段** | 术后第 6 周 |
-| **图片** | ![外展爬墙](shoulder-paoqiang2.gif) |
-
-### 动作 14: 肩关节力量训练 - 前屈
-
-| 字段 | 内容 |
-|------|------|
-| **动作要领** | 借助哑铃或矿泉水，缓慢向前平举，维持 3-5 秒，再缓慢放下 |
-| **训练时段** | 术后 13 周，根据力量循序渐进 |
-| **图片** | ![力量前屈](shoulder-lilangqian.gif) |
-
-### 动作 15: 肩关节力量训练 - 外展
-
-| 字段 | 内容 |
-|------|------|
-| **动作要领** | 借助哑铃或矿泉水，缓慢向前侧方平举，维持 3-5 秒，再缓慢放下 |
-| **训练时段** | 术后 13 周，根据力量循序渐进 |
-| **图片** | ![力量外展](shoulder-liliangwai.gif) |
-
-### 动作 16: 肩关节力量训练 - 内旋
-
-| 字段 | 内容 |
-|------|------|
-| **动作要领** | 借助弹力带，手肘夹紧躯干，缓慢向内旋转小臂，对抗弹力带阻力 |
-| **训练时段** | 术后 13 周，根据力量循序渐进 |
-| **图片** | ![力量内旋](shoulder-liliangnei.gif) |
-
-### 动作 17: 肩关节力量训练 - 外旋
-
-| 字段 | 内容 |
-|------|------|
-| **动作要领** | 借助弹力带，手肘夹紧躯干，缓慢向外旋转小臂，对抗弹力带阻力 |
-| **训练时段** | 术后 13 周，根据力量循序渐进 |
-| **图片** | ![力量外旋](shoulder-liliangwaixuan.gif) |
+![Brace Wearing](shoulder-protector.webp)
 
 ---
 
-## 三、康复进度表
+## 2. Rehabilitation Exercises
 
-### 按阶段汇总
+### Exercise 1: Circular Pendulum
 
-| 术后时间 | 可开始的动作 | 注意事项 |
+| Field | Content |
+|------|------|
+| **Key Points** | In a standing, bent-over position, support yourself on a table or wall with the unaffected hand, gently move the affected shoulder joint, and perform a circular pendulum-like motion |
+| **Training Frequency** | 2-3 sets per day, 10-15 reps per set |
+| **Training Period** | Week 1 after surgery |
+| **Image** | ![Circular Pendulum](shoulder-huanrao.gif) |
+
+### Exercise 2: Front-to-Back Pendulum
+
+| Field | Content |
+|------|------|
+| **Key Points** | In a standing, bent-over position, support yourself on a table or wall with the unaffected hand, gently move the affected shoulder joint, and perform a front-to-back pendulum-like motion |
+| **Training Frequency** | 2-3 sets per day, 10-15 reps per set |
+| **Training Period** | Week 1 after surgery |
+| **Image** | ![Front-to-Back Pendulum](shoulder-qianhou.gif) |
+
+### Exercise 3: Lateral Pendulum
+
+| Field | Content |
+|------|------|
+| **Key Points** | In a standing, bent-over position, support yourself on a table or wall with the unaffected hand, gently move the affected shoulder joint, and perform a lateral pendulum-like motion |
+| **Training Frequency** | 2-3 sets per day, 10-15 reps per set |
+| **Training Period** | Week 1 after surgery |
+| **Image** | ![Lateral Pendulum](shoulder-cexiang.gif) |
+
+### Exercise 4: Elbow Joint Movement
+
+| Field | Content |
+|------|------|
+| **Key Points** | Make a fist, tense the upper arm muscles, and flex and extend the elbow joint |
+| **Training Frequency** | 2-3 sets per day, 10-20 reps per set |
+| **Training Period** | Week 1 after surgery |
+| **Image** | ![Elbow Joint Movement](shoulder-zhou.gif) |
+
+### Exercise 5: Shoulder Circles
+
+| Field | Content |
+|------|------|
+| **Key Points** | In a relaxed state, move the shoulder joint forward, backward, up, and down; for patients whose shoulders are too stiff or who are afraid to move, a family member can help them circle the shoulder |
+| **Training Frequency** | 2-3 sets per day, 10-20 reps per set |
+| **Training Period** | Week 1 after surgery |
+| **Image** | ![Shoulder Circles](shoulder-rao.gif) |
+
+### Exercise 6: Chest Out, Shoulder Blades Squeeze
+
+| Field | Content |
+|------|------|
+| **Key Points** | Push the chest out and squeeze the shoulder blades together, feeling the compression and soreness in both shoulder blades |
+| **Training Frequency** | Hold for 5 seconds each, 10 reps per set, 3 sets daily |
+| **Training Period** | Week 1 after surgery |
+| **Image** | ![Chest Out, Shoulder Blades Squeeze](shoulder-ting.gif) |
+
+### Exercise 7: Shoulder Shrug
+
+| Field | Content |
+|------|------|
+| **Key Points** | Move the affected arm slightly away from the body, gently shrug the affected shoulder toward the ear until a mild soreness is felt |
+| **Training Frequency** | Hold for 5 seconds each, 10 reps per set, 3 sets daily |
+| **Training Period** | Week 1 after surgery |
+| **Image** | ![Shoulder Shrug](shoulder-song.gif) |
+
+### Exercise 8: Forward Flexion Range of Motion
+
+| Field | Content |
+|------|------|
+| **Key Points** | Using a rigid stick of 1.2-1.5 meters, keep the affected elbow extended and use the unaffected hand to push the affected shoulder forward and upward, pushing to the point of tolerable pain |
+| **Training Frequency** | 2-3 sets per day, 10-15 reps per set |
+| **Training Period** | Week 1 after surgery; during weeks 0-4, the elbow should not exceed shoulder height (within 90°) |
+| **Image** | ![Forward Flexion Range of Motion](shoulder-qianqu.gif) |
+
+### Exercise 9: Abduction Range of Motion
+
+| Field | Content |
+|------|------|
+| **Key Points** | Using a rigid stick of 1.2-1.5 meters, keep the affected elbow extended and use the unaffected hand to push the affected shoulder outward and upward, pushing to the point of tolerable pain |
+| **Training Frequency** | 2-3 sets per day, 10-15 reps per set |
+| **Training Period** | Week 1 after surgery; during weeks 0-4, the elbow should not exceed shoulder height (within 90°); after 6 weeks it may exceed that |
+| **Image** | ![Abduction Range of Motion](shoulder-waizhan.gif) |
+
+### Exercise 10: Supine Stick-Assisted External Rotation
+
+| Field | Content |
+|------|------|
+| **Key Points** | Prepare an 80-100cm rigid stick-shaped object; lying supine, keep the affected elbow flexed at 90° pressed against the trunk, hold the stick with both palms facing each other, and use the unaffected hand to push the affected hand outward |
+| **Training Frequency** | 2-3 sets per day, 10-15 reps per set, hold for 3-5 seconds then relax back to position |
+| **Training Period** | Week 7 after surgery |
+| **Image** | ![Supine External Rotation](shoulder-yangwo.gif) |
+
+### Exercise 11: Internal Rotation Range of Motion
+
+| Field | Content |
+|------|------|
+| **Key Points** | Use a resistance band or towel wrapped behind the back (similar to a "back-scrubbing" motion), with the affected hand below and the unaffected hand above, using the unaffected upper limb to pull the affected hand upward |
+| **Training Frequency** | 2-3 sets per day, 10-15 reps per set |
+| **Training Period** | Week 6 after surgery |
+| **Image** | ![Internal Rotation Range of Motion](shoulder-neixuan.gif) |
+
+### Exercise 12: Forward Flexion Wall Climbing (facing the wall)
+
+| Field | Content |
+|------|------|
+| **Key Points** | Stand facing the wall, place the palm on the wall surface, flex the elbow, and use the fingers to slowly climb upward to the point of mild pain, stepping toward the wall as the height increases |
+| **Training Frequency** | Hold for 5 seconds each, 10 reps per set, 3 sets daily |
+| **Training Period** | Week 6 after surgery |
+| **Image** | ![Forward Flexion Wall Climbing](shoulder-paoqiang1.gif) |
+
+### Exercise 13: Abduction Wall Climbing (side-on to the wall)
+
+| Field | Content |
+|------|------|
+| **Key Points** | Stand side-on to the wall, place the palm on the wall surface, flex the elbow, and use the fingers to slowly climb upward to the point of mild pain, stepping toward the wall as the height increases |
+| **Training Frequency** | Hold for 5 seconds each, 10 reps per set, 3 sets daily |
+| **Training Period** | Week 6 after surgery |
+| **Image** | ![Abduction Wall Climbing](shoulder-paoqiang2.gif) |
+
+### Exercise 14: Shoulder Strength Training - Forward Flexion
+
+| Field | Content |
+|------|------|
+| **Key Points** | Using a dumbbell or a water bottle, slowly raise it forward, hold for 3-5 seconds, then slowly lower it |
+| **Training Period** | Week 13 after surgery, progressing gradually according to strength |
+| **Image** | ![Strength Forward Flexion](shoulder-lilangqian.gif) |
+
+### Exercise 15: Shoulder Strength Training - Abduction
+
+| Field | Content |
+|------|------|
+| **Key Points** | Using a dumbbell or a water bottle, slowly raise it forward and to the side, hold for 3-5 seconds, then slowly lower it |
+| **Training Period** | Week 13 after surgery, progressing gradually according to strength |
+| **Image** | ![Strength Abduction](shoulder-liliangwai.gif) |
+
+### Exercise 16: Shoulder Strength Training - Internal Rotation
+
+| Field | Content |
+|------|------|
+| **Key Points** | Using a resistance band, keep the elbow tucked against the trunk and slowly rotate the forearm inward against the band's resistance |
+| **Training Period** | Week 13 after surgery, progressing gradually according to strength |
+| **Image** | ![Strength Internal Rotation](shoulder-liliangnei.gif) |
+
+### Exercise 17: Shoulder Strength Training - External Rotation
+
+| Field | Content |
+|------|------|
+| **Key Points** | Using a resistance band, keep the elbow tucked against the trunk and slowly rotate the forearm outward against the band's resistance |
+| **Training Period** | Week 13 after surgery, progressing gradually according to strength |
+| **Image** | ![Strength External Rotation](shoulder-liliangwaixuan.gif) |
+
+---
+
+## 3. Rehabilitation Progress Schedule
+
+### Summary by Phase
+
+| Time After Surgery | Exercises That Can Be Started | Precautions |
 |----------|--------------|----------|
-| **第 1 周** | 动作 1-9（钟摆系列、肘关节、绕肩、挺胸夹背、耸肩、前屈/外展活动度） | 前屈/外展不超过 90° |
-| **第 4 周** | 停止佩戴支具（日常活动） | 支具佩戴 4 周后可逐渐脱离 |
-| **第 6 周** | 动作 11-13（内旋活动度、前屈爬墙、外展爬墙） | 外展活动度可超过 90° |
-| **第 7 周** | 动作 10（仰卧位外旋） | - |
-| **第 13 周** | 动作 14-17（力量训练系列） | 根据力量循序渐进 |
+| **Week 1** | Exercises 1-9 (pendulum series, elbow joint, shoulder circles, chest out/shoulder blades squeeze, shoulder shrug, forward flexion/abduction range of motion) | Forward flexion/abduction should not exceed 90° |
+| **Week 4** | Stop wearing the brace (daily activities) | The brace can be gradually phased out after 4 weeks of wear |
+| **Week 6** | Exercises 11-13 (internal rotation range of motion, forward flexion wall climbing, abduction wall climbing) | Abduction range of motion may exceed 90° |
+| **Week 7** | Exercise 10 (supine external rotation) | - |
+| **Week 13** | Exercises 14-17 (strength training series) | Progress gradually according to strength |
 
-### 动作分类索引
+### Exercise Category Index
 
-| 分类 | 动作编号 |
+| Category | Exercise Numbers |
 |------|----------|
-| 钟摆运动 | 1, 2, 3 |
-| 基础活动 | 4, 5, 6, 7 |
-| 活动度训练 | 8, 9, 10, 11 |
-| 爬墙训练 | 12, 13 |
-| 力量训练 | 14, 15, 16, 17 |
+| Pendulum movements | 1, 2, 3 |
+| Basic movements | 4, 5, 6, 7 |
+| Range-of-motion training | 8, 9, 10, 11 |
+| Wall-climbing training | 12, 13 |
+| Strength training | 14, 15, 16, 17 |
 
 ---
 
-![康复进度总表](shoulder-schedule.webp)
+![Rehabilitation Progress Master Schedule](shoulder-schedule.webp)

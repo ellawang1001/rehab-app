@@ -1,121 +1,121 @@
 ---
 type: exercise
 category: bench
-title: 卧推训练指导
+title: Bench Press Training Guide
 version: 1.0
 last_updated: 2026-03-29
 ---
 
-# 卧推训练指导
+# Bench Press Training Guide
 
-> **重要提示**：本文作为卧推训练指导建议，请结合锻炼者实际情况并在专业指导下执行。
-
----
-
-## 目录
-
-1. [卧推介绍](#一卧推介绍)
-2. [训练动作](#二训练动作)
-3. [训练计划](#三训练计划)
+> **Important Note**: This document serves as a bench press training guidance and recommendation. Please adapt it to the trainee's actual condition and perform it under professional supervision.
 
 ---
 
-## 一、卧推介绍
+## Table of Contents
 
-卧推（Bench Press）是经典的上肢力量训练动作，主要锻炼：
+1. [Introduction to the Bench Press](#1-introduction-to-the-bench-press)
+2. [Training Exercises](#2-training-exercises)
+3. [Training Plan](#3-training-plan)
 
-| 肌群 | 参与程度 |
+---
+
+## 1. Introduction to the Bench Press
+
+The Bench Press is a classic upper-body strength training movement that primarily works:
+
+| Muscle Group | Level of Involvement |
 |------|----------|
-| 胸大肌 | 主要发力肌群 |
-| 三角肌前束 | 协同发力 |
-| 肱三头肌 | 协同发力 |
-| 核心肌群 | 稳定身体 |
-| 腰部力量 | 维持拱形姿势 |
+| Pectoralis major | Primary mover |
+| Anterior deltoid | Synergist |
+| Triceps brachii | Synergist |
+| Core muscles | Stabilize the body |
+| Lower back strength | Maintain the arch position |
 
-### 动作要点
+### Key Points of the Movement
 
-1. **起始姿势**：仰卧在卧推凳上，双脚踩实地面
-2. **握距**：略宽于肩，正握杠铃
-3. **下落**：缓慢下放至胸部位置，肘部约 45° 外展
-4. **推起**：爆发力推起至手臂伸直
-5. **呼吸**：下落吸气，推起呼气
-
----
-
-## 二、训练动作
-
-### 动作 1: 标准卧推
-
-| 字段 | 内容 |
-|------|------|
-| **动作要领** | 仰卧在卧推凳上，双脚踩实地面，腰部自然拱起，双手正握杠铃略宽于肩，缓慢下放至胸部后爆发推起 |
-| **训练频率** | 一周 2-3 次训练，每次 3-5 组，每组 5-8 次（力量）或 10-15 次（肌肥大） |
-| **注意事项** | 保持肩胛骨收紧下沉，避免耸肩；核心收紧维持稳定 |
-| **图片** | ![标准卧推](bench-1.gif) |
-
-### 动作 2: 上斜卧推（推荐添加）
-
-| 字段 | 内容 |
-|------|------|
-| **动作要领** | 卧推凳调节至 30-45° 上斜角度，其他要点同标准卧推 |
-| **训练频率** | 一周 1-2 次，3-4 组，每组 8-12 次 |
-| **主要锻炼** | 胸大肌上束、三角肌前束 |
-| **图片** | *待添加* |
-
-### 动作 3: 下斜卧推（推荐添加）
-
-| 字段 | 内容 |
-|------|------|
-| **动作要领** | 卧推凳调节至下斜角度，其他要点同标准卧推 |
-| **训练频率** | 一周 1 次，3-4 组，每组 8-12 次 |
-| **主要锻炼** | 胸大肌下束 |
-| **图片** | *待添加* |
-
-### 动作 4: 哑铃卧推（推荐添加）
-
-| 字段 | 内容 |
-|------|------|
-| **动作要领** | 使用哑铃替代杠铃，可增加动作幅度和胸肌拉伸感 |
-| **训练频率** | 一周 1-2 次，3-4 组，每组 10-15 次 |
-| **主要锻炼** | 胸大肌整体，强调胸肌中缝 |
-| **图片** | *待添加* |
+1. **Starting position**: Lie supine on the bench with both feet planted firmly on the floor
+2. **Grip width**: Slightly wider than shoulder-width, with an overhand grip on the barbell
+3. **Lowering**: Slowly lower the bar to the chest, with elbows flared at about 45°
+4. **Pressing**: Drive the bar up explosively until the arms are extended
+5. **Breathing**: Inhale while lowering, exhale while pressing
 
 ---
 
-## 三、训练计划
+## 2. Training Exercises
 
-### 新手计划（0-6 个月）
+### Exercise 1: Standard Bench Press
 
-| 周次 | 训练内容 | 组数×次数 |
+| Field | Content |
+|------|------|
+| **Key Points** | Lie supine on the bench with both feet planted firmly on the floor, lower back naturally arched, both hands gripping the barbell overhand slightly wider than shoulder-width; slowly lower to the chest, then press up explosively |
+| **Training Frequency** | 2-3 sessions per week, 3-5 sets each session, 5-8 reps per set (strength) or 10-15 reps per set (hypertrophy) |
+| **Precautions** | Keep the shoulder blades retracted and depressed, avoid shrugging; keep the core tight to maintain stability |
+| **Image** | ![Standard Bench Press](bench-1.gif) |
+
+### Exercise 2: Incline Bench Press (recommended addition)
+
+| Field | Content |
+|------|------|
+| **Key Points** | Adjust the bench to a 30-45° incline angle; other key points are the same as the standard bench press |
+| **Training Frequency** | 1-2 times per week, 3-4 sets, 8-12 reps per set |
+| **Primary Focus** | Upper pectoralis major, anterior deltoid |
+| **Image** | *To be added* |
+
+### Exercise 3: Decline Bench Press (recommended addition)
+
+| Field | Content |
+|------|------|
+| **Key Points** | Adjust the bench to a decline angle; other key points are the same as the standard bench press |
+| **Training Frequency** | 1 time per week, 3-4 sets, 8-12 reps per set |
+| **Primary Focus** | Lower pectoralis major |
+| **Image** | *To be added* |
+
+### Exercise 4: Dumbbell Bench Press (recommended addition)
+
+| Field | Content |
+|------|------|
+| **Key Points** | Use dumbbells instead of a barbell to increase range of motion and the stretch in the pecs |
+| **Training Frequency** | 1-2 times per week, 3-4 sets, 10-15 reps per set |
+| **Primary Focus** | Pectoralis major as a whole, emphasizing the inner chest |
+| **Image** | *To be added* |
+
+---
+
+## 3. Training Plan
+
+### Beginner Plan (0-6 months)
+
+| Week | Training Content | Sets×Reps |
 |------|----------|-----------|
-| 第 1-2 周 | 空杆练习，熟悉动作 | 3×15 |
-| 第 3-4 周 | 轻重量，专注姿势 | 3×12 |
-| 第 5-8 周 | 逐步加重 | 3×10 |
-| 第 9-12 周 | 建立基础力量 | 4×8 |
+| Weeks 1-2 | Empty bar practice, get familiar with the movement | 3×15 |
+| Weeks 3-4 | Light weight, focus on form | 3×12 |
+| Weeks 5-8 | Gradually add weight | 3×10 |
+| Weeks 9-12 | Build foundational strength | 4×8 |
 
-### 中级计划（6 个月以上）
+### Intermediate Plan (6+ months)
 
-| 训练日 | 内容 | 组数×次数 |
+| Training Day | Content | Sets×Reps |
 |--------|------|-----------|
-| 第 1 天 | 标准卧推（大重量） | 5×5 |
-| 第 2 天 | 上斜卧推 + 哑铃卧推 | 4×8 + 3×12 |
-| 第 3 天 | 速度训练（60% 1RM） | 8×3 |
+| Day 1 | Standard bench press (heavy weight) | 5×5 |
+| Day 2 | Incline bench press + dumbbell bench press | 4×8 + 3×12 |
+| Day 3 | Speed training (60% 1RM) | 8×3 |
 
-### 进阶技巧
+### Advanced Techniques
 
-- **递增组**：每组增加重量，减少次数
-- **递减组**：力竭后减轻重量继续
-- **暂停训练**：杠铃触胸停顿 2 秒再推起
-- **离心训练**：缓慢下放（3-5 秒），正常推起
+- **Ascending sets**: Increase weight and decrease reps each set
+- **Drop sets**: After reaching failure, reduce the weight and continue
+- **Paused training**: Touch the bar to the chest, pause for 2 seconds, then press up
+- **Eccentric training**: Lower slowly (3-5 seconds), press up normally
 
 ---
 
-## 四、安全须知
+## 4. Safety Notes
 
-| 注意事项 | 说明 |
+| Precaution | Description |
 |----------|------|
-| 热身 | 训练前充分热身肩关节和胸肌 |
-| 保护 | 大重量训练时请同伴保护 |
-| 姿势 | 保持正确姿势，避免受伤 |
-| 渐进 | 重量递增要循序渐进 |
-| 恢复 | 保证充足休息和营养 |
+| Warm-up | Thoroughly warm up the shoulder joints and pecs before training |
+| Spotting | Have a partner spot you during heavy training |
+| Form | Maintain correct form to avoid injury |
+| Progression | Increase weight gradually and progressively |
+| Recovery | Ensure adequate rest and nutrition |

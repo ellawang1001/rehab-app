@@ -1,18 +1,18 @@
-# 测试 Agent 配置指南
+# Test Agent Configuration Guide
 
-## 目标
+## Goal
 
-创建一个专门负责测试的子 agent，用于：
-1. 编写测试用例
-2. 运行测试
-3. 修复失败的测试
-4. 确保代码质量
+Create a dedicated sub-agent responsible for testing, used to:
+1. Write test cases
+2. Run tests
+3. Fix failing tests
+4. Ensure code quality
 
 ---
 
-## 方案一：使用 Cron 定时触发测试
+## Option 1: Use Cron to Schedule Tests
 
-在 `.claude/scheduled_tasks.json` 中配置定时测试任务：
+Configure a scheduled test task in `.claude/scheduled_tasks.json`:
 
 ```json
 {
@@ -27,13 +27,13 @@
 }
 ```
 
-**说明**：每小时运行一次测试
+**Note**: Runs tests once every hour
 
 ---
 
-## 方案二：使用 Git Hook 触发测试
+## Option 2: Use a Git Hook to Trigger Tests
 
-在 `.claude/hooks.json` 中配置：
+Configure in `.claude/hooks.json`:
 
 ```json
 {
@@ -44,13 +44,13 @@
 }
 ```
 
-**说明**：每次 commit/push 前自动运行测试
+**Note**: Automatically runs tests before each commit/push
 
 ---
 
-## 方案三：创建专用测试 Agent 脚本
+## Option 3: Create a Dedicated Test Agent Script
 
-创建测试配置文件 `.claude/agents/test-runner.md`：
+Create the test configuration file `.claude/agents/test-runner.md`:
 
 ```markdown
 ---
@@ -60,53 +60,53 @@ description: 专门负责运行测试和修复 bug 的 agent
 
 # Test Runner Agent
 
-你的职责：
-1. 运行 `npm test` 或 `npm run test:ci`
-2. 分析失败的测试
-3. 定位问题原因
-4. 修复代码直到测试通过
-5. 输出测试报告
+Your responsibilities:
+1. Run `npm test` or `npm run test:ci`
+2. Analyze failing tests
+3. Locate the root cause
+4. Fix the code until tests pass
+5. Output a test report
 
-## 命令
+## Commands
 
 ```bash
-# 运行所有测试
+# Run all tests
 npm test
 
-# 运行特定文件测试
+# Run tests for a specific file
 npm test -- path/to/test.ts
 
-# 运行并生成覆盖率报告
+# Run and generate a coverage report
 npm run test:coverage
 
-# 监听模式
+# Watch mode
 npm run test:watch
 ```
 
-## 输出格式
+## Output Format
 
 ```
-## 测试结果
+## Test Results
 
-✅ 通过：XX 个
-❌ 失败：XX 个
-⏭️ 跳过：XX 个
+✅ Passed: XX
+❌ Failed: XX
+⏭️ Skipped: XX
 
-## 失败详情
+## Failure Details
 
-[列出失败的测试和原因]
+[List failing tests and reasons]
 
-## 修复建议
+## Fix Suggestions
 
-[给出修复方案]
+[Provide fix recommendations]
 ```
 ```
 
 ---
 
-## 推荐的测试技术栈
+## Recommended Testing Stack
 
-### 前端测试 (apps/web)
+### Frontend Testing (apps/web)
 
 ```json
 {
@@ -121,7 +121,7 @@ npm run test:watch
 }
 ```
 
-**配置文件 `vitest.config.ts`：**
+**Configuration file `vitest.config.ts`:**
 ```ts
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
@@ -138,7 +138,7 @@ export default defineConfig({
 
 ---
 
-### 后端测试 (apps/api)
+### Backend Testing (apps/api)
 
 ```json
 {
@@ -153,7 +153,7 @@ export default defineConfig({
 }
 ```
 
-**配置文件 `jest.config.js`：**
+**Configuration file `jest.config.js`:**
 ```js
 module.exports = {
   preset: 'ts-jest',
@@ -166,7 +166,7 @@ module.exports = {
 
 ---
 
-### E2E 测试（可选）
+### E2E Testing (Optional)
 
 ```json
 {
@@ -177,7 +177,7 @@ module.exports = {
 }
 ```
 
-**配置文件 `playwright.config.ts`：**
+**Configuration file `playwright.config.ts`:**
 ```ts
 import { defineConfig } from '@playwright/test'
 
@@ -186,7 +186,7 @@ export default defineConfig({
   timeout: 30000,
   use: {
     headless: true,
-    viewport: { width: 375, height: 667 }, // 手机尺寸
+    viewport: { width: 375, height: 667 }, // Phone size
   },
   projects: [
     { name: 'Mobile', use: { viewport: { width: 375, height: 667 } } },
@@ -197,7 +197,7 @@ export default defineConfig({
 
 ---
 
-## 测试目录结构
+## Test Directory Structure
 
 ```
 rehab-project/
@@ -206,27 +206,27 @@ rehab-project/
 │   │   ├── src/
 │   │   │   ├── components/
 │   │   │   │   ├── Button.tsx
-│   │   │   │   └── Button.test.tsx    ← 组件测试
+│   │   │   │   └── Button.test.tsx    ← Component test
 │   │   │   ├── pages/
 │   │   │   │   ├── Home.tsx
-│   │   │   │   └── Home.test.tsx      ← 页面测试
+│   │   │   │   └── Home.test.tsx      ← Page test
 │   │   │   └── test/
-│   │   │       └── setup.ts           ← 测试配置
+│   │   │       └── setup.ts           ← Test configuration
 │   │   └── package.json
 │   │
 │   └── api/
 │       ├── src/
 │       │   ├── controllers/
 │       │   │   ├── auth.controller.ts
-│       │   │   └── auth.controller.test.ts  ← 控制器测试
+│       │   │   └── auth.controller.test.ts  ← Controller test
 │       │   ├── services/
 │       │   │   ├── email.service.ts
-│       │   │   └── email.service.test.ts    ← 服务测试
+│       │   │   └── email.service.test.ts    ← Service test
 │       │   └── __tests__/
 │       │       └── setup.ts
 │       └── package.json
 │
-└── e2e/                          ← E2E 测试
+└── e2e/                          ← E2E tests
     ├── auth.spec.ts
     ├── checkin.spec.ts
     └── plan.spec.ts
@@ -234,9 +234,9 @@ rehab-project/
 
 ---
 
-## 测试命令
+## Test Commands
 
-### 根目录 `package.json`
+### Root `package.json`
 
 ```json
 {
@@ -251,9 +251,9 @@ rehab-project/
 
 ---
 
-## 测试用例示例
+## Test Case Examples
 
-### 前端组件测试
+### Frontend Component Test
 
 ```tsx
 // apps/web/src/components/Button/Button.test.tsx
@@ -280,7 +280,7 @@ describe('Button', () => {
 })
 ```
 
-### 后端 API 测试
+### Backend API Test
 
 ```ts
 // apps/api/src/controllers/auth.controller.test.ts
@@ -302,13 +302,13 @@ describe('Auth Controller', () => {
     })
 
     it('邮箱已存在返回 400', async () => {
-      // 先注册一个用户
+      // Register a user first
       await request(app).post('/api/auth/register').send({
         email: 'existing@example.com',
         password: 'Password123!'
       })
 
-      // 再次注册相同邮箱
+      // Register the same email again
       const res = await request(app).post('/api/auth/register').send({
         email: 'existing@example.com',
         password: 'Password123!'
@@ -321,18 +321,18 @@ describe('Auth Controller', () => {
 
 ---
 
-## 使用 Test Agent
+## Using the Test Agent
 
-### 方法 1：手动触发
+### Method 1: Manual Trigger
 
 ```bash
-# 在 Claude Code 中运行
+# Run in Claude Code
 /agent test-runner "修复所有失败的测试"
 ```
 
-### 方法 2：自动触发（推荐）
+### Method 2: Automatic Trigger (Recommended)
 
-在 `CLAUDE.md` 中添加规则：
+Add a rule in `CLAUDE.md`:
 
 ```markdown
 6 每次代码修改完成后，自动运行测试 agent 验证
@@ -340,9 +340,9 @@ describe('Auth Controller', () => {
 
 ---
 
-## 持续集成（CI）
+## Continuous Integration (CI)
 
-### GitHub Actions 配置
+### GitHub Actions Configuration
 
 ```yaml
 # .github/workflows/test.yml
@@ -376,33 +376,33 @@ jobs:
 
 ---
 
-## 推荐的 Agent 工作流程
+## Recommended Agent Workflow
 
 ```
-用户请求功能开发
+User requests feature development
        │
        ▼
 ┌──────────────┐
-│  主 Agent    │ 编写代码
+│  Main Agent  │ Write code
 └──────┬───────┘
        │
        ▼
 ┌──────────────┐
-│ Test Agent   │ 运行测试
+│ Test Agent   │ Run tests
 └──────┬───────┘
        │
    ┌───┴───┐
    │       │
    ▼       ▼
- 通过    失败
+ Pass    Fail
    │       │
    │       ▼
    │  ┌────────────┐
-   │  │ 主 Agent   │ 修复代码
+   │  │ Main Agent │ Fix code
    │  └────┬───────┘
    │       │
    └───────┘
        │
        ▼
-   测试通过 ✓
+   Tests pass ✓
 ```

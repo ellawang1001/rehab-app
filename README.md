@@ -1,182 +1,182 @@
-# 康复助手 Rehab Assistant
+# Rehab Assistant
 
-一个专业的术后康复和健身锻炼管理平台，支持中英文双语。
+A professional post-operative rehabilitation and fitness workout management platform, supporting both Chinese and English.
 
-## 🌟 功能特性
+## 🌟 Features
 
-### 管理者功能
-- 📋 动作库管理（支持图片/视频）
-- 🏥 康复计划模板配置
-- 💪 锻炼计划模板配置
-- 📊 用户管理和数据报表
+### Admin Features
+- 📋 Exercise library management (with image/video support)
+- 🏥 Rehab plan template configuration
+- 💪 Workout plan template configuration
+- 📊 User management and data reports
 
-### 用户功能
-- 📧 邮箱注册登录
-- 🏥 手术记录管理
-- 📝 个性化康复计划生成
-- ✅ 锻炼计划创建和打卡
-- 📈 进度追踪和报表
+### User Features
+- 📧 Email registration and login
+- 🏥 Surgery record management
+- 📝 Personalized rehab plan generation
+- ✅ Workout plan creation and checkin
+- 📈 Progress tracking and reports
 
-## 🛠️ 技术栈
+## 🛠️ Technology Stack
 
-### 前端
+### Frontend
 - **React 18** + TypeScript
 - **Tailwind CSS** + shadcn/ui
 - **React Router** v6
-- **i18next**（国际化）
+- **i18next** (internationalization)
 
-### 后端
+### Backend
 - **Node.js** + Express
 - **Prisma ORM**
 - **PostgreSQL**
-- **JWT** 认证
-- **bcryptjs** 密码加密
+- **JWT** authentication
+- **bcryptjs** password encryption
 
-### 开发工具
-- **Docker Compose** 容器化
-- **tsx** TypeScript 运行
-- **Vitest** 测试框架
+### Development Tools
+- **Docker Compose** containerization
+- **tsx** TypeScript runtime
+- **Vitest** testing framework
 
-## 🚀 快速开始
+## 🚀 Quick Start
 
-### 1. 前提条件
+### 1. Prerequisites
 
 - Node.js 20+
-- Docker Desktop（用于运行 PostgreSQL）
+- Docker Desktop (for running PostgreSQL)
 
-### 2. 安装步骤
+### 2. Installation Steps
 
 ```bash
-# 克隆项目
+# Clone the project
 cd rehab-project
 
-# 安装依赖
+# Install dependencies
 npm install
 
-# 配置环境变量
-# 复制 apps/api/.env.example 为 apps/api/.env
-# 复制 apps/web/.env.example 为 apps/web/.env
+# Configure environment variables
+# Copy apps/api/.env.example to apps/api/.env
+# Copy apps/web/.env.example to apps/web/.env
 ```
 
-### 3. 启动数据库
+### 3. Start the Database
 
 ```bash
-# 使用 Docker Compose 启动 PostgreSQL
+# Start PostgreSQL using Docker Compose
 docker compose up -d db
 
-# 等待数据库就绪
+# Wait for the database to be ready
 docker compose ps
 ```
 
-### 4. 运行数据库迁移
+### 4. Run Database Migrations
 
 ```bash
-# 生成 Prisma 客户端
+# Generate the Prisma client
 npm run db:generate
 
-# 执行数据库迁移
+# Run database migrations
 npm run db:migrate
 ```
 
-### 5. 启动开发服务器
+### 5. Start the Development Servers
 
 ```bash
-# 同时启动前后端
+# Start both frontend and backend
 npm run dev
 
-# 或分别启动
-npm run dev:api    # 后端 API (http://localhost:3001)
-npm run dev:web    # 前端 Web (http://localhost:3000)
+# Or start them separately
+npm run dev:api    # Backend API (http://localhost:3001)
+npm run dev:web    # Frontend Web (http://localhost:3000)
 ```
 
-## 📖 API 文档
+## 📖 API Documentation
 
-### 认证端点
+### Authentication Endpoints
 
-| 方法 | 端点 | 描述 | 认证 |
+| Method | Endpoint | Description | Auth |
 |------|------|------|------|
-| POST | `/api/auth/register` | 用户注册 | ❌ |
-| POST | `/api/auth/login` | 用户登录 | ❌ |
-| GET | `/api/auth/me` | 获取当前用户 | ✅ |
-| POST | `/api/auth/logout` | 用户登出 | ✅ |
-| PUT | `/api/auth/profile` | 更新用户信息 | ✅ |
+| POST | `/api/auth/register` | User registration | ❌ |
+| POST | `/api/auth/login` | User login | ❌ |
+| GET | `/api/auth/me` | Get current user | ✅ |
+| POST | `/api/auth/logout` | User logout | ✅ |
+| PUT | `/api/auth/profile` | Update user info | ✅ |
 
-### 测试 API
+### Testing the API
 
 ```bash
-# 使用提供的测试脚本（Windows）
+# Using the provided test script (Windows)
 cd apps/api
 test-auth.bat
 
-# 或使用 curl 手动测试
+# Or test manually with curl
 curl -X POST http://localhost:3001/api/auth/register \
   -H "Content-Type: application/json" \
-  -d '{"email":"test@example.com","password":"test1234","name":"测试用户"}'
+  -d '{"email":"test@example.com","password":"test1234","name":"Test User"}'
 ```
 
-## 📁 项目结构
+## 📁 Project Structure
 
 ```
 rehab-project/
 ├── apps/
-│   ├── api/              # 后端 API
+│   ├── api/              # Backend API
 │   │   ├── src/
-│   │   │   ├── controllers/   # 控制器
-│   │   │   ├── middleware/    # 中间件
-│   │   │   ├── routes/        # 路由
-│   │   │   ├── utils/         # 工具函数
-│   │   │   └── index.ts       # 入口
-│   │   ├── prisma/            # 数据库 Schema
-│   │   └── test-auth.bat      # API 测试脚本
+│   │   │   ├── controllers/   # Controllers
+│   │   │   ├── middleware/    # Middleware
+│   │   │   ├── routes/        # Routes
+│   │   │   ├── utils/         # Utility functions
+│   │   │   └── index.ts       # Entry point
+│   │   ├── prisma/            # Database schema
+│   │   └── test-auth.bat      # API test script
 │   │
-│   └── web/              # 前端 Web
+│   └── web/              # Frontend Web
 │       ├── src/
-│       │   ├── components/    # UI 组件
+│       │   ├── components/    # UI components
 │       │   ├── hooks/         # React Hooks
-│       │   ├── lib/           # 工具库
-│       │   ├── pages/         # 页面
-│       │   └── App.tsx        # 主应用
-│       └── .env               # 环境变量
+│       │   ├── lib/           # Utility libraries
+│       │   ├── pages/         # Pages
+│       │   └── App.tsx        # Main application
+│       └── .env               # Environment variables
 │
-├── rehab/              # 康复资料
-├── exercise/           # 锻炼资料
-├── docker-compose.yml  # Docker 配置
-├── SETUP.md           # 详细设置指南
-└── STATUS.md          # 开发进度
+├── rehab/              # Rehab materials
+├── exercise/           # Exercise materials
+├── docker-compose.yml  # Docker configuration
+├── SETUP.md           # Detailed setup guide
+└── STATUS.md          # Development progress
 ```
 
-## 📝 开发命令
+## 📝 Development Commands
 
 ```bash
-# 开发
-npm run dev              # 同时启动前后端
-npm run dev:api          # 只启动后端
-npm run dev:web          # 只启动前端
+# Development
+npm run dev              # Start both frontend and backend
+npm run dev:api          # Start backend only
+npm run dev:web          # Start frontend only
 
-# 数据库
-npm run db:generate      # 生成 Prisma 客户端
-npm run db:migrate       # 运行数据库迁移
-npm run db:studio        # 打开 Prisma Studio
+# Database
+npm run db:generate      # Generate the Prisma client
+npm run db:migrate       # Run database migrations
+npm run db:studio        # Open Prisma Studio
 
-# 构建
-npm run build            # 构建所有项目
-npm run build:api        # 只构建后端
-npm run build:web        # 只构建前端
+# Build
+npm run build            # Build all projects
+npm run build:api        # Build backend only
+npm run build:web        # Build frontend only
 
-# 测试
-npm run test             # 运行测试
+# Test
+npm run test             # Run tests
 ```
 
-## 📄 许可证
+## 📄 License
 
 MIT
 
-## 🤝 贡献
+## 🤝 Contributing
 
-欢迎贡献代码、报告问题或提出建议！
+Contributions, bug reports, and suggestions are welcome!
 
 ---
 
-**开发进度**: 认证系统已完成 ✅
+**Development Progress**: Authentication system completed ✅
 
-详见 [STATUS.md](./STATUS.md) 获取完整的开发进度报告。
+See [STATUS.md](./STATUS.md) for the full development progress report.

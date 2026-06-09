@@ -1,23 +1,23 @@
-# 云平台部署快速开始
+# Cloud Platform Deployment Quick Start
 
-## 准备工作
+## Preparation
 
-1. **安装必要工具**
+1. **Install the necessary tools**
    ```bash
-   # 安装 Vercel CLI
+   # Install Vercel CLI
    npm install -g vercel
    
-   # 安装 Railway CLI
+   # Install Railway CLI
    npm install -g @railway/cli
    ```
 
-2. **注册账号**
-   - [Vercel](https://vercel.com) - 用 GitHub 账号登录
-   - [Railway](https://railway.app) - 用 GitHub 账号登录
+2. **Register accounts**
+   - [Vercel](https://vercel.com) - Log in with your GitHub account
+   - [Railway](https://railway.app) - Log in with your GitHub account
 
-## 部署步骤
+## Deployment Steps
 
-### 1. 推送代码到 GitHub
+### 1. Push code to GitHub
 
 ```bash
 cd /d/claude/rehab-project
@@ -26,28 +26,28 @@ git init
 git add .
 git commit -m "Prepare for cloud deployment"
 
-# 替换为你的 GitHub 仓库
+# Replace with your GitHub repository
 git remote add origin https://github.com/YOUR_USERNAME/rehab-project.git
 git push -u origin main
 ```
 
-### 2. 部署数据库（Railway）
+### 2. Deploy the database (Railway)
 
-1. 访问 [Railway](https://railway.app)
-2. 点击 "New Project" → "Provision PostgreSQL"
-3. 等待创建完成，点击数据库卡片
-4. 进入 "Data" 标签页，复制连接字符串（格式：`postgresql://user:pass@host:port/db`）
+1. Visit [Railway](https://railway.app)
+2. Click "New Project" → "Provision PostgreSQL"
+3. Wait for creation to complete, then click the database card
+4. Go to the "Data" tab and copy the connection string (format: `postgresql://user:pass@host:port/db`)
 
-### 3. 部署 API（Railway）
+### 3. Deploy the API (Railway)
 
-1. 在 Railway 项目页面，点击 "New" → "GitHub Repo"
-2. 选择 `rehab-project` 仓库
-3. 点击 "Deploy"
-4. 部署成功后，点击服务卡片进入详情
-5. 点击 "Variables"，添加以下环境变量：
+1. On the Railway project page, click "New" → "GitHub Repo"
+2. Select the `rehab-project` repository
+3. Click "Deploy"
+4. After successful deployment, click the service card to enter the details
+5. Click "Variables" and add the following environment variables:
 
    ```
-   DATABASE_URL=postgresql://...  (从步骤 2 复制)
+   DATABASE_URL=postgresql://...  (copied from step 2)
    JWT_SECRET=your-secret-key-min-32-characters
    JWT_EXPIRES_IN=7d
    NODE_ENV=production
@@ -56,95 +56,95 @@ git push -u origin main
    MAX_UPLOAD_SIZE=10485760
    ```
 
-6. 记录 Railway 分配的域名（如：`https://your-api.railway.app`）
+6. Record the domain Railway assigns (e.g.: `https://your-api.railway.app`)
 
-### 4. 部署前端（Vercel）
+### 4. Deploy the frontend (Vercel)
 
-1. 访问 [Vercel](https://vercel.com)
-2. 点击 "Add New Project"
-3. 导入 GitHub 仓库 `rehab-project`
-4. 配置：
+1. Visit [Vercel](https://vercel.com)
+2. Click "Add New Project"
+3. Import the GitHub repository `rehab-project`
+4. Configure:
    - **Framework Preset**: Vite
    - **Root Directory**: `apps/web`
    - **Build Command**: `npm run build`
    - **Output Directory**: `dist`
 
-5. 添加环境变量：
+5. Add environment variables:
    ```
-   VITE_API_URL=https://your-api.railway.app  (从步骤 3 获取)
+   VITE_API_URL=https://your-api.railway.app  (obtained from step 3)
    ```
 
-6. 点击 "Deploy"
-7. 部署成功后，记录 Vercel 分配的域名（如：`https://your-app.vercel.app`）
+6. Click "Deploy"
+7. After successful deployment, record the domain Vercel assigns (e.g.: `https://your-app.vercel.app`)
 
-### 5. 更新 API 环境变量
+### 5. Update the API environment variables
 
-回到 Railway，添加/更新以下环境变量：
+Go back to Railway and add/update the following environment variables:
 
 ```
-FRONTEND_URL=https://your-app.vercel.app  (从步骤 4 获取)
-API_URL=https://your-api.railway.app      (从步骤 3 获取)
+FRONTEND_URL=https://your-app.vercel.app  (obtained from step 4)
+API_URL=https://your-api.railway.app      (obtained from step 3)
 ```
 
-### 6. 运行数据库迁移
+### 6. Run the database migration
 
-在 Railway 中：
-1. 点击 API 服务卡片
-2. 点击 "Open Shell"
-3. 运行：
+In Railway:
+1. Click the API service card
+2. Click "Open Shell"
+3. Run:
    ```bash
    npx prisma migrate deploy
    npx prisma db seed
    ```
 
-### 7. 创建管理员账号
+### 7. Create an admin account
 
-在 Railway Shell 中运行：
+Run in the Railway Shell:
 ```bash
 node scripts/create-admin.js
 ```
 
-如果没有脚本，可以手动在数据库中创建，或注册后手动提升权限。
+If there is no script, you can create it manually in the database, or register and then manually elevate the privileges.
 
 ---
 
-## 验证部署
+## Verify the Deployment
 
-### 检查 API
+### Check the API
 
 ```bash
-# 访问健康检查端点
+# Access the health check endpoint
 curl https://your-api.railway.app/health
 
-# 应该返回：{"message": "API is running"} 或 401
+# Should return: {"message": "API is running"} or 401
 ```
 
-### 检查前端
+### Check the frontend
 
-访问 `https://your-app.vercel.app`
+Visit `https://your-app.vercel.app`
 
-### 测试功能
+### Test the features
 
-- [ ] 用户注册
-- [ ] 用户登录
-- [ ] 创建计划
-- [ ] 文件上传
+- [ ] User registration
+- [ ] User login
+- [ ] Create a plan
+- [ ] File upload
 
 ---
 
-## 后续操作
+## Follow-up Operations
 
-### 查看日志
+### View logs
 
 ```bash
-# Railway API 日志
+# Railway API logs
 railway logs
 
-# Vercel 前端日志
+# Vercel frontend logs
 vercel logs
 ```
 
-### 重新部署
+### Redeploy
 
 ```bash
 # Railway
@@ -154,71 +154,71 @@ railway up
 vercel --prod
 ```
 
-### 自定义域名
+### Custom domain
 
 **Vercel:**
-1. 进入项目设置 → Domains
-2. 添加你的域名
-3. 按提示配置 DNS
+1. Go to project settings → Domains
+2. Add your domain
+3. Configure DNS as instructed
 
 **Railway:**
-1. 进入服务设置 → Networking
-2. 点击 "Generate Domain" 或添加自定义域名
+1. Go to service settings → Networking
+2. Click "Generate Domain" or add a custom domain
 
 ---
 
-## 故障排查
+## Troubleshooting
 
-### API 无法连接数据库
-- 检查 `DATABASE_URL` 是否正确
-- 确保数据库正在运行
+### API cannot connect to the database
+- Check that `DATABASE_URL` is correct
+- Make sure the database is running
 
-### 前端无法调用 API
-- 检查 `VITE_API_URL` 是否正确
-- 检查 CORS 配置（`FRONTEND_URL`）
+### Frontend cannot call the API
+- Check that `VITE_API_URL` is correct
+- Check the CORS configuration (`FRONTEND_URL`)
 
-### 构建失败
+### Build fails
 ```bash
-# 本地测试构建
+# Test the build locally
 cd apps/api && npm run build
 cd apps/web && npm run build
 ```
 
 ---
 
-## 成本估算
+## Cost Estimate
 
-| 服务 | 免费额度 | 付费方案 |
+| Service | Free Quota | Paid Plan |
 |------|---------|---------|
-| Railway | $5/月 | $7/月起 |
-| Vercel | 100GB/月 | $20/月起 |
-| **总计** | **基本免费** | **约 $7-27/月** |
+| Railway | $5/month | From $7/month |
+| Vercel | 100GB/month | From $20/month |
+| **Total** | **Basically free** | **about $7-27/month** |
 
 ---
 
-## 环境变量参考
+## Environment Variable Reference
 
 ### API (Railway)
 
-| 变量 | 必填 | 说明 |
+| Variable | Required | Description |
 |------|------|------|
-| `DATABASE_URL` | ✅ | PostgreSQL 连接字符串 |
-| `JWT_SECRET` | ✅ | 32 位以上随机字符串 |
-| `JWT_EXPIRES_IN` | | Token 有效期，默认 7d |
+| `DATABASE_URL` | ✅ | PostgreSQL connection string |
+| `JWT_SECRET` | ✅ | Random string of 32+ characters |
+| `JWT_EXPIRES_IN` | | Token validity period, default 7d |
 | `NODE_ENV` | | production |
-| `PORT` | | Railway 自动分配 |
-| `API_URL` | | API 地址 |
-| `FRONTEND_URL` | | 前端地址（CORS） |
+| `PORT` | | Railway assigns automatically |
+| `API_URL` | | API address |
+| `FRONTEND_URL` | | Frontend address (CORS) |
 | `UPLOAD_DIR` | | /app/uploads |
 | `MAX_UPLOAD_SIZE` | | 10485760 (10MB) |
-| `MAIL_*` | | 邮件服务（可选） |
+| `MAIL_*` | | Email service (optional) |
 
 ### Web (Vercel)
 
-| 变量 | 必填 | 说明 |
+| Variable | Required | Description |
 |------|------|------|
-| `VITE_API_URL` | ✅ | API 地址 |
+| `VITE_API_URL` | ✅ | API address |
 
 ---
 
-**准备就绪后，执行下一步部署！**
+**Once you're ready, proceed to the next deployment step!**

@@ -1,98 +1,98 @@
-# 用户认证场景实现逻辑分析报告
+# User Authentication Scenario Implementation Logic Analysis Report
 
-**分析日期**: 2026-04-04  
-**分析范围**: 前端认证流程、localStorage 存储、路由守卫  
+**Analysis Date**: 2026-04-04
+**Analysis Scope**: Frontend authentication flow, localStorage storage, route guards
 
 ---
 
-## 一、认证机制概述
+## 1. Authentication Mechanism Overview
 
-### 1.1 认证架构图
+### 1.1 Authentication Architecture Diagram
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│                        客户端 (Browser)                          │
+│                        Client (Browser)                          │
 │  ┌─────────────────────────────────────────────────────────┐   │
 │  │                    localStorage                          │   │
 │  │  ┌─────────────────────────────────────────────────┐    │   │
-│  │  │  auth_token: JWT (7 天有效期)                      │    │   │
+│  │  │  auth_token: JWT (7-day validity)                 │    │   │
 │  │  └─────────────────────────────────────────────────┘    │   │
 │  └─────────────────────────────────────────────────────────┘   │
 │                                                                  │
 │  ┌─────────────────────────────────────────────────────────┐   │
 │  │                   useAuth Hook                          │   │
-│  │  - 应用启动时检查 localStorage.auth_token                │   │
-│  │  - 调用 GET /api/auth/me 验证用户信息                    │   │
-│  │  - 更新 React 状态 (user, isAuthenticated, loading)      │   │
-│  │  - Token 过期/无效时自动登出                             │   │
+│  │  - Checks localStorage.auth_token on app startup         │   │
+│  │  - Calls GET /api/auth/me to verify user info            │   │
+│  │  - Updates React state (user, isAuthenticated, loading)  │   │
+│  │  - Auto-logout when token is expired/invalid             │   │
 │  └─────────────────────────────────────────────────────────┘   │
 └─────────────────────────────────────────────────────────────────┘
                               │
                               │ Bearer Token
                               ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│                        服务端 (Express)                          │
+│                        Server (Express)                          │
 │  ┌─────────────────────────────────────────────────────────┐   │
-│  │              authMiddleware (JWT 验证)                    │   │
-│  │  - 验证 Authorization: Bearer <token>                    │   │
+│  │              authMiddleware (JWT verification)           │   │
+│  │  - Verifies Authorization: Bearer <token>                │   │
 │  │  - jwt.verify(token, JWT_SECRET)                         │   │
-│  │  - 解码 payload: { userId, email, role }                 │   │
-│  │  - 附加 req.user = decoded                               │   │
+│  │  - Decodes payload: { userId, email, role }              │   │
+│  │  - Attaches req.user = decoded                           │   │
 │  └─────────────────────────────────────────────────────────┘   │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-### 1.2 核心代码文件
+### 1.2 Core Code Files
 
-| 文件 | 作用 | 行数 |
+| File | Role | Lines |
 |------|------|------|
-| `apps/web/src/hooks/useAuth.ts` | 认证状态管理 Hook | 164 行 |
-| `apps/web/src/lib/api.ts` | API 客户端 + Token 管理 | 160 行 |
-| `apps/api/src/middleware/auth.middleware.ts` | JWT 验证中间件 | 50 行 |
-| `apps/api/src/utils/token.ts` | Token 生成/验证工具 | 71 行 |
-| `apps/web/src/pages/LoginPage.tsx` | 登录页面 | 147 行 |
-| `apps/web/src/pages/RegisterPage.tsx` | 注册页面 | 168 行 |
+| `apps/web/src/hooks/useAuth.ts` | Authentication state management Hook | 164 lines |
+| `apps/web/src/lib/api.ts` | API client + Token management | 160 lines |
+| `apps/api/src/middleware/auth.middleware.ts` | JWT verification middleware | 50 lines |
+| `apps/api/src/utils/token.ts` | Token generation/verification utilities | 71 lines |
+| `apps/web/src/pages/LoginPage.tsx` | Login page | 147 lines |
+| `apps/web/src/pages/RegisterPage.tsx` | Registration page | 168 lines |
 
 ---
 
-## 二、用户场景分析
+## 2. User Scenario Analysis
 
-### 场景 1: 首次访问的新用户（从未注册）
+### Scenario 1: First-time New User (never registered)
 
-#### 用户行为路径
+#### User Behavior Path
 ```
-用户打开应用 → 落地页 (/) → 点击"注册" → 注册页面 → 填写信息 → 提交
-→ 注册成功 → token 存入 localStorage → 跳转到 Dashboard
+User opens app → Landing page (/) → Clicks "Register" → Registration page → Fills in info → Submits
+→ Registration succeeds → token stored in localStorage → Redirect to Dashboard
 ```
 
-#### 实现逻辑流程
+#### Implementation Logic Flow
 
 ```tsx
-// 1. 用户打开应用，访问 /
-// App.tsx - 落地页不要求登录
+// 1. User opens the app, visits /
+// App.tsx - Landing page does not require login
 <Route path="/" element={<LandingPage />} />
 
-// 2. 用户点击注册按钮
-<a href="/register">注册</a>
+// 2. User clicks the register button
+<a href="/register">Register</a>
 
-// 3. RegisterPage.tsx 执行
+// 3. RegisterPage.tsx executes
 const { register, error: authError } = useAuth()
 
-// useAuth.ts 初始化
+// useAuth.ts initialization
 let authInitialized = false
 let authUser: User | null = null
 
-// 组件挂载时
+// On component mount
 useEffect(() => {
   const token = getAuthToken()  // localStorage.getItem('auth_token')
   if (token) {
-    // 新用户无 token，跳过验证
+    // New user has no token, skip verification
   }
   authInitialized = true
   setLoading(false)
 }, [])
 
-// 4. 用户填写注册表单并提交
+// 4. User fills in the registration form and submits
 const handleSubmit = async (e: FormEvent) => {
   e.preventDefault()
   const { user, token } = await registerApi({
@@ -101,54 +101,54 @@ const handleSubmit = async (e: FormEvent) => {
     name,
     language: i18n.language === 'en' ? 'EN' : 'ZH'
   })
-  
-  // 5. 保存 token 到 localStorage
+
+  // 5. Save token to localStorage
   setAuthToken(token)  // localStorage.setItem('auth_token', token)
-  
-  // 6. 更新认证状态
+
+  // 6. Update authentication state
   setUser(user)
   authUser = user
   authInitialized = true
-  
-  // 7. 设置界面语言
+
+  // 7. Set UI language
   if (user.languagePreference === 'EN') {
     i18n.changeLanguage('en')
   } else {
     i18n.changeLanguage('zh')
   }
-  
-  // 8. 跳转到首页
+
+  // 8. Redirect to home
   navigate('/')
 }
 ```
 
-#### 状态变化
-| 阶段 | localStorage.auth_token | isAuthenticated | loading |
+#### State Changes
+| Stage | localStorage.auth_token | isAuthenticated | loading |
 |------|------------------------|-----------------|---------|
-| 初始 | null | false | true → false |
-| 注册中 | null | false | false |
-| 注册成功 | JWT Token | true | false |
+| Initial | null | false | true → false |
+| Registering | null | false | false |
+| Registration succeeded | JWT Token | true | false |
 
-#### 关键代码
+#### Key Code
 ```typescript
-// apps/web/src/hooks/useAuth.ts - 注册函数
+// apps/web/src/hooks/useAuth.ts - register function
 const register = useCallback(async (data: RegisterData) => {
   setError(null)
   try {
     const { user, token } = await registerApi(data)
-    setAuthToken(token)      // ← 保存 token
-    setUser(user)            // ← 更新状态
+    setAuthToken(token)      // ← Save token
+    setUser(user)            // ← Update state
     authUser = user
-    authInitialized = true   // ← 标记已初始化
-    
-    // 设置界面语言
+    authInitialized = true   // ← Mark as initialized
+
+    // Set UI language
     if (user.languagePreference === 'EN') {
       i18n.changeLanguage('en')
     } else {
       i18n.changeLanguage('zh')
     }
   } catch (err) {
-    setError(err instanceof Error ? err.message : '注册失败')
+    setError(err instanceof Error ? err.message : 'Registration failed')
     throw err
   }
 }, [])
@@ -156,60 +156,60 @@ const register = useCallback(async (data: RegisterData) => {
 
 ---
 
-### 场景 2: 已登录用户（刷新页面/重新打开应用）
+### Scenario 2: Already Logged-in User (page refresh / reopen app)
 
-#### 用户行为路径
+#### User Behavior Path
 ```
-用户打开应用 → useAuth 初始化 → 检查 localStorage → 发现 token
-→ 调用 GET /api/auth/me → 验证成功 → 自动保持登录状态
+User opens app → useAuth initializes → Checks localStorage → Finds token
+→ Calls GET /api/auth/me → Verification succeeds → Automatically stays logged in
 ```
 
-#### 实现逻辑流程
+#### Implementation Logic Flow
 
 ```tsx
-// 1. 应用启动，useAuth Hook 初始化
+// 1. App starts, useAuth Hook initializes
 export function useAuth(): UseAuthReturn {
   const [user, setUser] = useState<User | null>(() => authUser)
   const [loading, setLoading] = useState(!authInitialized)
-  
-  // 2. 检查登录状态
+
+  // 2. Check login state
   useEffect(() => {
     if (authInitialized) {
-      // 已初始化过，直接返回
+      // Already initialized, return directly
       setLoading(false)
       return
     }
 
     const initAuth = async () => {
-      const token = getAuthToken()  // ← 从 localStorage 读取
-      
+      const token = getAuthToken()  // ← Read from localStorage
+
       if (token) {
         try {
-          // 3. 调用 API 验证用户信息
+          // 3. Call API to verify user info
           const { user } = await getMe()  // GET /api/auth/me
-          
-          // 4. 验证成功，更新状态
+
+          // 4. Verification succeeded, update state
           setUser(user)
           authUser = user
-          
-          // 5. 设置界面语言
+
+          // 5. Set UI language
           if (user.languagePreference === 'EN') {
             i18n.changeLanguage('en')
           } else {
             i18n.changeLanguage('zh')
           }
         } catch (err) {
-          // 6. 处理验证失败
+          // 6. Handle verification failure
           const errorMessage = err instanceof Error ? err.message : ''
-          if (errorMessage.includes('过期') || 
+          if (errorMessage.includes('过期') ||
               errorMessage.includes('无效') ||
-              errorMessage.includes('Token') || 
+              errorMessage.includes('Token') ||
               errorMessage.includes('Unauthorized')) {
-            // Token 过期/无效：清除 token
+            // Token expired/invalid: clear token
             logoutApi()
             authUser = null
           } else {
-            // 网络错误：保留 token，保持登录状态
+            // Network error: keep token, stay logged in
             console.warn('验证用户信息失败，但保留登录状态:', err)
           }
         }
@@ -220,58 +220,58 @@ export function useAuth(): UseAuthReturn {
 
     initAuth()
   }, [])
-  
+
   return { user, loading, isAuthenticated, ... }
 }
 
-// 7. 受保护的路由检查
+// 7. Protected route check
 // DashboardPage.tsx
 if (authLoading) {
-  return <div>验证用户...</div>  // Loading 状态
+  return <div>Verifying user...</div>  // Loading state
 }
 
 if (!isAuthenticated) {
-  navigate('/login')  // 未登录跳转
+  navigate('/login')  // Redirect if not logged in
   return null
 }
 
-// 8. 渲染仪表板
+// 8. Render dashboard
 return <DashboardContent user={user} />
 ```
 
-#### 状态变化
-| 阶段 | localStorage.auth_token | isAuthenticated | loading |
+#### State Changes
+| Stage | localStorage.auth_token | isAuthenticated | loading |
 |------|------------------------|-----------------|---------|
-| 初始 | JWT Token | false (派生) | true |
-| 验证中 | JWT Token | false (派生) | true |
-| 验证成功 | JWT Token | true | false |
-| 验证失败 (过期) | null | false | false |
+| Initial | JWT Token | false (derived) | true |
+| Verifying | JWT Token | false (derived) | true |
+| Verification succeeded | JWT Token | true | false |
+| Verification failed (expired) | null | false | false |
 
-#### 关键代码
+#### Key Code
 ```typescript
-// apps/web/src/hooks/useAuth.ts - 初始化逻辑
+// apps/web/src/hooks/useAuth.ts - initialization logic
 useEffect(() => {
   const initAuth = async () => {
     const token = getAuthToken()
-    
+
     if (token) {
       try {
         const { user } = await getMe()
         setUser(user)
         authUser = user
-        
-        // 根据用户语言偏好设置界面语言
+
+        // Set UI language based on the user's language preference
         if (user.languagePreference === 'EN') {
           i18n.changeLanguage('en')
         } else {
           i18n.changeLanguage('zh')
         }
       } catch (err) {
-        // Token 过期/无效时清除，网络错误时保留
+        // Clear when token expired/invalid, keep on network error
         const errorMessage = err instanceof Error ? err.message : ''
-        if (errorMessage.includes('过期') || 
+        if (errorMessage.includes('过期') ||
             errorMessage.includes('无效') ||
-            errorMessage.includes('Token') || 
+            errorMessage.includes('Token') ||
             errorMessage.includes('Unauthorized')) {
           logoutApi()
           authUser = null
@@ -288,7 +288,7 @@ useEffect(() => {
 }, [])
 ```
 
-#### 后端验证流程
+#### Backend Verification Flow
 ```typescript
 // apps/api/src/middleware/auth.middleware.ts
 export function authMiddleware(req: Request, res: Response, next: NextFunction): void {
@@ -299,7 +299,7 @@ export function authMiddleware(req: Request, res: Response, next: NextFunction):
     return
   }
 
-  const token = authHeader.substring(7)  // 移除 "Bearer " 前缀
+  const token = authHeader.substring(7)  // Remove "Bearer " prefix
   const decoded = verifyToken(token)     // jwt.verify()
 
   if (!decoded) {
@@ -342,102 +342,102 @@ export async function getMe(req: Request, res: Response): Promise<void> {
 
 ---
 
-### 场景 3: 已登录用户主动登出
+### Scenario 3: Logged-in User Logs Out Manually
 
-#### 用户行为路径
+#### User Behavior Path
 ```
-用户在任意页面 → 点击"退出登录" → logout() 执行
-→ 清除 localStorage → 状态重置 → 跳转到落地页
+User on any page → Clicks "Log out" → logout() executes
+→ Clears localStorage → State reset → Redirect to landing page
 ```
 
-#### 实现逻辑流程
+#### Implementation Logic Flow
 
 ```tsx
-// 1. 用户点击登出按钮
+// 1. User clicks the logout button
 // ProfilePage.tsx
 const handleLogout = () => {
   logout()
   window.location.href = '/'
 }
 
-// 2. logout() 函数执行
+// 2. logout() function executes
 // apps/web/src/lib/api.ts
 export function logout(): void {
-  localStorage.removeItem('auth_token')  // ← 清除 token
+  localStorage.removeItem('auth_token')  // ← Clear token
 }
 
-// 3. useAuth Hook 中的 logout 回调
+// 3. logout callback in useAuth Hook
 // apps/web/src/hooks/useAuth.ts
 const logout = useCallback(() => {
-  logoutApi()                         // ← 清除 localStorage
-  setUser(null)                       // ← 清空用户状态
+  logoutApi()                         // ← Clear localStorage
+  setUser(null)                       // ← Clear user state
   authUser = null
-  authInitialized = false             // ← 重置初始化标志
+  authInitialized = false             // ← Reset initialization flag
   setError(null)
 }, [])
 
-// 4. 状态变化
-// isAuthenticated = !!user = false (从 user 派生)
+// 4. State change
+// isAuthenticated = !!user = false (derived from user)
 
-// 5. 页面跳转
-window.location.href = '/'  // 硬跳转到落地页
+// 5. Page navigation
+window.location.href = '/'  // Hard redirect to landing page
 ```
 
-#### 状态变化
-| 阶段 | localStorage.auth_token | isAuthenticated | loading |
+#### State Changes
+| Stage | localStorage.auth_token | isAuthenticated | loading |
 |------|------------------------|-----------------|---------|
-| 登出前 | JWT Token | true | false |
-| 登出中 | being removed | true | false |
-| 登出后 | null | false | false |
+| Before logout | JWT Token | true | false |
+| Logging out | being removed | true | false |
+| After logout | null | false | false |
 
-#### 关键代码
+#### Key Code
 ```typescript
-// apps/web/src/hooks/useAuth.ts - 登出函数
+// apps/web/src/hooks/useAuth.ts - logout function
 const logout = useCallback(() => {
-  logoutApi()           // 清除 localStorage
-  setUser(null)         // 清空 React 状态
+  logoutApi()           // Clear localStorage
+  setUser(null)         // Clear React state
   authUser = null
-  authInitialized = false  // 重置初始化标志
+  authInitialized = false  // Reset initialization flag
   setError(null)
 }, [])
 ```
 
 ---
 
-### 场景 4: Token 过期/无效
+### Scenario 4: Token Expired/Invalid
 
-#### 触发条件
-- JWT Token 超过 7 天有效期
-- 服务端 JWT_SECRET 变更
-- Token 被篡改
+#### Trigger Conditions
+- JWT Token exceeds the 7-day validity period
+- Server-side JWT_SECRET changed
+- Token has been tampered with
 
-#### 实现逻辑流程
+#### Implementation Logic Flow
 
 ```tsx
-// 1. 用户打开应用，localStorage 中有过期 token
-// 2. useAuth 初始化，调用 GET /api/auth/me
-const token = getAuthToken()  // 过期的 token
+// 1. User opens the app, localStorage contains an expired token
+// 2. useAuth initializes, calls GET /api/auth/me
+const token = getAuthToken()  // Expired token
 
-// 3. 请求携带 token
+// 3. Request carries the token
 const response = await fetch(`${API_BASE_URL}/api/auth/me`, {
   headers: {
     'Authorization': `Bearer ${token}`
   }
 })
 
-// 4. 后端验证失败
+// 4. Backend verification fails
 // apps/api/src/middleware/auth.middleware.ts
 const decoded = jwt.verify(token, JWT_SECRET)
-// 抛出错误：TokenExpiredError / JsonWebTokenError
+// Throws error: TokenExpiredError / JsonWebTokenError
 
-// 5. 后端返回 401
+// 5. Backend returns 401
 res.status(401).json({ error: '无效的令牌或令牌已过期' })
 
-// 6. 前端捕获错误
+// 6. Frontend catches the error
 // apps/web/src/lib/api.ts
 async function handleResponse<T>(response: Response): Promise<T> {
   const data = await response.json()
-  
+
   if (!response.ok) {
     const errorMessages: Record<string, string> = {
       '未授权': 'Unauthorized',
@@ -446,280 +446,280 @@ async function handleResponse<T>(response: Response): Promise<T> {
     }
     const errorMsg = data.error || '请求失败'
     const translatedError = errorMessages[errorMsg] || errorMsg
-    throw new Error(translatedError)  // ← 抛出错误
+    throw new Error(translatedError)  // ← Throw error
   }
-  
+
   return data
 }
 
-// 7. useAuth 处理错误
+// 7. useAuth handles the error
 try {
   const { user } = await getMe()
 } catch (err) {
   const errorMessage = err instanceof Error ? err.message : ''
-  
-  // 8. 判断为 token 过期/无效，清除 token
-  if (errorMessage.includes('过期') || 
+
+  // 8. Determined to be token expired/invalid, clear the token
+  if (errorMessage.includes('过期') ||
       errorMessage.includes('无效') ||
-      errorMessage.includes('Token') || 
+      errorMessage.includes('Token') ||
       errorMessage.includes('Unauthorized')) {
-    logoutApi()      // 清除 localStorage
+    logoutApi()      // Clear localStorage
     authUser = null
   } else {
-    // 网络错误等，保留 token
+    // Network error etc., keep the token
     console.warn('验证用户信息失败，但保留登录状态:', err)
   }
 }
 ```
 
-#### 状态变化
-| 阶段 | localStorage.auth_token | isAuthenticated | loading |
+#### State Changes
+| Stage | localStorage.auth_token | isAuthenticated | loading |
 |------|------------------------|-----------------|---------|
-| 初始 | 过期 Token | false (派生) | true |
-| 验证中 | 过期 Token | false (派生) | true |
-| 验证失败 | null | false | false |
+| Initial | Expired Token | false (derived) | true |
+| Verifying | Expired Token | false (derived) | true |
+| Verification failed | null | false | false |
 
 ---
 
-### 场景 5: 已登录用户访问登录/注册页面
+### Scenario 5: Logged-in User Visits the Login/Register Page
 
-#### 用户行为路径
+#### User Behavior Path
 ```
-用户已登录 → 访问 /login → useEffect 检测 isAuthenticated
-→ true → navigate('/dashboard') → 重定向
+User already logged in → Visits /login → useEffect detects isAuthenticated
+→ true → navigate('/dashboard') → Redirect
 ```
 
-#### 实现逻辑流程
+#### Implementation Logic Flow
 
 ```tsx
 // LoginPage.tsx
 export default function LoginPage() {
   const { isAuthenticated } = useAuth()
-  
-  // 已登录用户自动重定向
+
+  // Logged-in user is automatically redirected
   useEffect(() => {
     if (isAuthenticated) {
       navigate('/dashboard')
       return
     }
   }, [isAuthenticated, navigate])
-  
-  // 渲染登录表单
+
+  // Render the login form
   return <LoginForm />
 }
 
-// RegisterPage.tsx 同理
+// RegisterPage.tsx is the same
 ```
 
 ---
 
-## 三、认证状态管理详解
+## 3. Authentication State Management in Detail
 
-### 3.1 useAuth Hook 状态设计
+### 3.1 useAuth Hook State Design
 
 ```typescript
 interface UseAuthReturn {
-  user: User | null           // 用户信息对象
-  loading: boolean            // 初始化加载状态
-  error: string | null        // 错误信息
-  login: (data) => Promise    // 登录函数
-  register: (data) => Promise // 注册函数
-  logout: () => void          // 登出函数
-  refreshUser: () => Promise  // 刷新用户信息
-  isAuthenticated: boolean    // 是否已登录（从 user 派生）
+  user: User | null           // User info object
+  loading: boolean            // Initialization loading state
+  error: string | null        // Error message
+  login: (data) => Promise    // Login function
+  register: (data) => Promise // Register function
+  logout: () => void          // Logout function
+  refreshUser: () => Promise  // Refresh user info
+  isAuthenticated: boolean    // Whether logged in (derived from user)
 }
 
-// 模块级变量（跨组件共享状态）
-let authInitialized = false  // 认证初始化完成标志
-let authUser: User | null = null  // 缓存的用户信息
+// Module-level variables (state shared across components)
+let authInitialized = false  // Authentication initialization complete flag
+let authUser: User | null = null  // Cached user info
 ```
 
-### 3.2 状态同步机制
+### 3.2 State Synchronization Mechanism
 
 ```typescript
 export function useAuth(): UseAuthReturn {
-  // 1. 使用模块级变量作为初始值，避免组件间状态不一致
+  // 1. Use module-level variables as initial values to avoid inconsistent state across components
   const [user, setUser] = useState<User | null>(() => authUser)
-  
-  // 2. loading 状态由 authInitialized 控制
+
+  // 2. loading state is controlled by authInitialized
   const [loading, setLoading] = useState(!authInitialized)
-  
-  // 3. isAuthenticated 从 user 派生，避免不同步
+
+  // 3. isAuthenticated is derived from user to avoid being out of sync
   const isAuthenticated = !!user
-  
-  // 4. 登录/注册成功后同步更新模块级变量
+
+  // 4. Sync module-level variables after successful login/registration
   const login = useCallback(async (data: LoginData) => {
     const { user, token } = await loginApi(data)
     setAuthToken(token)
     setUser(user)
-    authUser = user           // ← 更新模块级缓存
-    authInitialized = true    // ← 标记已初始化
+    authUser = user           // ← Update module-level cache
+    authInitialized = true    // ← Mark as initialized
   }, [])
-  
-  // 5. 登出时清除模块级变量
+
+  // 5. Clear module-level variables on logout
   const logout = useCallback(() => {
     logoutApi()
     setUser(null)
-    authUser = null           // ← 清除模块级缓存
-    authInitialized = false   // ← 重置标志
+    authUser = null           // ← Clear module-level cache
+    authInitialized = false   // ← Reset flag
   }, [])
-  
+
   return { user, loading, isAuthenticated, ... }
 }
 ```
 
-### 3.3 localStorage 存储结构
+### 3.3 localStorage Storage Structure
 
 ```javascript
-// 存储键：auth_token
-// 存储值：JWT Token 字符串
+// Storage key: auth_token
+// Storage value: JWT Token string
 
 localStorage = {
   "auth_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiIxMjMiLCJlbWFpbCI6InVzZXJAZXhhbXBsZS5jb20iLCJyb2xlIjoiVVNFUiIsImlhdCI6MTcxMjIxNDQwMCwiZXhwIjoxNzEyODE5MjAwfQ.signature",
-  "i18nextLng": "zh",  // 语言偏好（由 i18n 管理）
+  "i18nextLng": "zh",  // Language preference (managed by i18n)
 }
 ```
 
-### 3.4 JWT Token 结构
+### 3.4 JWT Token Structure
 
 ```javascript
-// Token Payload (解码后)
+// Token Payload (after decoding)
 {
-  "userId": "用户 ID (UUID)",
-  "email": "用户邮箱",
+  "userId": "User ID (UUID)",
+  "email": "User email",
   "role": "USER" | "ADMIN",
-  "iat": 1712214400,  // 签发时间戳
-  "exp": 1712819200   // 过期时间戳 (7 天后)
+  "iat": 1712214400,  // Issued-at timestamp
+  "exp": 1712819200   // Expiration timestamp (7 days later)
 }
 
-// 有效期配置
+// Validity configuration
 // apps/api/src/utils/token.ts
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d'
 ```
 
 ---
 
-## 四、路由守卫机制
+## 4. Route Guard Mechanism
 
-### 4.1 页面级守卫
+### 4.1 Page-level Guard
 
 ```typescript
-// 受保护页面的标准模式
+// Standard pattern for protected pages
 export default function ProtectedPage() {
   const { user, isAuthenticated, loading: authLoading } = useAuth()
-  
-  // 1. 认证加载中显示 loading
+
+  // 1. Show loading while authentication is loading
   if (authLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="text-lg text-muted-foreground">验证用户...</div>
+        <div className="text-lg text-muted-foreground">Verifying user...</div>
       </div>
     )
   }
-  
-  // 2. 未登录跳转/显示登录提示
+
+  // 2. Redirect / show login prompt if not logged in
   if (!isAuthenticated) {
-    navigate('/login')  // 或 return <LoginRequired />
+    navigate('/login')  // or return <LoginRequired />
     return null
   }
-  
-  // 3. 渲染页面内容
+
+  // 3. Render page content
   return <ProtectedContent user={user} />
 }
 ```
 
-### 4.2 管理员守卫
+### 4.2 Admin Guard
 
 ```typescript
-// 管理员专用页面
+// Admin-only page
 export default function AdminDashboard() {
   const { user, isAuthenticated, loading: authLoading } = useAuth()
-  
+
   if (authLoading) {
     return <Loading />
   }
-  
-  // 需要同时满足：已登录 + 管理员角色
+
+  // Must satisfy both: logged in + admin role
   if (!isAuthenticated || user?.role !== 'ADMIN') {
     return <AccessDenied />
   }
-  
+
   return <AdminContent />
 }
 ```
 
-### 4.3 已登录用户守卫
+### 4.3 Logged-in User Guard
 
 ```typescript
-// 登录/注册页面：已登录用户不应访问
+// Login/register page: logged-in users should not access it
 export default function LoginPage() {
   const { isAuthenticated } = useAuth()
-  
+
   useEffect(() => {
     if (isAuthenticated) {
       navigate('/dashboard')
       return
     }
   }, [isAuthenticated, navigate])
-  
+
   return <LoginForm />
 }
 ```
 
 ---
 
-## 五、边界情况处理
+## 5. Edge Case Handling
 
-### 5.1 Token 验证失败的分类处理
+### 5.1 Categorized Handling of Token Verification Failures
 
 ```typescript
 try {
   const { user } = await getMe()
 } catch (err) {
   const errorMessage = err instanceof Error ? err.message : ''
-  
-  // 情况 A: Token 过期/无效 → 清除 token，强制登出
-  if (errorMessage.includes('过期') || 
+
+  // Case A: Token expired/invalid → clear token, force logout
+  if (errorMessage.includes('过期') ||
       errorMessage.includes('无效') ||
-      errorMessage.includes('Token') || 
+      errorMessage.includes('Token') ||
       errorMessage.includes('Unauthorized')) {
     logoutApi()
     authUser = null
-  } 
-  // 情况 B: 网络错误/服务器错误 → 保留 token，保持登录状态
+  }
+  // Case B: Network/server error → keep token, stay logged in
   else {
     console.warn('验证用户信息失败，但保留登录状态:', err)
-    // 不登出，等待下次重试
+    // Do not log out, wait for the next retry
   }
 }
 ```
 
-### 5.2 管理员登录特殊处理
+### 5.2 Special Handling for Admin Login
 
 ```typescript
 // LoginPage.tsx
 const handleSubmit = async (e: FormEvent) => {
   await login({ email, password })
-  
-  // 检查是否是管理员
+
+  // Check whether the user is an admin
   try {
     const { user } = await getMe()
     if (user.role === 'ADMIN') {
-      navigate('/admin/dashboard')  // 管理员跳转
+      navigate('/admin/dashboard')  // Admin redirect
       return
     }
   } catch (err) {
-    // 忽略错误
+    // Ignore error
   }
-  
-  navigate('/dashboard')  // 普通用户跳转
+
+  navigate('/dashboard')  // Regular user redirect
 }
 ```
 
-### 5.3 语言设置同步
+### 5.3 Language Setting Synchronization
 
 ```typescript
-// 登录/注册/初始化时，根据用户偏好设置界面语言
+// On login/registration/initialization, set the UI language based on user preference
 if (user.languagePreference === 'EN') {
   i18n.changeLanguage('en')
 } else if (user.languagePreference === 'ZH') {
@@ -729,24 +729,24 @@ if (user.languagePreference === 'EN') {
 
 ---
 
-## 六、各场景汇总
+## 6. Summary of All Scenarios
 
-### 场景对照表
+### Scenario Comparison Table
 
-| 场景 | localStorage | useAuth.loading | isAuthenticated | 最终状态 | 页面 |
+| Scenario | localStorage | useAuth.loading | isAuthenticated | Final State | Page |
 |------|-------------|-----------------|-----------------|----------|------|
-| 新用户首次访问 | null | true → false | false | 未登录 | 落地页 |
-| 新用户注册成功 | Token | false | true | 已登录 | Dashboard |
-| 已登录用户刷新 | Token | true → false | true | 保持登录 | 原页面 |
-| Token 过期 | Token → null | true → false | false | 未登录 | 落地页/登录页 |
-| 用户主动登出 | Token → null | false | true → false | 未登录 | 落地页 |
-| 已登录访问登录页 | Token | false | true | 已登录 | 重定向 Dashboard |
+| New user's first visit | null | true → false | false | Not logged in | Landing page |
+| New user registers successfully | Token | false | true | Logged in | Dashboard |
+| Logged-in user refreshes | Token | true → false | true | Stays logged in | Original page |
+| Token expired | Token → null | true → false | false | Not logged in | Landing page/Login page |
+| User logs out manually | Token → null | false | true → false | Not logged in | Landing page |
+| Logged-in user visits login page | Token | false | true | Logged in | Redirect to Dashboard |
 
-### 认证状态机
+### Authentication State Machine
 
 ```
                     ┌─────────────┐
-                    │   初始状态   │
+                    │ Initial state│
                     │ loading=true│
                     └──────┬──────┘
                            │
@@ -754,7 +754,7 @@ if (user.languagePreference === 'EN') {
               │            │            │
               ▼            ▼            ▼
       ┌───────────┐ ┌───────────┐ ┌───────────┐
-      │ 无 Token   │ │ Token 有效  │ │ Token 无效 │
+      │ No Token   │ │ Token valid │ │Token invalid│
       │           │ │           │ │           │
       │ loading   │ │ loading   │ │ loading   │
       │ → false   │ │ → false   │ │ → false   │
@@ -762,29 +762,29 @@ if (user.languagePreference === 'EN') {
       │ isAuth    │ │ isAuth    │ │ isAuth    │
       │ = false   │ │ = true    │ │ = false   │
       │           │ │           │ │           │
-      │ 游客状态  │ │ 登录状态  │ │ 游客状态  │
+      │ Guest     │ │ Logged in │ │ Guest     │
       └───────────┘ └───────────┘ └───────────┘
 ```
 
 ---
 
-## 七、潜在问题与建议
+## 7. Potential Issues and Recommendations
 
-### 7.1 当前实现的问题
+### 7.1 Issues with the Current Implementation
 
-| # | 问题 | 影响 | 建议 |
+| # | Issue | Impact | Recommendation |
 |---|------|------|------|
-| 1 | 无 Token 刷新机制 | 7 天后强制登出 | 实现自动刷新 |
-| 2 | 模块级变量可能不同步 | 多 Tab 状态不一致 | 使用 BroadcastChannel |
-| 3 | 登出后仍用硬跳转 | 体验不流畅 | 使用软跳转 |
-| 4 | 无 CSRF 保护 | 安全风险 | 添加 CSRF Token |
+| 1 | No token refresh mechanism | Forced logout after 7 days | Implement auto-refresh |
+| 2 | Module-level variables may be out of sync | Inconsistent state across multiple tabs | Use BroadcastChannel |
+| 3 | Still using a hard redirect after logout | Janky experience | Use a soft redirect |
+| 4 | No CSRF protection | Security risk | Add a CSRF Token |
 
-### 7.2 建议改进
+### 7.2 Suggested Improvements
 
-#### 改进 1: Token 自动刷新
+#### Improvement 1: Automatic Token Refresh
 ```typescript
-// Token 快过期时自动刷新
-const REFRESH_THRESHOLD = 24 * 60 * 60 * 1000  // 提前 1 天刷新
+// Auto-refresh when the token is about to expire
+const REFRESH_THRESHOLD = 24 * 60 * 60 * 1000  // Refresh 1 day early
 
 function shouldRefreshToken(token: string): boolean {
   const decoded = jwt.decode(token) as any
@@ -794,9 +794,9 @@ function shouldRefreshToken(token: string): boolean {
 }
 ```
 
-#### 改进 2: 多 Tab 状态同步
+#### Improvement 2: Multi-tab State Synchronization
 ```typescript
-// 使用 BroadcastChannel 同步登录/登出状态
+// Use BroadcastChannel to sync login/logout state
 const authChannel = new BroadcastChannel('auth')
 
 authChannel.onmessage = (event) => {
@@ -806,20 +806,20 @@ authChannel.onmessage = (event) => {
   }
 }
 
-// 登出时广播
+// Broadcast on logout
 authChannel.postMessage({ type: 'logout' })
 ```
 
-#### 改进 3: 网络错误重试
+#### Improvement 3: Network Error Retry
 ```typescript
-// 网络错误时保留 token，并在网络恢复后重试
+// Keep the token on network error and retry after the network recovers
 useEffect(() => {
   const handleOnline = () => {
     if (getAuthToken() && !authInitialized) {
-      initAuth()  // 重试验证
+      initAuth()  // Retry verification
     }
   }
-  
+
   window.addEventListener('online', handleOnline)
   return () => window.removeEventListener('online', handleOnline)
 }, [])
@@ -827,33 +827,33 @@ useEffect(() => {
 
 ---
 
-## 八、总结
+## 8. Conclusion
 
-### 认证流程完整性评估
+### Authentication Flow Completeness Assessment
 
-| 环节 | 状态 | 备注 |
+| Component | Status | Notes |
 |------|------|------|
-| 注册流程 | ✅ 完善 | 包含语言偏好设置 |
-| 登录流程 | ✅ 完善 | 管理员特殊处理 |
-| 自动登录 | ✅ 实现 | 基于 localStorage + getMe |
-| Token 验证 | ✅ 实现 | 过期/无效自动登出 |
-| 主动登出 | ✅ 实现 | 清除 token + 状态 |
-| 路由守卫 | ✅ 实现 | 页面级检查 |
-| 角色权限 | ✅ 实现 | 管理员守卫 |
-| Token 刷新 | ❌ 缺失 | 7 天后强制登出 |
-| 多 Tab 同步 | ❌ 缺失 | 状态可能不一致 |
-| CSRF 保护 | ❌ 缺失 | 前后端分离可接受 |
+| Registration flow | ✅ Complete | Includes language preference setting |
+| Login flow | ✅ Complete | Special handling for admins |
+| Auto-login | ✅ Implemented | Based on localStorage + getMe |
+| Token verification | ✅ Implemented | Auto-logout when expired/invalid |
+| Manual logout | ✅ Implemented | Clears token + state |
+| Route guards | ✅ Implemented | Page-level checks |
+| Role permissions | ✅ Implemented | Admin guard |
+| Token refresh | ❌ Missing | Forced logout after 7 days |
+| Multi-tab sync | ❌ Missing | State may be inconsistent |
+| CSRF protection | ❌ Missing | Acceptable for a decoupled frontend/backend |
 
-### 实现亮点
+### Implementation Highlights
 
-1. ✅ **模块级状态缓存**: `authUser` 和 `authInitialized` 跨组件共享
-2. ✅ **状态派生**: `isAuthenticated` 从 `user` 派生，避免不同步
-3. ✅ **网络错误容错**: 网络问题时不强制登出
-4. ✅ **语言同步**: 登录时自动设置界面语言
-5. ✅ **管理员识别**: 登录时自动判断角色并跳转
+1. ✅ **Module-level state cache**: `authUser` and `authInitialized` are shared across components
+2. ✅ **State derivation**: `isAuthenticated` is derived from `user` to avoid being out of sync
+3. ✅ **Network error tolerance**: Does not force logout on network problems
+4. ✅ **Language sync**: Automatically sets the UI language on login
+5. ✅ **Admin recognition**: Automatically determines role on login and redirects
 
 ---
 
-**报告结束**
+**End of Report**
 
-等待您的指令进行优化或其他工作。
+Awaiting your instructions for optimization or other work.

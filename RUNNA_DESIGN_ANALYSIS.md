@@ -1,28 +1,28 @@
-# Runna App 设计与康复助手 UI 改造分析报告
+# Runna App Design and Rehab Assistant UI Redesign Analysis Report
 
-## 一、Runna App 设计分析（基于截图）
+## I. Runna App Design Analysis (based on screenshots)
 
-### 1.1 整体设计风格
+### 1.1 Overall Design Style
 
-**视觉风格**: 现代暗黑模式 (Dark Mode)
-- 背景色：深灰/近黑色 (#1A1A1A 或 #121212)
-- 卡片背景：稍浅的深灰色 (#2A2A2A 或 #1E1E1E)
-- 强调色：白色文字 + 彩色图标
-- 整体感觉：专业、高端、沉浸感强
+**Visual Style**: Modern Dark Mode
+- Background color: dark gray / near-black (#1A1A1A or #121212)
+- Card background: slightly lighter dark gray (#2A2A2A or #1E1E1E)
+- Accent color: white text + colorful icons
+- Overall feel: professional, premium, immersive
 
-### 1.2 页面布局结构
+### 1.2 Page Layout Structure
 
 ```
 ┌─────────────────────────────┐
-│ ← 标题栏 (透明/深色)         │
+│ ← Title bar (transparent/dark) │
 ├─────────────────────────────┤
 │                             │
-│  What is your goal?         │  ← 大标题 (白色，粗体)
-│  Pick a goal...             │  ← 副标题 (灰色，常规)
+│  What is your goal?         │  ← Large title (white, bold)
+│  Pick a goal...             │  ← Subtitle (gray, regular)
 │                             │
 │  ┌─────────────────────┐    │
 │  │ 🏁 Race             │    │
-│  │    Booked a...      │    │  ← 选项卡片列表
+│  │    Booked a...      │    │  ← Option card list
 │  └─────────────────────┘    │
 │  ┌─────────────────────┐    │
 │  │ 🏃 Run a specific.. │    │
@@ -31,83 +31,83 @@
 │  ┌─────────────────────┐    │
 │  │ 🐣 Start running    │    │
 │  └─────────────────────┘    │
-│  ...更多选项                │
+│  ...more options            │
 │                             │
 └─────────────────────────────┘
 ```
 
-### 1.3 颜色系统分析
+### 1.3 Color System Analysis
 
-| 元素 | Runna 颜色 | 十六进制估算 |
+| Element | Runna Color | Hex Estimate |
 |------|-----------|-------------|
-| 背景 | 深黑灰色 | `#121212` |
-| 卡片背景 | 深灰色 | `#1E1E1E` |
-| 卡片边框 | 极淡边框 | `#333333` |
-| 主标题 | 纯白 | `#FFFFFF` |
-| 副标题 | 中灰色 | `#A0A0A0` |
-| 卡片标题 | 白色 | `#FFFFFF` |
-| 卡片描述 | 浅灰色 | `#888888` |
-| 图标 | 彩色渐变 | 多色 |
+| Background | Dark black-gray | `#121212` |
+| Card background | Dark gray | `#1E1E1E` |
+| Card border | Very faint border | `#333333` |
+| Main title | Pure white | `#FFFFFF` |
+| Subtitle | Medium gray | `#A0A0A0` |
+| Card title | White | `#FFFFFF` |
+| Card description | Light gray | `#888888` |
+| Icon | Colorful gradient | Multicolor |
 
-### 1.4 排版分析
+### 1.4 Typography Analysis
 
-**字体层级**:
+**Font Hierarchy**:
 ```
-标题 (H1):     28-32px, 700 (Bold)     白色
-副标题：       16-18px, 400 (Regular)  灰色 #A0A0A0
-卡片标题：     18-20px, 600 (SemiBold) 白色
-卡片描述：     14-16px, 400 (Regular)  灰色 #888888
+Title (H1):     28-32px, 700 (Bold)     White
+Subtitle:       16-18px, 400 (Regular)  Gray #A0A0A0
+Card title:     18-20px, 600 (SemiBold) White
+Card description: 14-16px, 400 (Regular)  Gray #888888
 ```
 
-**行距和间距**:
-- 标题与副标题间距：8px
-- 副标题与卡片列表间距：24-32px
-- 卡片之间间距：12px
-- 卡片内边距：16-20px
+**Line Height and Spacing**:
+- Spacing between title and subtitle: 8px
+- Spacing between subtitle and card list: 24-32px
+- Spacing between cards: 12px
+- Card inner padding: 16-20px
 
-### 1.5 卡片组件设计
+### 1.5 Card Component Design
 
-**特征**:
-- 圆角：12-16px (中等圆角)
-- 背景：半透明深色背景
-- 边框：极细边框 (1px, #333)
-- 悬停效果：背景变亮或边框高亮
-- 图标：左侧 32-40px 彩色图标
-- 内容结构：图标 + 标题 + 描述（两行布局）
+**Characteristics**:
+- Corner radius: 12-16px (medium rounding)
+- Background: semi-transparent dark background
+- Border: very thin border (1px, #333)
+- Hover effect: background brightens or border highlights
+- Icon: 32-40px colorful icon on the left
+- Content structure: icon + title + description (two-line layout)
 
 ```
 ┌───────────────────────────────────┐
-│  [图标]  标题 (白色，粗体)         │
-│          描述文字 (灰色，一行截断)  │
+│  [Icon]  Title (white, bold)        │
+│          Description text (gray, single-line truncated) │
 └───────────────────────────────────┘
 ```
 
-### 1.6 交互设计
+### 1.6 Interaction Design
 
-- 点击反馈：卡片整体高亮或缩放
-- 滚动：平滑滚动，可能有视差效果
-- 顶部导航栏：滚动时可能隐藏或变模糊
+- Click feedback: the whole card highlights or scales
+- Scrolling: smooth scrolling, possibly with a parallax effect
+- Top navigation bar: may hide or blur when scrolling
 
 ---
 
-## 二、康复助手当前设计分析
+## II. Rehab Assistant Current Design Analysis
 
-### 2.1 当前设计风格
+### 2.1 Current Design Style
 
-**视觉风格**: 浅色渐变 + 玻璃拟态
-- 背景：紫色渐变 (`oklch(0.95 0.03 250)` → `oklch(0.95 0.03 280)`)
-- 卡片：白色半透明 + 玻璃拟态
-- 强调色：紫色渐变 (`#7c3aed` → `#6366f1`)
-- 整体感觉：清新、柔和、现代化
+**Visual Style**: Light gradient + glassmorphism
+- Background: purple gradient (`oklch(0.95 0.03 250)` → `oklch(0.95 0.03 280)`)
+- Cards: white semi-transparent + glassmorphism
+- Accent color: purple gradient (`#7c3aed` → `#6366f1`)
+- Overall feel: fresh, soft, modern
 
-### 2.2 当前颜色系统
+### 2.2 Current Color System
 
 ```css
-/* globals.css 当前配置 */
+/* globals.css current configuration */
 :root {
-  --background: oklch(0.98 0.01 240);   /* 浅灰白 */
-  --primary: oklch(0.65 0.2 250);       /* 紫色 */
-  --card: oklch(1 0 0);                 /* 纯白 */
+  --background: oklch(0.98 0.01 240);   /* Light grayish white */
+  --primary: oklch(0.65 0.2 250);       /* Purple */
+  --card: oklch(1 0 0);                 /* Pure white */
 }
 
 .gradient-bg {
@@ -120,33 +120,33 @@
 }
 ```
 
-### 2.3 当前布局 (以 ExercisesPage 为例)
+### 2.3 Current Layout (using ExercisesPage as an example)
 
 ```tsx
-// 当前结构
+// Current structure
 <header className="glass border-b sticky top-0 z-50">
   <div className="container mx-auto px-4 py-4">
     <div className="flex items-center justify-between">
-      <Logo + 标题 />
-      <Button>返回主页</Button>
+      <Logo + title />
+      <Button>Back to Home</Button>
     </div>
   </div>
 </header>
 
 <main className="container mx-auto px-4 py-8">
   <section>
-    <h3>康复计划</h3>
+    <h3>Rehab Plan</h3>
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
       <Card>
         <CardHeader>
-          <CardTitle>模板名称</CardTitle>
-          <CardDescription>手术类型</CardDescription>
+          <CardTitle>Template Name</CardTitle>
+          <CardDescription>Surgery Type</CardDescription>
         </CardHeader>
         <CardContent>
-          <p>描述...</p>
+          <p>Description...</p>
           <div className="flex gap-2">
-            <Button>查看详情</Button>
-            <Button>开始训练</Button>
+            <Button>View Details</Button>
+            <Button>Start Training</Button>
           </div>
         </CardContent>
       </Card>
@@ -155,75 +155,75 @@
 </main>
 ```
 
-### 2.4 当前问题对比 Runna
+### 2.4 Current Issues Compared to Runna
 
-| 方面 | Runna | 康复助手当前 | 差距 |
+| Aspect | Runna | Rehab Assistant Current | Gap |
 |------|-------|-------------|------|
-| 颜色主题 | 暗黑高级感 | 浅色清新 | 风格不同 |
-| 卡片设计 | 简洁单卡片 | 复杂多按钮 | Runna 更简洁 |
-| 排版层级 | 清晰 | 较清晰 | 接近 |
-| 图标使用 | 每卡片彩色图标 | 较少图标 | Runna 更生动 |
-| 间距 | 宽松 | 适中 | Runna 更透气 |
-| 导航栏 | 简洁透明 | 玻璃拟态复杂 | Runna 更轻量 |
+| Color theme | Premium dark | Light and fresh | Different style |
+| Card design | Clean single card | Complex multi-button | Runna is cleaner |
+| Typography hierarchy | Clear | Fairly clear | Close |
+| Icon usage | Colorful icon per card | Fewer icons | Runna is more vivid |
+| Spacing | Generous | Moderate | Runna is more airy |
+| Navigation bar | Clean and transparent | Complex glassmorphism | Runna is more lightweight |
 
 ---
 
-## 三、改造方案
+## III. Redesign Plan
 
-### 3.1 核心改动清单
+### 3.1 Core Change List
 
-#### P0 - 核心风格改造
+#### P0 - Core Style Redesign
 
-| 改动项 | 具体内容 | 影响文件 | 工作量 |
+| Change Item | Specific Content | Affected Files | Effort |
 |--------|----------|----------|--------|
-| 暗黑模式主题 | 添加深色 CSS 变量 | globals.css | 2h |
-| 渐变背景 | 改为深色渐变 | globals.css, 所有页面 | 1h |
-| 卡片重构 | 简化为 Runna 风格 | Card.tsx, 所有页面 | 4h |
-| 导航栏简化 | 透明简洁设计 | 所有页面 header | 2h |
-| 图标系统 | 为选项添加图标 | 各页面 + 图标库 | 3h |
+| Dark mode theme | Add dark CSS variables | globals.css | 2h |
+| Gradient background | Change to dark gradient | globals.css, all pages | 1h |
+| Card refactoring | Simplify to Runna style | Card.tsx, all pages | 4h |
+| Navigation bar simplification | Transparent clean design | All page headers | 2h |
+| Icon system | Add icons for options | Each page + icon library | 3h |
 
-#### P1 - 布局优化
+#### P1 - Layout Optimization
 
-| 改动项 | 具体内容 | 影响文件 | 工作量 |
+| Change Item | Specific Content | Affected Files | Effort |
 |--------|----------|----------|--------|
-| 字体系统 | 调整字号和层级 | globals.css | 1h |
-| 间距系统 | 统一间距规范 | globals.css | 1h |
-| 列表式布局 | 目标选择页改列表 | ExercisesPage.tsx | 2h |
-| 按钮简化 | 减少每卡片按钮数 | 各页面 | 2h |
+| Font system | Adjust font sizes and hierarchy | globals.css | 1h |
+| Spacing system | Unify spacing standards | globals.css | 1h |
+| List-style layout | Change goal selection page to list | ExercisesPage.tsx | 2h |
+| Button simplification | Reduce the number of buttons per card | Each page | 2h |
 
-#### P2 - 动效和细节
+#### P2 - Animation and Details
 
-| 改动项 | 具体内容 | 影响文件 | 工作量 |
+| Change Item | Specific Content | Affected Files | Effort |
 |--------|----------|----------|--------|
-| 点击反馈 | 添加缩放/高亮 | Button, Card | 2h |
-| 滚动效果 | 平滑滚动 | App.tsx | 1h |
-| 模糊效果 | 导航栏毛玻璃 | 各页面 header | 1h |
+| Click feedback | Add scale/highlight | Button, Card | 2h |
+| Scroll effect | Smooth scrolling | App.tsx | 1h |
+| Blur effect | Navigation bar frosted glass | Each page header | 1h |
 
-### 3.2 具体实现代码
+### 3.2 Specific Implementation Code
 
-#### 3.2.1 暗黑模式颜色系统
+#### 3.2.1 Dark Mode Color System
 
 ```css
-/* globals.css - 新增暗色主题 */
+/* globals.css - add dark theme */
 @layer base {
   :root {
-    /* 保留当前浅色主题变量 */
+    /* Keep the current light theme variables */
     --background: 0 0% 100%;
     --foreground: 222.2 84% 4.9%;
     --card: 0 0% 100%;
     --card-foreground: 222.2 84% 4.9%;
     --primary: 262 83% 58%;
     --primary-foreground: 210 40% 98%;
-    /* ... 其他变量 */
+    /* ... other variables */
   }
   
   .dark {
-    /* Runna 风格暗黑主题 */
+    /* Runna-style dark theme */
     --background: 0 0% 7%;        /* #121212 */
     --foreground: 0 0% 100%;       /* #FFFFFF */
     --card: 0 0% 12%;              /* #1E1E1E */
     --card-foreground: 0 0% 100%;
-    --primary: 262 83% 58%;        /* 紫色保持 */
+    --primary: 262 83% 58%;        /* Keep purple */
     --primary-foreground: 0 0% 100%;
     --secondary: 0 0% 15%;         /* #262626 */
     --secondary-foreground: 0 0% 100%;
@@ -238,12 +238,12 @@
   }
 }
 
-/* 深色渐变背景 */
+/* Dark gradient background */
 .dark .gradient-bg {
   background: linear-gradient(135deg, #121212 0%, #1a1a2e 100%);
 }
 
-/* Runna 风格卡片 */
+/* Runna-style card */
 .dark .card-runna {
   @apply bg-[#1E1E1E] border border-[#333333] rounded-xl p-4;
   transition: all 0.2s ease;
@@ -254,7 +254,7 @@
 }
 ```
 
-#### 3.2.2 新组件：目标选择卡片
+#### 3.2.2 New Component: Goal Selection Card
 
 ```tsx
 // components/GoalCard.tsx
@@ -309,7 +309,7 @@ export function GoalCard({
 }
 ```
 
-#### 3.2.3 新页面：目标选择页 (Runna 风格)
+#### 3.2.3 New Page: Goal Selection Page (Runna style)
 
 ```tsx
 // pages/GoalSelectionPage.tsx
@@ -375,13 +375,13 @@ export default function GoalSelectionPage() {
   const navigate = useNavigate()
 
   const handleSelectGoal = (goalId: string) => {
-    // 根据选择导航到不同页面
+    // Navigate to different pages based on the selection
     navigate(`/exercises?goal=${goalId}`)
   }
 
   return (
     <div className="min-h-screen gradient-bg">
-      {/* 顶部导航栏 - 透明简洁 */}
+      {/* Top navigation bar - transparent and clean */}
       <header className="sticky top-0 z-50 backdrop-blur-xl bg-background/80">
         <div className="container mx-auto px-4 py-3">
           <div className="flex items-center justify-between">
@@ -396,9 +396,9 @@ export default function GoalSelectionPage() {
         </div>
       </header>
 
-      {/* 主内容 */}
+      {/* Main content */}
       <main className="container mx-auto px-4 py-6">
-        {/* 标题区 */}
+        {/* Title area */}
         <div className="mb-6">
           <h1 className="text-3xl font-bold text-foreground mb-2">
             What is your goal?
@@ -408,7 +408,7 @@ export default function GoalSelectionPage() {
           </p>
         </div>
 
-        {/* 目标卡片列表 */}
+        {/* Goal card list */}
         <div className="space-y-3">
           {goals.map((goal) => (
             <GoalCard
@@ -426,119 +426,119 @@ export default function GoalSelectionPage() {
 }
 ```
 
-#### 3.2.4 康复助手目标映射
+#### 3.2.4 Rehab Assistant Goal Mapping
 
-将 Runna 的目标选择概念映射到康复助手：
+Mapping Runna's goal selection concept to Rehab Assistant:
 
-| Runna 目标 | 康复助手映射 | 图标 |
+| Runna Goal | Rehab Assistant Mapping | Icon |
 |-----------|-------------|------|
-| Race | 术后快速恢复 | 🏆 Trophy |
-| Run a specific distance | 特定关节康复 | 🎯 Target |
-| Start running | 开始康复计划 | 🌱 Sprout |
-| Get back into running | 重返运动 | 🔄 Rotate |
-| 5k improvement | 活动度提升 | 📈 TrendingUp |
-| General training | 日常维护训练 | 💪 Flex |
-| parkrun | 运动专项康复 | ⚽ Activity |
+| Race | Fast post-operative recovery | 🏆 Trophy |
+| Run a specific distance | Specific joint rehabilitation | 🎯 Target |
+| Start running | Start a rehab plan | 🌱 Sprout |
+| Get back into running | Return to sport | 🔄 Rotate |
+| 5k improvement | Range of motion improvement | 📈 TrendingUp |
+| General training | Daily maintenance training | 💪 Flex |
+| parkrun | Sport-specific rehabilitation | ⚽ Activity |
 
 ---
 
-## 四、完整改造清单
+## IV. Complete Redesign Checklist
 
-### 4.1 CSS 改造 (globals.css)
+### 4.1 CSS Redesign (globals.css)
 
 ```css
-/* 1. 添加暗色主题变量 */
-/* 2. 添加 Runna 风格卡片类 */
-/* 3. 添加深色渐变背景 */
-/* 4. 调整圆角半径 */
-/* 5. 添加新的动画效果 */
+/* 1. Add dark theme variables */
+/* 2. Add Runna-style card classes */
+/* 3. Add dark gradient background */
+/* 4. Adjust corner radius */
+/* 5. Add new animation effects */
 ```
 
-### 4.2 组件改造
+### 4.2 Component Redesign
 
-| 组件 | 改动 | 优先级 |
+| Component | Change | Priority |
 |------|------|--------|
-| Card.tsx | 添加 runna 变体 | P0 |
-| Button.tsx | 简化样式，添加暗色支持 | P0 |
-| GoalCard.tsx | 新增组件 | P0 |
-| Header.tsx | 新增透明导航组件 | P1 |
+| Card.tsx | Add runna variant | P0 |
+| Button.tsx | Simplify styles, add dark support | P0 |
+| GoalCard.tsx | New component | P0 |
+| Header.tsx | New transparent navigation component | P1 |
 
-### 4.3 页面改造
+### 4.3 Page Redesign
 
-| 页面 | 改动 | 优先级 |
+| Page | Change | Priority |
 |------|------|--------|
-| ExercisesPage | 改目标选择风格 | P0 |
-| DashboardPage | 简化卡片布局 | P1 |
-| MyPlansPage | 列表式布局 | P1 |
-| PlanDetailPage | 暗色适配 | P2 |
+| ExercisesPage | Change to goal-selection style | P0 |
+| DashboardPage | Simplify card layout | P1 |
+| MyPlansPage | List-style layout | P1 |
+| PlanDetailPage | Dark mode adaptation | P2 |
 
-### 4.4 图标需求
+### 4.4 Icon Requirements
 
-需为以下选项添加图标（使用 lucide-react）:
+The following options need icons (using lucide-react):
 
 ```tsx
 import {
-  Trophy,        // 术后快速恢复
-  Target,        // 特定关节康复  
-  Sprout,        // 开始康复
-  RotateCcw,     // 重返运动
-  TrendingUp,    // 活动度提升
-  Dumbbell,      // 日常维护
-  Activity,      // 运动专项
-  Heart,         // 心脏康复
-  Bone,          // 骨科康复
-  Brain,         // 神经康复
+  Trophy,        // Fast post-operative recovery
+  Target,        // Specific joint rehabilitation  
+  Sprout,        // Start rehab
+  RotateCcw,     // Return to sport
+  TrendingUp,    // Range of motion improvement
+  Dumbbell,      // Daily maintenance
+  Activity,      // Sport-specific
+  Heart,         // Cardiac rehabilitation
+  Bone,          // Orthopedic rehabilitation
+  Brain,         // Neurological rehabilitation
 } from 'lucide-react'
 ```
 
 ---
 
-## 五、预估总工作量
+## V. Estimated Total Effort
 
-| 阶段 | 内容 | 时间 |
+| Phase | Content | Time |
 |------|------|------|
-| P0 | 暗黑主题 + 核心组件 | 8-10 小时 |
-| P1 | 页面布局重构 | 6-8 小时 |
-| P2 | 动效细节优化 | 4-6 小时 |
-| **总计** | | **18-24 小时** |
+| P0 | Dark theme + core components | 8-10 hours |
+| P1 | Page layout refactoring | 6-8 hours |
+| P2 | Animation detail optimization | 4-6 hours |
+| **Total** | | **18-24 hours** |
 
 ---
 
-## 六、建议实施顺序
+## VI. Recommended Implementation Order
 
-1. **第一阶段 (P0)**: 
-   - 添加暗色主题 CSS 变量
-   - 创建 GoalCard 组件
-   - 改造 ExercisesPage 为目标选择页
+1. **Phase 1 (P0)**: 
+   - Add dark theme CSS variables
+   - Create the GoalCard component
+   - Redesign ExercisesPage into a goal selection page
 
-2. **第二阶段 (P1)**:
-   - 简化 DashboardPage 卡片
-   - 改造 MyPlansPage 为列表布局
-   - 统一导航栏样式
+2. **Phase 2 (P1)**:
+   - Simplify DashboardPage cards
+   - Redesign MyPlansPage into a list layout
+   - Unify navigation bar styles
 
-3. **第三阶段 (P2)**:
-   - 所有页面暗色适配
-   - 添加点击动画
-   - 优化滚动效果
+3. **Phase 3 (P2)**:
+   - Dark mode adaptation for all pages
+   - Add click animations
+   - Optimize scroll effects
 
 ---
 
-## 七、结论
+## VII. Conclusion
 
-**可以做到吗？** 
-- **完全可以**。当前技术栈（React + Tailwind CSS + shadcn/ui）完全支持实现 Runna 风格的设计。
+**Can it be done?** 
+- **Absolutely**. The current tech stack (React + Tailwind CSS + shadcn/ui) fully supports implementing the Runna-style design.
 
-**核心改动**:
-1. 颜色系统从浅色改为暗黑主题
-2. 卡片布局从网格改为列表
-3. 简化每卡片操作按钮
-4. 添加图标增强视觉识别
-5. 调整间距和排版
+**Core Changes**:
+1. Change the color system from light to a dark theme
+2. Change the card layout from a grid to a list
+3. Simplify the action buttons per card
+4. Add icons to enhance visual recognition
+5. Adjust spacing and typography
 
-**改造后效果**:
-- 更专业高端的视觉感受
-- 更清晰的信息层级
-- 更简洁的用户操作
-- 更好的移动端体验
+**Effect After Redesign**:
+- More professional and premium visual experience
+- Clearer information hierarchy
+- More streamlined user operations
+- Better mobile experience
 
-等待您的指令进行实施。
+Awaiting your instructions to proceed with the implementation.

@@ -1,8 +1,8 @@
-# 邮件服务配置指南
+# Email Service Configuration Guide
 
-## 当前配置状态
+## Current Configuration Status
 
-文件位置：`apps/api/.env`
+File location: `apps/api/.env`
 
 ```env
 MAIL_HOST=smtp.163.com
@@ -12,82 +12,82 @@ MAIL_USER=
 MAIL_PASS=
 ```
 
-## 配置步骤
+## Configuration Steps
 
-### 方式一：使用 163 邮箱（推荐）
+### Option 1: Use a 163 Mailbox (recommended)
 
-1. **登录 163 邮箱**
-   - 访问 https://mail.163.com
-   - 如果没有账号，先注册一个
+1. **Log in to the 163 mailbox**
+   - Visit https://mail.163.com
+   - If you don't have an account, register one first
 
-2. **开启 SMTP 服务**
-   - 进入邮箱设置 → POP3/SMTP/IMAP
-   - 开启 "POP3/SMTP 服务"
-   - 开启 "IMAP/SMTP 服务"
+2. **Enable the SMTP service**
+   - Go to mailbox settings → POP3/SMTP/IMAP
+   - Enable "POP3/SMTP Service"
+   - Enable "IMAP/SMTP Service"
 
-3. **获取授权码**
-   - 在 SMTP 设置页面，点击 "生成授权码"
-   - 按提示发送短信验证
-   - 复制生成的授权码（不是邮箱密码！）
+3. **Get the authorization code**
+   - On the SMTP settings page, click "Generate Authorization Code"
+   - Follow the prompts to send an SMS for verification
+   - Copy the generated authorization code (not the mailbox password!)
 
-4. **填写配置**
+4. **Fill in the configuration**
    ```env
    MAIL_HOST=smtp.163.com
    MAIL_PORT=465
    MAIL_SECURE=true
    MAIL_USER=your-email@163.com
-   MAIL_PASS=authorization-code  # 授权码，不是登录密码
+   MAIL_PASS=authorization-code  # Authorization code, not the login password
    ```
 
-### 方式二：使用 QQ 邮箱
+### Option 2: Use a QQ Mailbox
 
 ```env
 MAIL_HOST=smtp.qq.com
 MAIL_PORT=465
 MAIL_SECURE=true
 MAIL_USER=your-qq-number@qq.com
-MAIL_PASS=authorization-code  # QQ 邮箱授权码
+MAIL_PASS=authorization-code  # QQ mailbox authorization code
 ```
 
-### 方式三：使用 Gmail
+### Option 3: Use Gmail
 
 ```env
 MAIL_HOST=smtp.gmail.com
 MAIL_PORT=465
 MAIL_SECURE=true
 MAIL_USER=your-email@gmail.com
-MAIL_PASS=app-password  # 应用专用密码
+MAIL_PASS=app-password  # App-specific password
 ```
 
-### 方式四：使用公司/学校邮箱
+### Option 4: Use a Company/School Mailbox
 
 ```env
 MAIL_HOST=smtp.your-company.com
-MAIL_PORT=587  # 或 465，根据服务商要求
+MAIL_PORT=587  # Or 465, depending on the provider's requirements
 MAIL_SECURE=true
 MAIL_USER=your-email@company.com
 MAIL_PASS=your-password
 ```
 
-## 验证配置
+## Verify the Configuration
 
-配置完成后，重启 API 服务：
+After completing the configuration, restart the API service:
 
 ```bash
-# 在项目根目录运行
+# Run in the project root directory
 npm run dev
 ```
 
-观察控制台输出：
-- 如果看到 `🕐 初始化定时任务...` 和 `✅ 定时任务初始化完成`，说明服务启动正常
-- 如果邮件配置有误，会在发送邮件时在控制台看到错误信息
+Watch the console output:
+- If you see `🕐 Initializing scheduled tasks...` and `✅ Scheduled tasks initialized`, the service started normally
+- If the email configuration is wrong, you will see an error message in the console when an email is sent
 
-## 测试邮件发送
+## Test Email Sending
 
-可以手动触发一次测试（需要管理员权限）：
+You can manually trigger a test (requires admin privileges):
 
 ```javascript
-// 在浏览器控制台运行（先登录管理员账号）
+// Run in the browser console (log in to the admin account first)
 fetch('http://localhost:3000/api/auth/login', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
@@ -99,7 +99,7 @@ fetch('http://localhost:3000/api/auth/login', {
 .then(r => r.json())
 .then(data => {
   const token = data.token;
-  // 更新通知配置，开启邮件通知
+  // Update the notification settings, enable email notifications
   return fetch('http://localhost:3000/api/user/notifications/preferences', {
     method: 'PUT',
     headers: {
@@ -119,33 +119,33 @@ fetch('http://localhost:3000/api/auth/login', {
 .catch(console.error);
 ```
 
-## 常见问题
+## FAQ
 
-### 1. 授权码 vs 密码
-- **授权码** 是邮箱服务商为第三方应用生成的专用密码
-- 授权码不等于你的邮箱登录密码
-- 授权码可以在邮箱设置中重新生成
+### 1. Authorization Code vs Password
+- The **authorization code** is a dedicated password the mailbox provider generates for third-party apps
+- The authorization code is not the same as your mailbox login password
+- The authorization code can be regenerated in the mailbox settings
 
-### 2. 端口选择
-- **465**: SSL 加密端口（推荐）
-- **587**: TLS 加密端口
-- **25**: 非加密端口（不推荐，可能被防火墙阻止）
+### 2. Port Selection
+- **465**: SSL encryption port (recommended)
+- **587**: TLS encryption port
+- **25**: Unencrypted port (not recommended, may be blocked by firewalls)
 
-### 3. 发送失败
-检查控制台日志，常见错误：
-- `Authentication failed`: 授权码错误
-- `Connection timeout`: 网络问题或端口被阻止
-- `Invalid sender`: 发件人地址与认证账号不匹配
+### 3. Sending Fails
+Check the console logs for common errors:
+- `Authentication failed`: wrong authorization code
+- `Connection timeout`: network issue or the port is blocked
+- `Invalid sender`: the sender address does not match the authenticated account
 
-### 4. 邮件进入垃圾箱
-- 新邮箱需要一段时间建立信誉
-- 确保邮件内容合法
-- 可以添加 SPF/DKIM 记录（需要自有域名）
+### 4. Emails Go to Spam
+- A new mailbox needs some time to build reputation
+- Make sure the email content is legitimate
+- You can add SPF/DKIM records (requires your own domain)
 
-## 安全提示
+## Security Tips
 
-⚠️ **重要**：
-- 不要将 `.env` 文件提交到 Git
-- 生产环境使用环境变量管理敏感信息
-- 定期更换授权码/密码
-- 监控邮件发送量，避免被判定为垃圾邮件发送者
+⚠️ **Important**:
+- Do not commit the `.env` file to Git
+- Use environment variables to manage sensitive information in production
+- Rotate authorization codes/passwords regularly
+- Monitor email volume to avoid being flagged as a spam sender
