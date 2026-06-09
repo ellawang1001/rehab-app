@@ -1,5 +1,9 @@
 # Codemagic CI/CD — GymLog 海外版 iOS 打包并发布到 App Store Connect
 #
+# ⚠️ 2026-06-08 起：海外版 App 已 App Transfer 到 Ella 账号(Team S4W7JK3G8B)，
+#    与中国版同账号。本工作流已改为复用中国版凭据(GymLog CN ASC Key + appstore_cn
+#    证书组)，下方第 2、3 条「另建 ASC Key / 证书」的前置已不再需要，仅作历史保留。
+#
 # 前置（在 Codemagic 网页和 App Store Connect 完成一次）：
 #  1. App Store Connect 已建 App 记录，Bundle ID = cn.gymlog.app
 #  2. App Store Connect → Users and Access → Integrations → 生成 API Key
@@ -18,15 +22,20 @@ workflows:
     max_build_duration: 60
 
     integrations:
-      app_store_connect: GymLog ASC Key
+      # 2026-06-08 海外版 App 已 App Transfer 到 Ella 账号(Team S4W7JK3G8B)，
+      # 与中国版 cn.gymlog.cn 同账号 → 直接复用中国版那把 ASC API Key
+      # (API Key 是账号级，一把管同账号下两个 App)。
+      app_store_connect: GymLog CN ASC Key
 
     environment:
       # 发布证书私钥必须持久化：用 Codemagic 加密变量
       # CERTIFICATE_PRIVATE_KEY 创建/复用证书，否则证书私钥随构建容器
       # 销毁，后续构建 "Cannot save Signing Certificates without
       # certificate private key" 而无法签名。
+      # 转移后复用中国版证书组 appstore_cn(Ella 那张 distribution 证书私钥
+      # ios_dist_key.pem，团队级可签同账号任意 Bundle ID)。
       groups:
-        - appstore_credentials
+        - appstore_cn
       vars:
         # SPM 工程无 .xcworkspace，用 .xcodeproj
         XCODE_PROJECT: "apps/web/ios/App/App.xcodeproj"
