@@ -3,6 +3,7 @@ import cors from 'cors'
 import helmet from 'helmet'
 import dotenv from 'dotenv'
 import path from 'path'
+import fs from 'fs'
 import { fileURLToPath } from 'url'
 
 // uploads 目录相对编译产物定位，跨环境一致（本地 apps/api、Railway /app/apps/api、阿里云 /app）
@@ -136,6 +137,16 @@ app.get('/health', (_req, res) => {
     timestamp: new Date().toISOString(),
     commit: process.env.RAILWAY_GIT_COMMIT_SHA?.slice(0, 7) || process.env.GIT_COMMIT_SHA?.slice(0, 7) || 'unknown',
     uploadsDir: UPLOADS_DIR,
+    lottie: (() => {
+      try {
+        const dir = path.join(UPLOADS_DIR, 'lottie')
+        if (!fs.existsSync(dir)) return { exists: false, count: 0 }
+        const files = fs.readdirSync(dir).filter((f) => f.endsWith('.json'))
+        return { exists: true, count: files.length, sample: files.slice(0, 2) }
+      } catch (e) {
+        return { error: e instanceof Error ? e.message : String(e) }
+      }
+    })(),
   })
 })
 
