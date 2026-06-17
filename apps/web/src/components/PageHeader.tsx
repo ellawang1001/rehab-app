@@ -20,7 +20,7 @@ export function PageHeader({
 }) {
   const navigate = useNavigate()
   return (
-    <div className="sticky top-0 z-30 -mx-4 mb-3 flex items-center gap-2.5 border-b border-gray-200/60 bg-[#F6F7F9]/85 px-4 pb-3 pt-5 backdrop-blur">
+    <div className="pt-safe-header sticky top-0 z-30 -mx-4 mb-3 flex items-center gap-2.5 border-b border-gray-200/60 bg-[#F6F7F9]/85 px-4 pb-3 backdrop-blur">
       {back && (
         <button
           type="button"

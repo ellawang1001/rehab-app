@@ -139,6 +139,12 @@
     padding-top: env(safe-area-inset-top);
   }
 
+  /* PageHeader 是 <div>（非 <header>），需显式留出状态栏安全区 + 视觉间距。
+     浏览器 env()=0 → 退化为 0.75rem，与原 pt-5 接近，无 web 回归。 */
+  .pt-safe-header {
+    padding-top: calc(env(safe-area-inset-top) + 0.75rem);
+  }
+
   /* 移动端容器 - 更小的内边距 */
   .mobile-container {
     @apply w-full max-w-full px-2 sm:px-4;
