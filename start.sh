@@ -72,6 +72,12 @@ fi
 
 echo "✅ AI coach configs seeded!"
 
+# 收敛 AI 能力到「严格可测」集（非 HIP 且 aiEvaluable=yes，目标 25 个）。
+# seed.ts 会把关联铺成宽集，这里数据驱动地裁回严格集；幂等，每次重启都校正。
+echo "🎯 Pruning AI links to the strict set..."
+cd apps/api && npx tsx scripts/prune-ai-to-strict.ts || echo "⚠️ prune-ai-to-strict failed (non-fatal)"
+cd /app
+
 # 确保 admin / app-review 账号存在且语言正确（幂等 upsert；非致命）
 echo "👤 Ensuring admin / app-review accounts..."
 cd apps/api && npx tsx scripts/seed-users.ts || echo "⚠️ seed-users failed (non-fatal)"
