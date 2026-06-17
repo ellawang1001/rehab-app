@@ -194,7 +194,7 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="px-4 pt-6 pb-2 fade-in">
+    <div className="pt-safe-page px-4 pb-2 fade-in">
       {/* 头部：头像 + 登录/用户名 ··· 注册 + 设置 */}
       <div className="mb-7 flex items-center justify-between">
         <div className="flex items-center gap-3">

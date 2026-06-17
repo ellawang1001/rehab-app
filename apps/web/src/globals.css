@@ -145,6 +145,20 @@
     padding-top: calc(env(safe-area-inset-top) + 0.75rem);
   }
 
+  /* ⚠️ react-datepicker 注入了全局 header{padding:8px 0}，会盖掉上面那条
+     裸 header{} 安全区规则。应用内顶栏都带 .glass/.glass-header，用更高优先级
+     选择器（带 class）确保安全区一定生效。子元素自带 padding 提供视觉间距，
+     浏览器 env()=0 无 web 回归。 */
+  header.glass,
+  .glass-header {
+    padding-top: env(safe-area-inset-top);
+  }
+
+  /* ProfilePage 顶栏不是 <header>（不 sticky），单独留安全区 + 视觉间距 */
+  .pt-safe-page {
+    padding-top: calc(env(safe-area-inset-top) + 1.5rem);
+  }
+
   /* 移动端容器 - 更小的内边距 */
   .mobile-container {
     @apply w-full max-w-full px-2 sm:px-4;

@@ -62,6 +62,7 @@ export interface UserPlan {
       descriptionEn: string | null
       mediaUrl: string | null
       videoUrl: string | null
+      lottieUrl: string | null
     }
   }[]
   // 前端计算的字段（按周分组）

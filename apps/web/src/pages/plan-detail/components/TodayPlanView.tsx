@@ -26,6 +26,7 @@ interface TodayPlanViewProps {
     description: string
     videoUrl?: string | null
     mediaUrl?: string | null
+    lottieUrl?: string | null
   }) => void
   t: (key: string) => string
   i18n: { language: string }
@@ -140,6 +141,7 @@ export const TodayPlanView = React.memo(({
                         description: getExerciseDescription(exercise.exercise, i18n.language),
                         videoUrl: exercise.exercise.videoUrl,
                         mediaUrl: exercise.exercise.mediaUrl,
+                        lottieUrl: exercise.exercise.lottieUrl,
                       })}
                       className="ml-auto px-3 py-1 bg-green-500 text-white rounded-md text-xs hover:bg-green-600 flex items-center gap-1"
                     >

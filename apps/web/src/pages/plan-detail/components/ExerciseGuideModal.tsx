@@ -2,12 +2,15 @@ import React, { useState, useEffect, useMemo } from 'react'
 import { Button } from '@/components/ui/Button'
 import { getAiCoachConfig, type AiCoachConfigResponse } from '@/lib/ai-coach.api'
 import { API_BASE_URL } from '@/lib/api-config'
+import LottieBox from '@/components/LottieBox'
+import { mediaSrc } from '@/lib/user-exercises.api'
 
 interface ExerciseGuideModalProps {
   guideExercise: {
     exerciseName: string
     reps: string
     description: string
+    lottieUrl?: string | null
     videoUrl?: string | null
     mediaUrl?: string | null
     aiCoachConfigId?: string | null
@@ -70,10 +73,12 @@ export const ExerciseGuideModal = React.memo(({
             </span>
           </div>
 
-          {/* 媒体展示 */}
-          {(guideExercise.videoUrl || guideExercise.mediaUrl) && (
-            <div className="aspect-video bg-gray-100 rounded-lg flex items-center justify-center">
-              {guideExercise.videoUrl ? (
+          {/* 媒体展示：优先 lottie 动画，其次视频，最后 gif 兜底 */}
+          {(guideExercise.lottieUrl || guideExercise.videoUrl || guideExercise.mediaUrl) && (
+            <div className="aspect-video bg-gray-100 rounded-lg flex items-center justify-center overflow-hidden">
+              {guideExercise.lottieUrl ? (
+                <LottieBox src={mediaSrc(guideExercise.lottieUrl)} autoplay loop className="h-full w-full" />
+              ) : guideExercise.videoUrl ? (
                 <video
                   src={guideExercise.videoUrl.startsWith('/') ? `${API_BASE_URL}${guideExercise.videoUrl}` : guideExercise.videoUrl}
                   controls
