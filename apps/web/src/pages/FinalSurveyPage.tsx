@@ -88,7 +88,7 @@ export default function FinalSurveyPage() {
   if (selectedPlanId && surveyStatus?.hasFinal) {
     return (
       <div className="min-h-screen gradient-bg">
-        <div className="container mx-auto px-4 py-8">
+        <div className="container mx-auto px-4 pb-8 pt-safe-page">
           <div className="max-w-4xl mx-auto">
             <Card className="bg-white border-gray-200">
               <CardHeader>
@@ -125,7 +125,7 @@ export default function FinalSurveyPage() {
 
   return (
     <div className="min-h-screen gradient-bg">
-      <div className="container mx-auto px-4 py-8">
+      <div className="container mx-auto px-4 pb-8 pt-safe-page">
         <div className="max-w-4xl mx-auto">
           {/* Header */}
           <div className="mb-8">

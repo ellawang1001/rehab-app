@@ -12,7 +12,7 @@ export default function ComingSoonPage() {
   const name = bp ? (isZh ? bp.zh : bp.en) : ''
 
   return (
-    <div className="flex min-h-[80vh] flex-col px-4 pt-6 fade-in">
+    <div className="flex min-h-[80vh] flex-col px-4 pt-safe-page fade-in">
       <Link
         to="/library"
         className="inline-flex items-center gap-0.5 text-sm text-gray-500 transition-transform active:scale-95"

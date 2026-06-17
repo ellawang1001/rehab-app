@@ -157,7 +157,7 @@ export default function RomInputPage() {
 
   return (
     <div className="min-h-screen gradient-bg">
-      <div className="container mx-auto px-4 py-8">
+      <div className="container mx-auto px-4 pb-8 pt-safe-page">
         <div className="max-w-4xl mx-auto">
           {/* Header */}
           <div className="mb-8">
