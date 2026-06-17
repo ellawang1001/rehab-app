@@ -3,24 +3,30 @@
 echo "🚀 Starting Rehab App API..."
 
 # ────────────────────────────────────────────────────────────────
-# 全新重建：仅在数据库「尚未初始化」时跑一次（标记 = admin@gymlog.cn 是否存在）。
-#   - 首次部署到旧库/空库（没有该账号）→ 清空并全新重建（68/9/25 + admin/appreview）。
-#   - 之后每次部署/容器重启（已有该账号）→ 跳过，绝不再清库。
-# 自限，无需任何环境变量；查询失败（表不存在）也按「未初始化」处理。
+# 全新重建：仅在数据库「尚未初始化」时跑一次（标记 = admin@gymlog.cn）。
+#   用 Prisma 判断（比 psql 可靠）。连不上 / 查不了 → 绝不重建（fail-safe，防误清生产库）。
+#   YES=已初始化 / NO|NO_TABLE=需初始化 / ERR=未知（不动数据）。
 # ────────────────────────────────────────────────────────────────
-SEEDED=$(PGSSLMODE=require psql "$DATABASE_URL" -t -A -c "SELECT 1 FROM \"User\" WHERE email='admin@gymlog.cn' LIMIT 1" 2>/dev/null | tr -d '[:space:]')
-if [ "$SEEDED" != "1" ]; then
-  echo "🧨 Database not provisioned (no admin@gymlog.cn) → one-time fresh rebuild (wipes data)..."
+echo "🔍 Checking provisioning state..."
+DB_STATE=$(cd apps/api && npx tsx scripts/is-provisioned.ts 2>/dev/null | tail -1)
+echo "   DB state: ${DB_STATE:-<empty>}"
+if [ "$DB_STATE" = "NO" ] || [ "$DB_STATE" = "NO_TABLE" ]; then
+  echo "🧨 Not provisioned → one-time fresh rebuild (wipes data)..."
   ( cd apps/api && npm run db:setup:fresh )
   if [ $? -ne 0 ]; then
     echo "❌ Fresh setup failed! Not starting API."
     exit 1
   fi
-  echo "✅ Fresh setup done. Future deploys will NOT wipe (admin@gymlog.cn now exists)."
+  echo "✅ Fresh setup done."
   echo "🚀 Starting API server..."
   exec node apps/api/dist/index.js
 fi
-echo "✅ Database already provisioned — normal startup (no wipe)."
+# 到这里：YES（已初始化）或 ERR（查不了）—— 两种都不重建，绝不清库
+if [ "$DB_STATE" = "YES" ]; then
+  echo "✅ Already provisioned — normal startup (no wipe)."
+else
+  echo "⚠️ Could not determine DB state ('${DB_STATE}') → skipping rebuild (fail-safe, never wipe)."
+fi
 
 # 检查是否已存在 _prisma_migrations 表
 echo "🔍 Checking database migration status..."
@@ -65,6 +71,11 @@ if [ $? -ne 0 ]; then
 fi
 
 echo "✅ AI coach configs seeded!"
+
+# 确保 admin / app-review 账号存在且语言正确（幂等 upsert；非致命）
+echo "👤 Ensuring admin / app-review accounts..."
+cd apps/api && npx tsx scripts/seed-users.ts || echo "⚠️ seed-users failed (non-fatal)"
+cd /app
 
 # 启动 API server
 echo "🚀 Starting API server..."

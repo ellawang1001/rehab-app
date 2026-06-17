@@ -49,10 +49,6 @@ RUN npm run build
 
 WORKDIR /app
 
-# 确保 lottie 媒体进镜像（主用动图，~1.4MB）。独立 COPY 层，
-# 不受 `COPY . .` 的构建缓存影响（避免 Railway 复用旧的无 lottie 层）。
-COPY apps/api/uploads/lottie /app/apps/api/uploads/lottie
-
 EXPOSE 3000
 
 # 复制启动脚本
