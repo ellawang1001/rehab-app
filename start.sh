@@ -2,6 +2,25 @@
 
 echo "🚀 Starting Rehab App API..."
 
+# ────────────────────────────────────────────────────────────────
+# 一次性全新重建（仅当 RUN_FRESH_SETUP=true）
+# ⚠️ 会清空整库（db push --force-reset）→ 灌内容 + 建 admin/appreview。
+#    上线只跑一次！跑成功后，务必在 Railway 删除 RUN_FRESH_SETUP 变量，
+#    否则每次部署/容器重启都会清库。
+#    需同时设置环境变量：SEED_ADMIN_PASSWORD、SEED_REVIEW_PASSWORD。
+# ────────────────────────────────────────────────────────────────
+if [ "$RUN_FRESH_SETUP" = "true" ]; then
+  echo "🧨 RUN_FRESH_SETUP=true → rebuilding database from scratch (wipes all data)..."
+  ( cd apps/api && npm run db:setup:fresh )
+  if [ $? -ne 0 ]; then
+    echo "❌ Fresh setup failed! Not starting API."
+    exit 1
+  fi
+  echo "✅ Fresh setup done. IMPORTANT: remove RUN_FRESH_SETUP in Railway now."
+  echo "🚀 Starting API server..."
+  exec node apps/api/dist/index.js
+fi
+
 # 检查是否已存在 _prisma_migrations 表
 echo "🔍 Checking database migration status..."
 MIGRATION_TABLE_EXISTS=$(PGSSLMODE=require psql "$DATABASE_URL" -t -c "SELECT EXISTS (SELECT FROM information_schema.tables WHERE table_name = '_prisma_migrations');" | tr -d ' ')
