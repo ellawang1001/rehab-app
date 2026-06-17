@@ -65,6 +65,33 @@ services:
     networks:
       - gymlog-net
 
+  # 一次性灌库容器（不常驻）：全新 seed + 把 lottie 上传到 OSS + appreview 中文。
+  # 用 builder 阶段镜像（含 tsx/scripts/content），连内网 postgres。
+  # 运行：docker compose -f docker-compose.production.yml --profile tools run --rm provision
+  # ⚠️ 会 force-reset 数据库（清空后重灌）。仅在确认可清库时执行。
+  provision:
+    build:
+      context: ../../../..
+      dockerfile: apps/api/deploy/aliyun/Dockerfile.production
+      target: builder
+    image: gymlog-api:cn-provision
+    profiles:
+      - tools
+    env_file:
+      - .env.production
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-gymlog}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-gymlog}?schema=public
+      STORAGE_PROVIDER: aliyun-oss
+      SEED_REVIEW_LANG: ZH
+    working_dir: /build/apps/api
+    command: ["sh", "-c", "npm run db:setup:fresh && npx tsx scripts/upload-lottie.ts"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - gymlog-net
+
   nginx:
     image: nginx:1.27-alpine
     container_name: gymlog-nginx

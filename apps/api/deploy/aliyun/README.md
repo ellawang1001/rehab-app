@@ -74,7 +74,7 @@ sudo systemctl restart docker
 sudo mkdir -p /opt/gymlog
 sudo chown ubuntu:ubuntu /opt/gymlog
 cd /opt/gymlog
-git clone https://github.com/zwshbb/rehab-app.git .
+git clone https://github.com/ellawang1001/rehab-app.git .
 ```
 
 ### 5. Create Aliyun OSS Bucket (China file storage)
@@ -176,6 +176,30 @@ cd /opt/gymlog/apps/api/deploy/aliyun
 bash scripts/update.sh
 ```
 The script automatically: backs up the database → pulls code → rebuilds → rolling restart → health check.
+
+> First, make sure the repo remote points at the canonical repo:
+> ```bash
+> cd /opt/gymlog && git remote -v
+> # if it still points at an old account, repoint it:
+> git remote set-url origin https://github.com/ellawang1001/rehab-app.git
+> ```
+
+### Rebuild the Content Library (fresh seed + upload Lottie to OSS)
+> ⚠️ This **wipes** the database and reloads it from the committed content
+> (68 exercises / 9 plans / strict AI set), uploads the Lottie animations to OSS,
+> and recreates the admin + app-review accounts (app-review in Chinese). Only run
+> when the data is disposable.
+
+```bash
+cd /opt/gymlog/apps/api/deploy/aliyun
+# one-off provisioning container (target: builder, has tsx/scripts/content)
+docker compose -f docker-compose.production.yml --profile tools run --rm provision
+# restart the API so it picks up the rebuilt schema/data cleanly
+docker compose -f docker-compose.production.yml up -d --no-deps api
+```
+The provisioning container reads `.env.production` (so `STORAGE_PROVIDER=aliyun-oss`
+and the OSS keys apply), runs the full fresh-setup pipeline against the internal
+Postgres, then rewrites every `lottieUrl` to an absolute OSS URL.
 
 ### Roll Back to the Previous Version
 ```bash
@@ -296,4 +320,4 @@ docker compose ... exec api npx prisma migrate resolve --applied <name>
 
 - Aliyun ticket: Console top-right "Ticket" → submit a ticket (usually replied within 1 hour)
 - Let's Encrypt status: https://letsencrypt.status.io/
-- Project GitHub: https://github.com/zwshbb/rehab-app
+- Project GitHub: https://github.com/ellawang1001/rehab-app
