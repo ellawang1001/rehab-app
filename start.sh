@@ -3,23 +3,24 @@
 echo "🚀 Starting Rehab App API..."
 
 # ────────────────────────────────────────────────────────────────
-# 一次性全新重建（仅当 RUN_FRESH_SETUP=true）
-# ⚠️ 会清空整库（db push --force-reset）→ 灌内容 + 建 admin/appreview。
-#    上线只跑一次！跑成功后，务必在 Railway 删除 RUN_FRESH_SETUP 变量，
-#    否则每次部署/容器重启都会清库。
-#    需同时设置环境变量：SEED_ADMIN_PASSWORD、SEED_REVIEW_PASSWORD。
+# 全新重建：仅在数据库「尚未初始化」时跑一次（标记 = admin@gymlog.cn 是否存在）。
+#   - 首次部署到旧库/空库（没有该账号）→ 清空并全新重建（68/9/25 + admin/appreview）。
+#   - 之后每次部署/容器重启（已有该账号）→ 跳过，绝不再清库。
+# 自限，无需任何环境变量；查询失败（表不存在）也按「未初始化」处理。
 # ────────────────────────────────────────────────────────────────
-if [ "$RUN_FRESH_SETUP" = "true" ]; then
-  echo "🧨 RUN_FRESH_SETUP=true → rebuilding database from scratch (wipes all data)..."
+SEEDED=$(PGSSLMODE=require psql "$DATABASE_URL" -t -A -c "SELECT 1 FROM \"User\" WHERE email='admin@gymlog.cn' LIMIT 1" 2>/dev/null | tr -d '[:space:]')
+if [ "$SEEDED" != "1" ]; then
+  echo "🧨 Database not provisioned (no admin@gymlog.cn) → one-time fresh rebuild (wipes data)..."
   ( cd apps/api && npm run db:setup:fresh )
   if [ $? -ne 0 ]; then
     echo "❌ Fresh setup failed! Not starting API."
     exit 1
   fi
-  echo "✅ Fresh setup done. IMPORTANT: remove RUN_FRESH_SETUP in Railway now."
+  echo "✅ Fresh setup done. Future deploys will NOT wipe (admin@gymlog.cn now exists)."
   echo "🚀 Starting API server..."
   exec node apps/api/dist/index.js
 fi
+echo "✅ Database already provisioned — normal startup (no wipe)."
 
 # 检查是否已存在 _prisma_migrations 表
 echo "🔍 Checking database migration status..."

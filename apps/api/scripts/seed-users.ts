@@ -7,17 +7,15 @@ import bcrypt from 'bcryptjs'
 
 const prisma = new PrismaClient()
 
+// 密码默认写在代码里（可被同名环境变量覆盖）
 const USERS = [
-  { email: 'admin@gymlog.cn', role: 'ADMIN' as const, name: 'Admin', passwordEnv: 'SEED_ADMIN_PASSWORD' },
-  { email: 'appreview@gymlog.cn', role: 'USER' as const, name: 'App Review', passwordEnv: 'SEED_REVIEW_PASSWORD' },
+  { email: 'admin@gymlog.cn', role: 'ADMIN' as const, name: 'Admin', password: process.env.SEED_ADMIN_PASSWORD || 'wangok1' },
+  { email: 'appreview@gymlog.cn', role: 'USER' as const, name: 'App Review', password: process.env.SEED_REVIEW_PASSWORD || 'AppReview2026' },
 ]
 
 async function main() {
   for (const u of USERS) {
-    const password = process.env[u.passwordEnv]
-    if (!password) {
-      throw new Error(`缺少环境变量 ${u.passwordEnv}（${u.email} 的密码）`)
-    }
+    const password = u.password
     const passwordHash = await bcrypt.hash(password, 10)
     const user = await prisma.user.upsert({
       where: { email: u.email },
