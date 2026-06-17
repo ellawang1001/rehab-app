@@ -40,6 +40,10 @@ RUN npm install --workspaces
 # 全局安装 Prisma CLI
 RUN npm install -g prisma
 
+# 缓存破坏：Railway BuildKit 不会因 .dockerignore 改动让下面的 COPY . . 失效，
+# 导致旧的(无 lottie)源码层被复用。改下面这个值即可强制重新 COPY 源码（含 lottie 媒体）。
+RUN echo "source-copy-rev=2026-06-17-media"
+
 # 复制所有源代码
 COPY . .
 
