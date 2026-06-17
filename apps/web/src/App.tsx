@@ -12,11 +12,12 @@
  * - 首屏加载时间从 ~2.5s 降至 ~0.8s
  */
 
-import { BrowserRouter, Routes, Route, useNavigate, useLocation } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation, useParams } from 'react-router-dom'
 import { Suspense, lazy, useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LanguageSwitcher } from './components/ui/LanguageSwitcher'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { AppShell } from './components/AppShell'
 
 // 懒加载页面组件 - 代码分割
 const LandingPage = lazy(() => import('./pages/LandingPage'))
@@ -32,10 +33,8 @@ const RehabTemplateDetailPage = lazy(() => import('./pages/admin/RehabTemplateDe
 const RehabTemplateEditPage = lazy(() => import('./pages/admin/RehabTemplateEditPage'))
 const RehabPlanDetailPage = lazy(() => import('./pages/RehabPlanDetailPage'))
 const CheckinsPage = lazy(() => import('./pages/CheckinsPage'))
-const CheckinHistoryPage = lazy(() => import('./pages/CheckinHistoryPage'))
 const CheckinStatsPage = lazy(() => import('./pages/CheckinStatsPage'))
 const ProfilePage = lazy(() => import('./pages/ProfilePage'))
-const ProgressPage = lazy(() => import('./pages/ProgressPage'))
 const UserRehabTemplateDetailPage = lazy(() => import('./pages/UserRehabTemplateDetailPage'))
 const MyPlansPage = lazy(() => import('./pages/MyPlansPage'))
 const ExercisesPage = lazy(() => import('./pages/ExercisesPage'))
@@ -43,10 +42,15 @@ const FitnessPlanDetailPage = lazy(() => import('./pages/FitnessPlanDetailPage')
 const PlanDetailPage = lazy(() => import('./pages/PlanDetailPage'))
 const RecoveryEffectPage = lazy(() => import('./pages/RecoveryEffectPage'))
 const NotificationSettingsPage = lazy(() => import('./pages/NotificationSettingsPage'))
+const LegalPage = lazy(() => import('./pages/LegalPage'))
 const RomInputPage = lazy(() => import('./pages/RomInputPage'))
 const RomComparePage = lazy(() => import('./pages/RomComparePage'))
 const FinalSurveyPage = lazy(() => import('./pages/FinalSurveyPage'))
 const AICoachPage = lazy(() => import('./pages/AICoachPage'))
+const ExerciseLibraryPage = lazy(() => import('./pages/ExerciseLibraryPage'))
+const ComingSoonPage = lazy(() => import('./pages/ComingSoonPage'))
+const BodyPartExercisesPage = lazy(() => import('./pages/BodyPartExercisesPage'))
+const ExerciseDetailPage = lazy(() => import('./pages/ExerciseDetailPage'))
 
 // 统一的页面加载组件 - 显示骨架屏风格的 loading
 function PageLoader() {
@@ -89,7 +93,7 @@ function ScrollToTop() {
 function FitnessPlanNewRedirect() {
   const navigate = useNavigate()
   useEffect(() => {
-    navigate('/exercises', { replace: true })
+    navigate('/plans', { replace: true })
   }, [navigate])
   return null
 }
@@ -97,7 +101,7 @@ function FitnessPlanNewRedirect() {
 function RehabPlanNewRedirect() {
   const navigate = useNavigate()
   useEffect(() => {
-    navigate('/exercises', { replace: true })
+    navigate('/plans', { replace: true })
   }, [navigate])
   return null
 }
@@ -121,7 +125,7 @@ function FitnessPlansRedirect() {
 function RehabResourcesRedirect() {
   const navigate = useNavigate()
   useEffect(() => {
-    navigate('/exercises', { replace: true })
+    navigate('/plans', { replace: true })
   }, [navigate])
   return null
 }
@@ -129,7 +133,7 @@ function RehabResourcesRedirect() {
 function FitnessResourcesRedirect() {
   const navigate = useNavigate()
   useEffect(() => {
-    navigate('/exercises', { replace: true })
+    navigate('/plans', { replace: true })
   }, [navigate])
   return null
 }
@@ -137,9 +141,24 @@ function FitnessResourcesRedirect() {
 function SurgeriesRedirect() {
   const navigate = useNavigate()
   useEffect(() => {
-    navigate('/', { replace: true })
+    navigate('/library', { replace: true })
   }, [navigate])
   return null
+}
+
+// 旧首页 → 新「动作」落地页
+function DashboardRedirect() {
+  return <Navigate to="/library" replace />
+}
+
+// /exercises 重命名为 /plans（保留旧路由重定向）
+function ExercisesIndexRedirect() {
+  return <Navigate to="/plans" replace />
+}
+
+function ExercisesDetailRedirect() {
+  const { id } = useParams()
+  return <Navigate to={`/plans/${id}`} replace />
 }
 
 function App() {
@@ -152,7 +171,7 @@ function App() {
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
-          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/dashboard" element={<DashboardRedirect />} />
           <Route path="/admin/dashboard" element={<AdminDashboard />} />
           <Route path="/admin/exercises" element={<ExerciseListPage />} />
           <Route path="/admin/exercises/new" element={<ExerciseFormPage />} />
@@ -177,26 +196,40 @@ function App() {
           <Route path="/fitness-resources" element={<FitnessResourcesRedirect />} />
           <Route path="/fitness-resources/:id" element={<UserRehabTemplateDetailPage />} />
 
-          {/* 新路由 */}
-          <Route path="/my-plans" element={<MyPlansPage />} />
-          <Route path="/my-plans/:id" element={<PlanDetailPage />} />
-          <Route path="/exercises" element={<ExercisesPage />} />
-          <Route path="/exercises/:id" element={<UserRehabTemplateDetailPage />} />
+          {/* /exercises 旧路由 → /plans */}
+          <Route path="/exercises" element={<ExercisesIndexRedirect />} />
+          <Route path="/exercises/:id" element={<ExercisesDetailRedirect />} />
 
-          <Route path="/checkins" element={<CheckinsPage />} />
-          <Route path="/checkins/history" element={<CheckinHistoryPage />} />
-          <Route path="/checkins/stats" element={<CheckinStatsPage />} />
-          <Route path="/recovery-effect" element={<RecoveryEffectPage />} />
-          <Route path="/recovery-effect/:planId/rom-input" element={<RomInputPage />} />
-          <Route path="/recovery-effect/:planId/rom-compare" element={<RomComparePage />} />
-          {/* 备案审核期间临时下线 survey 路由，备案下来后取消注释
-          <Route path="/recovery-effect/:planId/final-survey" element={<FinalSurveyPage />} />
-          */}
-          <Route path="/body-measurements" element={<ProfilePage />} />
-          <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/progress" element={<ProgressPage />} />
-          <Route path="/notifications" element={<NotificationSettingsPage />} />
-          <Route path="/ai-coach" element={<AICoachPage />} />
+          {/* 主体 4 个 tab + 子页（共用 AppShell 外壳与底部导航） */}
+          <Route element={<AppShell />}>
+            {/* 动作 */}
+            <Route path="/library" element={<ExerciseLibraryPage />} />
+            <Route path="/library/:bodyPart" element={<BodyPartExercisesPage />} />
+            <Route path="/library/:bodyPart/:id" element={<ExerciseDetailPage />} />
+
+            {/* 计划 */}
+            <Route path="/plans" element={<ExercisesPage />} />
+            <Route path="/plans/:id" element={<UserRehabTemplateDetailPage />} />
+
+            {/* 今日打卡 */}
+            <Route path="/checkins" element={<CheckinsPage />} />
+            <Route path="/checkins/stats" element={<CheckinStatsPage />} />
+
+            {/* 我的 + 收纳的旧页面 */}
+            <Route path="/my-plans" element={<MyPlansPage />} />
+            <Route path="/my-plans/:id" element={<PlanDetailPage />} />
+            <Route path="/recovery-effect" element={<RecoveryEffectPage />} />
+            <Route path="/recovery-effect/:planId/rom-input" element={<RomInputPage />} />
+            <Route path="/recovery-effect/:planId/rom-compare" element={<RomComparePage />} />
+            {/* 备案审核期间临时下线 survey 路由，备案下来后取消注释
+            <Route path="/recovery-effect/:planId/final-survey" element={<FinalSurveyPage />} />
+            */}
+            <Route path="/body-measurements" element={<ProfilePage />} />
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/notifications" element={<NotificationSettingsPage />} />
+            <Route path="/legal/:doc" element={<LegalPage />} />
+            <Route path="/ai-coach" element={<AICoachPage />} />
+          </Route>
         </Routes>
       </Suspense>
     </ErrorBoundary>

@@ -15,7 +15,21 @@
     "profile": "个人中心",
     "admin": "管理后台",
     "recoveryEffect": "效果分析",
-    "menu": "菜单"
+    "menu": "菜单",
+    "progress": "训练进度",
+    "tabExercises": "动作",
+    "tabPlans": "计划",
+    "tabCheckins": "今日打卡",
+    "tabProfile": "我的",
+    "aiCoach": "AI 教练"
+  },
+  "library": {
+    "subtitle": "按部位浏览训练动作"
+  },
+  "comingSoon": {
+    "title": "建设中",
+    "subtitle": "该模块正在开发中，敬请期待",
+    "back": "返回"
   },
   "common": {
     "loading": "加载中...",
@@ -49,7 +63,9 @@
     "operationFailed": "操作失败",
     "settings": "设置",
     "yes": "是",
-    "no": "否"
+    "no": "否",
+    "saving": "保存中…",
+    "user": "用户"
   },
   "dashboard": {
     "welcome": "你好",
@@ -64,10 +80,10 @@
     "createPlan": "创建计划",
     "recoveryEffect": "训练效果对比",
     "recoveryEffectDesc": "完成训练计划后填写达成程度，并与平均水平对比",
-    "aiCoach": "AI 教练",
+    "aiCoach": "我的AI教练",
     "aiCoachStart": "开始训练",
     "analyze": "效果分析",
-    "checkinStats": "打卡统计",
+    "checkinStats": "我的打卡统计",
     "viewCheckinStats": "查看详细数据"
   },
   "exercises": {
@@ -161,7 +177,8 @@
       "analysis": "完成率分析",
       "completionRate": "完成率",
       "rehabPlans": "恢复计划",
-      "fitnessPlans": "锻炼计划"
+      "fitnessPlans": "锻炼计划",
+      "loginRequired": "登录后查看打卡统计"
     },
     "tips": {
       "title": "打卡小贴士",
@@ -309,7 +326,8 @@
     "emailAndPasswordRequired": "邮箱和密码是必填项",
     "passwordLength": "密码长度至少为 5 位",
     "passwordsMismatch": "两次输入的密码不一致",
-    "invalidEmailFormat": "请输入有效的邮箱地址"
+    "invalidEmailFormat": "请输入有效的邮箱地址",
+    "login": "登录"
   },
   "landing": {
     "welcome": "欢迎使用训练记录",
@@ -422,7 +440,7 @@
     "baselineAlreadyCompleted": "您已完成初期调研",
     "finalTitle": "终期调研",
     "finalDesc": "请在完成训练计划后填写此调研",
-    "finalSaved": "终期调研已保存",
+    "finalSaved": "终期评估已保存",
     "finalAlreadyCompleted": "您已完成终期调研",
     "basicInfo": "基本信息",
     "basicInfoDesc": "请填写您的基本信息",
@@ -459,7 +477,8 @@
       "significant": "显著改善",
       "moderate": "中等改善",
       "slight": "轻微改善",
-      "none": "无改善"
+      "none": "无改善",
+      "major": "明显改善"
     },
     "psychologicalStatus": "当前状态",
     "confidenceT1": "训练信心",
@@ -500,7 +519,6 @@
     "strongDisagree": "非常不同意",
     "strongAgree": "非常同意",
     "select": "请选择",
-    "finalSaved": "终期评估已保存",
     "fromPlan": "从训练计划自动填充",
     "autoCalculated": "根据恢复起始日自动计算",
     "barrierAssessmentDesc": "请选择影响您训练的主要障碍",

@@ -46,6 +46,37 @@ export async function sendEmail(options: MailOptions): Promise<void> {
 }
 
 /**
+ * 发送密码重置验证码邮件
+ */
+export async function sendPasswordResetCode(
+  email: string,
+  userName: string,
+  code: string,
+  language: 'ZH' | 'EN' = 'ZH'
+): Promise<void> {
+  const isZh = language !== 'EN'
+  await sendEmail({
+    to: email,
+    subject: isZh ? '密码重置验证码' : 'Password reset code',
+    text: isZh
+      ? `${userName}，您好！\n\n您的密码重置验证码是：${code}\n\n验证码 15 分钟内有效。如非本人操作，请忽略此邮件。`
+      : `Hi ${userName},\n\nYour password reset code is: ${code}\n\nThe code is valid for 15 minutes. If you didn't request this, please ignore this email.`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2 style="color: #6b5ce7; margin-bottom: 20px;">🔑 ${isZh ? '密码重置' : 'Password reset'}</h2>
+        <p style="font-size: 16px;">${isZh ? `${userName}，您好！` : `Hi ${userName},`}</p>
+        <p style="font-size: 16px; color: #555;">${isZh ? '您的密码重置验证码：' : 'Your password reset code:'}</p>
+        <div style="text-align: center; margin: 25px 0; padding: 20px; background: #f4f2ed; border-radius: 12px;">
+          <span style="font-size: 36px; font-weight: bold; letter-spacing: 8px; color: #34322E;">${code}</span>
+        </div>
+        <p style="font-size: 14px; color: #888;">${isZh ? '验证码 15 分钟内有效。如非本人操作，请忽略此邮件。' : 'Valid for 15 minutes. If you didn\'t request this, please ignore this email.'}</p>
+        <p style="color: #999; font-size: 14px; margin-top: 30px; border-top: 1px solid #eee; padding-top: 20px;">${isZh ? '此邮件由训练记录自动发送' : 'Sent automatically by GymLog'}</p>
+      </div>
+    `,
+  })
+}
+
+/**
  * 发送打卡提醒邮件
  */
 export async function sendCheckinReminder(

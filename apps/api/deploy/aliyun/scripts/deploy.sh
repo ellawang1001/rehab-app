@@ -4,7 +4,7 @@
 # ============================================================
 # 用途：从干净的 Ubuntu 22.04 服务器开始 → 跑起 API
 # 用法：
-#   ssh ubuntu@47.114.113.75
+#   ssh ubuntu@121.41.166.31
 #   cd /opt/gymlog/apps/api/deploy/aliyun
 #   bash scripts/deploy.sh
 #

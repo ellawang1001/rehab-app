@@ -1,6 +1,7 @@
 import React from 'react'
-import { Card, CardContent } from '@/components/ui/Card'
-import { Button } from '@/components/ui/Button'
+import { Play, Camera, CheckCircle2 } from 'lucide-react'
+import LottieBox from '@/components/LottieBox'
+import { mediaSrc } from '@/lib/user-exercises.api'
 import { getExerciseName, getSetsReps } from '@/lib/localization'
 import type { TodayTrainingData } from '@/hooks/useTodayTraining'
 
@@ -17,27 +18,11 @@ interface TodayPlanViewLiteProps {
     description: string
     videoUrl?: string | null
     mediaUrl?: string | null
+    lottieUrl?: string | null
     aiCoachConfigId?: string | null
   }) => void
   t: (key: string) => string
   i18n: { language: string }
-}
-
-function formatDate(dateStr: string, language: string): string {
-  const date = new Date(dateStr)
-  const weekdaysZH = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
-  const weekdaysEN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-  const monthsEN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-
-  if (language === 'zh') {
-    return `${dateStr.replace('-', '年').replace('-', '月')} 日，${weekdaysZH[date.getDay()]}`
-  } else {
-    return `${monthsEN[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}, ${weekdaysEN[date.getDay()]}`
-  }
-}
-
-function getExerciseDescription(exercise: { descriptionZh: string; descriptionEn: string }, language: string): string {
-  return language === 'zh' ? (exercise.descriptionZh || '') : (exercise.descriptionEn || '')
 }
 
 export const TodayPlanViewLite = React.memo(({
@@ -46,116 +31,112 @@ export const TodayPlanViewLite = React.memo(({
   checkingIn,
   onCheckin,
   onMonitor,
-  onPreviewMedia,
   setGuideExercise,
   t,
   i18n,
 }: TodayPlanViewLiteProps) => {
+  const isZh = i18n.language.startsWith('zh')
   const hasCheckinToday = checkinStatus[todayData.date] === 'COMPLETED'
 
+  if (todayData.exercises.length === 0) {
+    return (
+      <div className="rounded-2xl bg-white py-10 text-center text-sm text-gray-400 shadow-soft">
+        {t('planDetail.noTrainingToday')}
+      </div>
+    )
+  }
+
   return (
-    <Card className="mb-6 bg-white/80 backdrop-blur slide-up">
-      <CardContent className="pt-6">
-        {todayData.exercises.length === 0 ? (
-          <p className="text-gray-500 text-center py-8">{t('planDetail.noTrainingToday')}</p>
+    <div>
+      {/* 当天 + 打卡 */}
+      <div className="mb-4 flex items-center justify-between rounded-2xl bg-[#F4F2ED] p-4">
+        <div>
+          <p className="text-sm font-bold text-[#34322E]">
+            {isZh ? `第${todayData.week}周` : `Week ${todayData.week}`}
+          </p>
+          <p className="mt-0.5 text-xs text-gray-500">
+            {todayData.exercises.length} {isZh ? '个动作' : 'exercises'}
+          </p>
+        </div>
+        {hasCheckinToday ? (
+          <span className="flex items-center gap-1 text-sm font-medium text-emerald-600">
+            <CheckCircle2 className="h-5 w-5" />
+            {t('planDetail.checkedIn')}
+          </span>
         ) : (
-          <div className="space-y-4">
-            {/* 日期标题行 + 打卡按钮 */}
-            <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-blue-900">
-                  {formatDate(todayData.date, i18n.language)}
-                </p>
-                <p className="text-xs text-blue-600 mt-1">
-                  {t('planDetail.week')} {todayData.week} · {todayData.exercises.length} {t('planDetail.exercises')}
-                </p>
-              </div>
-              {/* 打卡状态/按钮 */}
-              <div>
-                {hasCheckinToday ? (
-                  <span className="text-green-500 text-sm flex items-center gap-1">
-                    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                    </svg>
-                    {t('planDetail.checkedIn')}
-                  </span>
-                ) : (
-                  <button
-                    onClick={onCheckin}
-                    disabled={checkingIn}
-                    className="px-4 py-2 bg-blue-500 text-white rounded-md text-sm hover:bg-blue-600 disabled:bg-gray-400"
-                  >
-                    {checkingIn ? t('common.loading') : t('planDetail.checkIn')}
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {todayData.exercises.map((exercise, index) => (
-              <div
-                key={exercise.id}
-                className="p-4 bg-white rounded-lg border"
-              >
-                {/* 动作标题 */}
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="flex-shrink-0 w-6 h-6 bg-blue-100 text-blue-700 rounded-full flex items-center justify-center font-medium text-sm">
-                    {index + 1}
-                  </div>
-                  <h5 className="font-medium">{getExerciseName(exercise.exercise, i18n.language)}</h5>
-                </div>
-
-                {/* 训练参数 */}
-                <div className="flex flex-wrap gap-3 mb-3 ml-9">
-                  {exercise.reps && (
-                    <span className="inline-flex items-center px-2.5 py-1 bg-green-50 text-green-700 rounded-full text-xs">
-                      💪 {getSetsReps(exercise.reps, null, i18n.language)}
-                    </span>
-                  )}
-                  {exercise.sets && (
-                    <span className="inline-flex items-center px-2.5 py-1 bg-purple-50 text-purple-700 rounded-full text-xs">
-                      🔄 {exercise.sets} {t('planDetail.sets')}
-                    </span>
-                  )}
-                </div>
-
-                {/* 动作指导按钮和监测按钮 */}
-                <div className="flex items-center gap-2 ml-9">
-                  <button
-                    onClick={() => setGuideExercise({
-                      exerciseName: getExerciseName(exercise.exercise, i18n.language),
-                      reps: getSetsReps(exercise.reps, null, i18n.language),
-                      description: getExerciseDescription(exercise.exercise, i18n.language),
-                      videoUrl: exercise.exercise.videoUrl,
-                      mediaUrl: exercise.exercise.mediaUrl,
-                      aiCoachConfigId: exercise.exercise.aiCoachConfigId,
-                    })}
-                    className="ml-auto px-3 py-1 bg-green-500 text-white rounded-md text-xs hover:bg-green-600 flex items-center gap-1"
-                  >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                    </svg>
-                    {t('planDetail.exerciseGuide')}
-                  </button>
-                  <button
-                    onClick={() => onMonitor({
-                      exerciseName: getExerciseName(exercise.exercise, i18n.language),
-                      videoUrl: exercise.exercise.videoUrl,
-                      mediaUrl: exercise.exercise.mediaUrl,
-                      aiCoachConfigId: exercise.exercise.aiCoachConfigId,
-                    })}
-                    className="px-3 py-1 bg-green-500 text-white rounded-md text-xs hover:bg-green-600 flex items-center gap-1"
-                  >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                    </svg>
-                    {t('planDetail.realtimeMonitor')}
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
+          <button
+            onClick={onCheckin}
+            disabled={checkingIn}
+            className="rounded-full bg-gradient-to-r from-blue-500 to-indigo-500 px-5 py-2 text-sm font-semibold text-white shadow-md disabled:opacity-60"
+          >
+            {checkingIn ? t('common.loading') : t('planDetail.checkIn')}
+          </button>
         )}
-      </CardContent>
-    </Card>
+      </div>
+
+      {/* 动作列表 */}
+      <div className="space-y-3">
+        {todayData.exercises.map((te) => {
+          const ex = te.exercise
+          const name = getExerciseName(ex, i18n.language)
+          const reps = getSetsReps(te.reps, null, i18n.language)
+          const aiSupported = !!ex.aiCoachConfigId
+
+          const openGuide = () =>
+            setGuideExercise({
+              exerciseName: name,
+              reps,
+              description: isZh ? ex.descriptionZh : ex.descriptionEn,
+              videoUrl: ex.videoUrl,
+              mediaUrl: ex.mediaUrl,
+              lottieUrl: ex.lottieUrl,
+              aiCoachConfigId: ex.aiCoachConfigId,
+            })
+
+          return (
+            <div
+              key={te.id}
+              onClick={openGuide}
+              className="flex cursor-pointer items-center gap-3 rounded-2xl bg-white p-2.5 shadow-soft transition-transform active:scale-[0.99]"
+            >
+              {/* 动图首帧 + 播放角标 */}
+              <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-[#F4F2ED]">
+                {ex.lottieUrl ? (
+                  <LottieBox src={mediaSrc(ex.lottieUrl)} autoplay={false} className="h-full w-full" />
+                ) : ex.mediaUrl ? (
+                  <img src={mediaSrc(ex.mediaUrl)} alt="" className="h-full w-full object-contain" />
+                ) : null}
+                <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-black/40 backdrop-blur-sm">
+                    <Play className="ml-0.5 h-3.5 w-3.5 text-white" fill="currentColor" />
+                  </span>
+                </span>
+              </div>
+
+              {/* 名称 + 剂量 */}
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-base font-semibold text-[#34322E]">{name}</p>
+                {isZh && <p className="truncate text-xs text-gray-400">{ex.nameEn}</p>}
+                {reps && <p className="mt-1 truncate text-xs text-gray-500">💪 {reps}</p>}
+              </div>
+
+              {/* AI 实时检测：仅支持的动作显示 */}
+              {aiSupported && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    onMonitor({ exerciseName: name, videoUrl: ex.videoUrl, mediaUrl: ex.mediaUrl, aiCoachConfigId: ex.aiCoachConfigId })
+                  }}
+                  className="flex shrink-0 flex-col items-center gap-0.5 rounded-xl bg-blue-50 px-2.5 py-1.5 text-blue-600 transition-colors active:bg-blue-100"
+                >
+                  <Camera className="h-4 w-4" />
+                  <span className="text-[10px] font-semibold leading-none">{isZh ? 'AI检测' : 'AI'}</span>
+                </button>
+              )}
+            </div>
+          )
+        })}
+      </div>
+    </div>
   )
 })

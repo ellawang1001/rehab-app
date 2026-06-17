@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { register, login, getMe, logout, updateProfile, refreshToken, deleteAccount } from '../controllers/auth.controller.js'
+import { register, login, getMe, logout, updateProfile, refreshToken, deleteAccount, forgotPassword, resetPassword } from '../controllers/auth.controller.js'
 import { authMiddleware } from '../middleware/auth.middleware.js'
 import { authLimiter } from '../middleware/rate-limit.middleware.js'
 
@@ -18,6 +18,20 @@ router.post('/register', authLimiter, register)
  * @access  Public
  */
 router.post('/login', authLimiter, login)
+
+/**
+ * @route   POST /api/auth/forgot-password
+ * @desc    忘记密码：发送重置验证码
+ * @access  Public
+ */
+router.post('/forgot-password', authLimiter, forgotPassword)
+
+/**
+ * @route   POST /api/auth/reset-password
+ * @desc    用验证码重置密码（成功后返回 token 自动登录）
+ * @access  Public
+ */
+router.post('/reset-password', authLimiter, resetPassword)
 
 /**
  * @route   POST /api/auth/logout

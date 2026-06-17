@@ -2,8 +2,11 @@ import React, { useState, useMemo, useEffect, lazy, Suspense } from 'react'
 import { Logo } from '@/components/ui/Logo'
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
+import { Card, CardContent } from '@/components/ui/Card'
+import PageHeader from '@/components/PageHeader'
 import { Button } from '@/components/ui/Button'
+import BodyPartIcon from '@/components/BodyPartIcon'
+import { getBodyPart } from '@/lib/body-parts'
 import { DetailPageSkeleton } from '@/components/skeletons'
 import { ConfirmModal } from '@/components/ConfirmModal'
 import { getExerciseName, getSetsReps } from '@/lib/localization'
@@ -425,128 +428,70 @@ export default function PlanDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="gradient-bg">
-        <header className="glass border-b sticky top-0 z-50">
-          <div className="container mx-auto px-4 py-4">
-            <div className="h-8 w-32 bg-muted animate-pulse rounded-md" />
-          </div>
-        </header>
-        <main className="container mx-auto px-4 py-6">
-          <DetailPageSkeleton />
-        </main>
+      <div className="px-4 pt-6">
+        <DetailPageSkeleton />
       </div>
     )
   }
 
   if (!plan) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <Card className="w-full max-w-md">
-          <CardHeader>
-            <CardTitle>{t('common.error')}</CardTitle>
-            <CardDescription>{t('planDetail.planNotExist')}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <button
-              onClick={() => navigate(`/my-plans?tab=${fromTab}`)}
-              className="text-blue-600 hover:underline"
-            >
-              {t('myPlans.viewActivePlans')}
-            </button>
-          </CardContent>
-        </Card>
+      <div className="px-4 pt-10 text-center fade-in">
+        <p className="mb-3 text-sm text-gray-400">{t('planDetail.planNotExist')}</p>
+        <button onClick={() => navigate('/my-plans')} className="text-sm font-semibold text-blue-600">
+          {t('myPlans.viewActivePlans')}
+        </button>
       </div>
     )
   }
 
+  const isZh = i18n.language.startsWith('zh')
   return (
-    <div className="gradient-bg">
-      {/* Header - 玻璃态导航栏 */}
-      <header className="glass border-b sticky top-0 z-50">
-        <div className="container mx-auto px-4 py-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Logo className="h-8 w-8" />
-              <h1 className="text-xl font-bold text-primary">{t('app.name')}</h1>
-            </div>
-            <nav className="flex items-center gap-2">
-              <Button variant="outline" size="sm" onClick={() => navigate(`/my-plans?tab=${fromTab}`)}>
-                {t('templateDetail.backToList')}
-              </Button>
-            </nav>
-          </div>
-        </div>
-      </header>
+    <div className="px-4 pb-6 fade-in">
+      <PageHeader
+        back
+        backTo="/my-plans"
+        title={getExerciseName(plan.template, i18n.language)}
+        subtitle={isZh ? plan.template.nameEn : undefined}
+      />
 
-      {/* Main Content */}
-      <main className="container mx-auto px-4 pt-6 pb-6">
-        <div className="max-w-4xl mx-auto">
-          {/* 计划概览卡片 */}
-        <Card className="mb-6 bg-gradient-to-r from-blue-50 to-purple-50 border-0 text-gray-800 shadow-lg slide-up">
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle className="text-gray-900">{getExerciseName(plan.template, i18n.language)}</CardTitle>
-              </div>
-              <div className="flex gap-2">
-                {plan.status === 'ACTIVE' && (
-                  <span className="inline-block px-3 py-1 rounded-full text-xs font-medium bg-green-500 text-white">
-                    {t('common.active')}
-                  </span>
-                )}
-                {plan.status === 'COMPLETED' && (
-                  <span className="inline-block px-3 py-1 rounded-full text-xs font-medium bg-blue-500 text-white">
-                    {t('common.completed')}
-                  </span>
-                )}
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <p className="text-sm text-gray-500">{t('planDetail.startDate')}</p>
-                <p className="font-medium text-gray-800">{plan.startDate ? new Date(plan.startDate).toLocaleDateString(i18n.language === 'zh' ? 'zh-CN' : 'en-US') : '-'}</p>
-              </div>
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-gray-500">{t('myPlans.expectedEnd')}</p>
-                  <p className="font-medium text-gray-800">{new Date(plan.expectedEndDate).toLocaleDateString(i18n.language === 'zh' ? 'zh-CN' : 'en-US')}</p>
-                </div>
-                {plan.status === 'ACTIVE' && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={handleComplete}
-                    className="border-red-300 text-red-600 hover:bg-red-50 hover:text-red-700 font-medium"
-                  >
-                    {t('myPlans.endEarly')}
-                  </Button>
-                )}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* 视图切换按钮 */}
-        <div className="mb-6 slide-up">
-          <div className="flex gap-2">
-            <Button
-              onClick={() => setViewMode('today')}
-              variant={viewMode === 'today' ? 'default' : 'outline'}
-              className="flex-1"
-            >
-              {t('planDetail.todayPlan')}
-            </Button>
-            <Button
-              onClick={() => setViewMode('all')}
-              variant={viewMode === 'all' ? 'default' : 'outline'}
-              className="flex-1"
-            >
-              {t('planDetail.allTraining')}
-            </Button>
-          </div>
+      {/* Hero */}
+      <div className="flex items-center gap-3">
+        <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[#F4F2ED] text-gray-400">
+          <BodyPartIcon part={(plan.template as any).bodyPart} className="h-full w-full object-contain p-1.5" />
         </div>
+        <div className="min-w-0 flex-1">
+          {plan.status === 'COMPLETED' && (
+            <span className="mb-1 inline-block rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-medium text-blue-700">
+              {t('common.completed')}
+            </span>
+          )}
+          <p className="text-xs text-gray-500">
+            {t('myPlans.expectedEnd')}: {new Date(plan.expectedEndDate).toLocaleDateString(isZh ? 'zh-CN' : 'en-US')}
+          </p>
+        </div>
+        {plan.status === 'ACTIVE' && (
+          <button onClick={handleComplete} className="shrink-0 text-xs font-medium text-red-500 active:scale-95">
+            {isZh ? '提前结束' : 'End early'}
+          </button>
+        )}
+      </div>
+
+      {/* 视图切换 */}
+      <div className="mb-4 mt-5 flex gap-2">
+        <button
+          onClick={() => setViewMode('today')}
+          className={`flex-1 rounded-full py-2 text-sm font-semibold transition-colors ${viewMode === 'today' ? 'bg-[#34322E] text-white' : 'bg-gray-100 text-gray-600'}`}
+        >
+          {t('planDetail.todayPlan')}
+        </button>
+        <button
+          onClick={() => setViewMode('all')}
+          className={`flex-1 rounded-full py-2 text-sm font-semibold transition-colors ${viewMode === 'all' ? 'bg-[#34322E] text-white' : 'bg-gray-100 text-gray-600'}`}
+        >
+          {t('planDetail.allTraining')}
+        </button>
+      </div>
 
         {/* 当天计划视图 */}
         {viewMode === 'today' && plan.status !== 'COMPLETED' && todayData && (
@@ -585,6 +530,7 @@ export default function PlanDetailPage() {
             onSelectDay={setSelectedDayIndex}
             checkinStatus={checkinStatus}
             onPreviewMedia={setPreviewMedia}
+            setGuideExercise={setGuideExercise}
             t={t}
             i18n={i18n}
           />
@@ -597,8 +543,6 @@ export default function PlanDetailPage() {
             </CardContent>
           </Card>
         )}
-        </div> {/* close max-w-4xl */}
-      </main> {/* close main */}
 
       {/* 实时监测模态框 */}
       {monitoringExercise && (

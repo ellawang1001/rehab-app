@@ -1,211 +1,129 @@
-import { useState, memo, useCallback, useEffect } from 'react'
-import { Logo } from '@/components/ui/Logo'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
-import { Button } from '@/components/ui/Button'
+import { ChevronRight } from 'lucide-react'
+import BodyPartIcon from '@/components/BodyPartIcon'
+import PageHeader from '@/components/PageHeader'
 import { useUserPlans } from '@/hooks/useUserPlans'
-import { getExerciseName } from '@/lib/localization'
-import { PlanListSkeleton } from '@/components/skeletons'
-import { useToast } from '@/components/ui/Toast'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/Select'
+import { getAuthToken } from '@/lib/api'
 import type { UserPlanListItem } from '@/lib/user-plans.api'
-
-// 计划卡片组件
-const PlanCard = memo(function PlanCard({
-  plan,
-  language,
-  t,
-}: {
-  plan: UserPlanListItem
-  language: string
-  t: (key: string) => string
-}) {
-  const isFitness = plan.planType === 'FITNESS'
-  const isActive = plan.status === 'ACTIVE'
-
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString(language === 'zh' ? 'zh-CN' : 'en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    })
-  }
-
-  return (
-    <Card className="bg-white border-gray-200 card-hover">
-      <CardHeader>
-        <div className="flex items-start justify-between">
-          <CardTitle className="text-lg">{getExerciseName(plan.template, language)}</CardTitle>
-          <span className={`inline-block px-2 py-1 rounded text-xs ${
-            isActive
-              ? 'bg-green-100 text-green-800'
-              : 'bg-blue-100 text-blue-800'
-          }`}>
-            {isActive ? t('common.active') : t('common.completed')}
-          </span>
-        </div>
-        <CardDescription className="text-muted-foreground">
-          {isFitness ? t('myPlans.fitness') : t('myPlans.rehabPlan')}
-          {isFitness && plan.startDate && ` - ${formatDate(plan.startDate)}`}
-          {!isFitness && plan.surgeryDate && ` - ${formatDate(plan.surgeryDate)}`}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="text-sm text-muted-foreground mb-4">
-          {t('myPlans.expectedEnd')}: {formatDate(plan.expectedEndDate)}
-        </div>
-        <Link to={`/my-plans/${plan.id}`} className="block">
-          <Button className="w-full bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white shadow-md">
-            {t('myPlans.viewDetails')}
-          </Button>
-        </Link>
-      </CardContent>
-    </Card>
-  )
-})
-
-// Header 组件
-const Header = memo(() => {
-  const { t } = useTranslation()
-  return (
-    <header className="glass border-b sticky top-0 z-50">
-      <div className="container mx-auto px-4 py-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Logo className="h-8 w-8" />
-            <div>
-              <h1 className="text-2xl font-bold text-primary">{t('app.name')}</h1>
-              <p className="text-sm text-muted-foreground">{t('nav.myPlans')}</p>
-            </div>
-          </div>
-          <nav className="flex items-center gap-4">
-            <Link to="/dashboard">
-              <Button variant="outline">{t('common.backToHome')}</Button>
-            </Link>
-          </nav>
-        </div>
-      </div>
-    </header>
-  )
-})
 
 export default function MyPlansPage() {
   const { t, i18n } = useTranslation()
-  const { showToast, ToastComponent } = useToast()
+  const isZh = i18n.language.startsWith('zh')
+  const hasToken = getAuthToken() !== null
+  const { data: plans = [], isLoading } = useUserPlans({ status: 'all', planType: 'all' })
 
-  // 筛选状态
-  const [selectedStatus, setSelectedStatus] = useState<'all' | 'ACTIVE' | 'COMPLETED'>('ACTIVE')
-  const [selectedPlanType, setSelectedPlanType] = useState<'all' | 'REHAB' | 'FITNESS'>('all')
-
-  // 已确认的筛选条件
-  const [confirmedStatus, setConfirmedStatus] = useState<'all' | 'ACTIVE' | 'COMPLETED'>('ACTIVE')
-  const [confirmedPlanType, setConfirmedPlanType] = useState<'all' | 'REHAB' | 'FITNESS'>('all')
-
-  // 获取计划列表
-  const { data: plans = [], isLoading, refetch } = useUserPlans({
-    status: confirmedStatus,
-    planType: confirmedPlanType,
-  })
-
-  // 处理筛选确认
-  const handleFilterConfirm = useCallback(() => {
-    setConfirmedStatus(selectedStatus)
-    setConfirmedPlanType(selectedPlanType)
-  }, [selectedStatus, selectedPlanType])
-
-  // 筛选条件变化时强制刷新缓存
-  useEffect(() => {
-    refetch()
-  }, [confirmedStatus, confirmedPlanType, refetch])
-
-  if (isLoading) {
+  if (!hasToken) {
     return (
-      <div className="min-h-screen gradient-bg">
-        <Header />
-        <main className="container mx-auto px-4 pt-8 pb-8">
-          <PlanListSkeleton count={6} />
-        </main>
+      <div className="px-4 pb-2 fade-in">
+        <PageHeader back backTo="/profile" title={t('nav.myPlans')} />
+        <div className="rounded-2xl bg-white px-6 py-12 text-center shadow-soft">
+          <p className="mb-2 text-base font-semibold text-[#34322E]">{isZh ? '请先登录' : 'Please log in'}</p>
+          <p className="mb-5 text-sm text-gray-500">{isZh ? '登录后查看你的训练计划' : 'Log in to see your plans'}</p>
+          <Link to="/profile" className="inline-block rounded-full bg-gradient-to-r from-blue-500 to-indigo-500 px-6 py-2 text-sm font-semibold text-white">
+            {isZh ? '去登录' : 'Log in'}
+          </Link>
+        </div>
       </div>
     )
   }
 
+  const active = plans.filter((p) => p.status === 'ACTIVE')
+  const completed = plans.filter((p) => p.status === 'COMPLETED')
+
   return (
-    <div className="min-h-screen gradient-bg">
-      <Header />
+    <div className="px-4 pb-2 fade-in">
+      <PageHeader back backTo="/profile" title={t('nav.myPlans')} />
 
-      <main className="container mx-auto px-4 pt-8 pb-8">
-        {/* 筛选器 */}
-        <div className="mb-8">
-          <div className="flex flex-col gap-3">
-            {/* 第一行：筛选计划标题 */}
-            <div>
-              <label className="text-base font-bold text-foreground">
-                {t('myPlans.filterLabel')}
-              </label>
-            </div>
-
-            {/* 第二行：两个筛选器 + 确定按钮 */}
-            <div className="flex items-center gap-3 flex-wrap">
-              {/* 类型筛选 */}
-              <Select value={selectedPlanType} onValueChange={(v) => setSelectedPlanType(v as 'all' | 'REHAB' | 'FITNESS')}>
-                <SelectTrigger className="w-full sm:w-[140px] bg-white dark:bg-gray-800">
-                  <SelectValue placeholder={t('myPlans.allTypes')} />
-                </SelectTrigger>
-                <SelectContent className="bg-white dark:bg-gray-800">
-                  <SelectItem value="all">{t('myPlans.allTypes')}</SelectItem>
-                  <SelectItem value="REHAB">{t('myPlans.rehabPlan')}</SelectItem>
-                  <SelectItem value="FITNESS">{t('myPlans.fitness')}</SelectItem>
-                </SelectContent>
-              </Select>
-
-              {/* 状态筛选 */}
-              <Select value={selectedStatus} onValueChange={(v) => setSelectedStatus(v as 'all' | 'ACTIVE' | 'COMPLETED')}>
-                <SelectTrigger className="w-full sm:w-[140px] bg-white dark:bg-gray-800">
-                  <SelectValue placeholder={t('myPlans.allStatus')} />
-                </SelectTrigger>
-                <SelectContent className="bg-white dark:bg-gray-800">
-                  <SelectItem value="all">{t('myPlans.allStatus')}</SelectItem>
-                  <SelectItem value="ACTIVE">{t('common.active')}</SelectItem>
-                  <SelectItem value="COMPLETED">{t('common.completed')}</SelectItem>
-                </SelectContent>
-              </Select>
-
-              <Button onClick={handleFilterConfirm} variant="default" className="w-full sm:w-auto">
-                {t('myPlans.confirmFilter')}
-              </Button>
-            </div>
-          </div>
+      {isLoading ? (
+        <div className="space-y-3">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="h-[88px] animate-pulse rounded-2xl bg-gray-100" />
+          ))}
         </div>
+      ) : plans.length === 0 ? (
+        <div className="rounded-2xl bg-white py-12 text-center shadow-soft">
+          <p className="mb-3 text-sm text-gray-400">{isZh ? '还没有训练计划' : 'No plans yet'}</p>
+          <Link
+            to="/plans"
+            className="inline-block rounded-full bg-gradient-to-r from-blue-500 to-indigo-500 px-5 py-2 text-sm font-semibold text-white"
+          >
+            {isZh ? '去添加计划' : 'Add a plan'}
+          </Link>
+        </div>
+      ) : (
+        <>
+          {/* 进行中 */}
+          <section className="mb-7">
+            <h2 className="mb-3 flex items-center gap-2 text-base font-bold text-[#34322E]">
+              {isZh ? '进行中' : 'In progress'}
+              <span className="rounded-full bg-orange-100 px-2 py-0.5 text-xs font-semibold text-orange-600">
+                {active.length}
+              </span>
+            </h2>
+            {active.length === 0 ? (
+              <div className="rounded-2xl bg-white py-8 text-center text-sm text-gray-400 shadow-soft">
+                {isZh ? '暂无进行中的计划' : 'No active plans'}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {active.map((p) => (
+                  <PlanRow key={p.id} plan={p} isZh={isZh} t={t} />
+                ))}
+              </div>
+            )}
+          </section>
 
-        {/* 计划列表 */}
-        {plans.length === 0 ? (
-          <Card className="bg-white border-gray-200">
-            <CardContent className="py-12 text-center text-muted-foreground">
-              {t('myPlans.noPlans')}
-            </CardContent>
-          </Card>
-        ) : (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {plans.map((plan) => (
-              <PlanCard
-                key={plan.id}
-                plan={plan}
-                language={i18n.language}
-                t={t}
-              />
-            ))}
-          </div>
-        )}
-      </main>
-
-      {ToastComponent}
+          {/* 已完成 */}
+          <section>
+            <h2 className="mb-3 flex items-center gap-2 text-base font-bold text-[#34322E]">
+              {isZh ? '已完成' : 'Completed'}
+              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-600">
+                {completed.length}
+              </span>
+            </h2>
+            {completed.length === 0 ? (
+              <div className="rounded-2xl bg-white py-8 text-center text-sm text-gray-400 shadow-soft">
+                {isZh ? '暂无已完成的计划' : 'No completed plans'}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {completed.map((p) => (
+                  <PlanRow key={p.id} plan={p} isZh={isZh} t={t} />
+                ))}
+              </div>
+            )}
+          </section>
+        </>
+      )}
     </div>
+  )
+}
+
+function PlanRow({ plan, isZh, t }: { plan: UserPlanListItem; isZh: boolean; t: (k: string) => string }) {
+  const fmtDate = (s: string) =>
+    new Date(s).toLocaleDateString(isZh ? 'zh-CN' : 'en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+  const sub =
+    plan.status === 'ACTIVE'
+      ? isZh ? `预计 ${fmtDate(plan.expectedEndDate)} 结束` : `Ends ${fmtDate(plan.expectedEndDate)}`
+      : isZh ? '已完成' : 'Completed'
+
+  return (
+    <Link
+      to={`/my-plans/${plan.id}`}
+      className="flex items-center gap-3 rounded-2xl bg-white p-3 shadow-soft transition-transform active:scale-[0.99]"
+    >
+      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-[#F4F2ED] text-gray-400">
+        <BodyPartIcon part={plan.template.bodyPart} className="h-full w-full object-contain p-1.5" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-base font-semibold text-[#34322E]">
+          {isZh ? plan.template.nameZh : plan.template.nameEn}
+        </p>
+        {isZh && <p className="truncate text-xs text-gray-400">{plan.template.nameEn}</p>}
+        <p className="mt-1 truncate text-xs text-gray-500">{sub}</p>
+      </div>
+      <ChevronRight className="h-5 w-5 shrink-0 text-gray-300" />
+    </Link>
   )
 }

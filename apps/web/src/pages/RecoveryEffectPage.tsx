@@ -397,7 +397,7 @@ export default function RecoveryEffectPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen gradient-bg">
+      <div>
         <header className="glass border-b sticky top-0 z-50">
           <div className="container mx-auto px-4 py-4">
             <div className="flex items-center justify-between">
@@ -424,7 +424,7 @@ export default function RecoveryEffectPage() {
 
   if (!overview) {
     return (
-      <div className="min-h-screen gradient-bg">
+      <div>
         <header className="glass border-b sticky top-0 z-50">
           <div className="container mx-auto px-4 py-4">
             <div className="flex items-center justify-between">
@@ -455,29 +455,14 @@ export default function RecoveryEffectPage() {
   }
 
   return (
-    <div className="min-h-screen gradient-bg">
+    <div>
       {/* Header */}
-      <header className="glass border-b sticky top-0 z-50">
-        <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Logo className="h-8 w-8" />
-              <div>
-                <h1 className="text-2xl font-bold text-primary">{t('app.name')}</h1>
-                <p className="text-sm text-muted-foreground">{t('recovery.title')}</p>
-              </div>
-            </div>
-            <nav>
-              <Link to="/dashboard">
-                <Button variant="outline">{t('common.backToHome')}</Button>
-              </Link>
-            </nav>
-          </div>
-        </div>
-      </header>
+      <div className="px-4 pt-6 pb-1">
+        <h1 className="text-3xl font-bold text-[#34322E]">{t('nav.recoveryEffect')}</h1>
+      </div>
 
       {/* Main Content */}
-      <main className="container mx-auto px-4 py-8">
+      <main className="container mx-auto px-4 pb-8 pt-2">
         <div className="max-w-4xl mx-auto">
           {/* 计划选择器和操作区 */}
           <Card className="mb-8 bg-white border-gray-200">

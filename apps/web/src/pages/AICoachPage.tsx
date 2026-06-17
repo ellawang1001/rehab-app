@@ -8,6 +8,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { calculateAngle, calculateScore, speak, drawSkeleton, drawAngleHighlight, MEDIAPIPE_LANDMARKS } from '@/lib/ai-coach.utils'
 import { getCameraStream, stopGlobalStream } from '@/lib/camera-manager'
 import { loadMediaPipePose } from '@/lib/mediapipe-loader'
+import PageHeader from '@/components/PageHeader'
+import { BODY_PARTS } from '@/lib/body-parts'
+
+// 与「动作」页同序：按 BODY_PARTS 的解剖顺序（颈→肩→肘→腕→腰→膝→踝）
+const AI_PART_ORDER = BODY_PARTS.map((b) => b.key.toUpperCase())
+const aiPartRank = (bp: string) => {
+  const i = AI_PART_ORDER.indexOf(bp.toUpperCase())
+  return i === -1 ? 999 : i
+}
 
 // ==================== 工具函数 ====================
 
@@ -35,14 +44,29 @@ const ExerciseSelector: React.FC<ExerciseSelectorProps> = ({
   onConfigSelect, onSideChange, onWeekChange, onVoiceToggle, onStart,
 }) => {
   const { t, i18n } = useTranslation()
+  const isZh = i18n.language.startsWith('zh')
   const bodyPartLabels: Record<string, string> = {
-    SHOULDER: i18n.language === 'zh' ? '肩关节' : 'Shoulder',
-    KNEE: i18n.language === 'zh' ? '膝关节' : 'Knee',
-    HIP: i18n.language === 'zh' ? '髋关节' : 'Hip',
-    ANKLE: i18n.language === 'zh' ? '踝关节' : 'Ankle',
+    SHOULDER: isZh ? '肩' : 'Shoulder',
+    KNEE: isZh ? '膝' : 'Knee',
+    HIP: isZh ? '髋' : 'Hip',
+    ELBOW: isZh ? '肘' : 'Elbow',
+    WRIST: isZh ? '腕' : 'Wrist',
+    NECK: isZh ? '颈' : 'Neck',
+    LUMBAR: isZh ? '腰' : 'Lumbar',
+    ANKLE: isZh ? '踝' : 'Ankle',
   }
-  const availableParts = Object.keys(exercises).filter((k) => exercises[k].length > 0)
+  const availableParts = Object.keys(exercises)
+    .filter((k) => exercises[k].length > 0 && k !== 'HIP')
+    .sort((a, b) => aiPartRank(a) - aiPartRank(b))
   const [selectedPart, setSelectedPart] = useState(availableParts.includes('KNEE') ? 'KNEE' : availableParts[0] || '')
+
+  // 动作异步加载完后，默认选中部位（否则列表为空）
+  useEffect(() => {
+    if ((!selectedPart || !availableParts.includes(selectedPart)) && availableParts.length) {
+      setSelectedPart(availableParts.includes('KNEE') ? 'KNEE' : availableParts[0])
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [availableParts.join(',')])
 
   const handlePartChange = (part: string) => {
     setSelectedPart(part)
@@ -54,131 +78,89 @@ const ExerciseSelector: React.FC<ExerciseSelectorProps> = ({
   const filteredExercises = exercises[selectedPart] || []
 
   return (
-    <Card className="bg-white border-gray-200">
-      <CardHeader>
-        <CardTitle>{i18n.language === 'zh' ? '选择训练动作' : 'Select Exercise'}</CardTitle>
-        <CardDescription>
-          {i18n.language === 'zh' ? '选择身体部位和具体动作，设置训练周数后开始训练' : 'Choose body part, exercise, and week number to start'}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-5">
-        {/* 身体部位 */}
-        <div>
-          <label className="block text-sm font-medium mb-2">
-            {i18n.language === 'zh' ? '身体部位' : 'Body Part'}
-          </label>
-          <div className="flex flex-wrap gap-2">
-            {availableParts.map((part) => (
-              <button
-                key={part}
-                onClick={() => handlePartChange(part)}
-                className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
-                  selectedPart === part
-                    ? 'bg-amber-500 text-white shadow'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                }`}
-              >
-                {bodyPartLabels[part] || part}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* 左右侧选择 */}
-        <div>
-          <label className="block text-sm font-medium mb-2">
-            {i18n.language === 'zh' ? '训练侧' : 'Training Side'}
-          </label>
-          <div className="flex gap-2">
+    <div className="space-y-5">
+      {/* 身体部位 */}
+      <div>
+        <label className="mb-2 block text-sm font-semibold text-[#34322E]">{isZh ? '身体部位' : 'Body Part'}</label>
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+          {availableParts.map((part) => (
             <button
-              onClick={() => onSideChange('left')}
-              className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
-                selectedSide === 'left'
-                  ? 'bg-blue-500 text-white shadow'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              key={part}
+              onClick={() => handlePartChange(part)}
+              className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
+                selectedPart === part ? 'bg-[#34322E] text-white' : 'bg-gray-100 text-gray-600'
               }`}
             >
-              {i18n.language === 'zh' ? '左侧' : 'Left'}
+              {bodyPartLabels[part] || part}
             </button>
-            <button
-              onClick={() => onSideChange('right')}
-              className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
-                selectedSide === 'right'
-                  ? 'bg-blue-500 text-white shadow'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-              }`}
-            >
-              {i18n.language === 'zh' ? '右侧' : 'Right'}
-            </button>
-          </div>
+          ))}
         </div>
+      </div>
 
-        {/* 动作列表 */}
-        <div>
-          <label className="block text-sm font-medium mb-2">
-            {i18n.language === 'zh' ? '选择动作' : 'Choose Exercise'}
-          </label>
-          <div className="space-y-1.5 max-h-56 overflow-y-auto">
-            {filteredExercises.map((ex) => (
+      {/* 动作列表 */}
+      <div>
+        <label className="mb-2 block text-sm font-semibold text-[#34322E]">{isZh ? '选择动作' : 'Choose Exercise'}</label>
+        <div className="max-h-72 space-y-2 overflow-y-auto">
+          {filteredExercises.map((ex) => {
+            const sel = selectedConfigId === ex.id
+            return (
               <button
                 key={ex.id}
                 onClick={() => onConfigSelect(ex.id)}
-                className={`w-full text-left px-3 py-2.5 rounded-lg text-sm transition-colors ${
-                  selectedConfigId === ex.id
-                    ? 'bg-amber-100 border-2 border-amber-400 text-amber-900 font-medium'
-                    : 'bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-800'
-                }`}
+                className={`flex w-full items-center justify-between rounded-2xl bg-white p-3.5 text-left shadow-soft transition-all ${sel ? 'ring-2 ring-blue-400' : ''}`}
               >
-                {i18n.language === 'zh' ? ex.exerciseNameZh : ex.exerciseNameEn}
+                <span className="text-[15px] font-medium text-[#34322E]">{isZh ? ex.exerciseNameZh : ex.exerciseNameEn}</span>
+                <span className={`h-4 w-4 shrink-0 rounded-full border-2 ${sel ? 'border-blue-500 bg-blue-500' : 'border-gray-300'}`} />
               </button>
-            ))}
-          </div>
+            )
+          })}
         </div>
+      </div>
 
-        {/* 周数 + 语音 */}
-        <div className="flex items-center gap-6">
-          <div>
-            <label className="block text-sm font-medium mb-1">
-              {i18n.language === 'zh' ? '训练周数' : 'Week'}
-            </label>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => onWeekChange(Math.max(1, weekNumber - 1))}
-                className="w-7 h-7 rounded-full bg-gray-200 hover:bg-gray-300 flex items-center justify-center text-sm"
-              >−</button>
-              <span className="w-10 text-center font-semibold">{weekNumber}</span>
-              <button
-                onClick={() => onWeekChange(Math.min(24, weekNumber + 1))}
-                className="w-7 h-7 rounded-full bg-gray-200 hover:bg-gray-300 flex items-center justify-center text-sm"
-              >+</button>
-            </div>
-          </div>
-          <div className="flex items-center justify-between flex-1">
-            <span className="text-sm font-medium">
-              {i18n.language === 'zh' ? '语音指导' : 'Voice'}
-            </span>
+      {/* 训练侧 */}
+      <div>
+        <label className="mb-2 block text-sm font-semibold text-[#34322E]">{isZh ? '训练侧' : 'Training Side'}</label>
+        <div className="flex gap-2">
+          {(['left', 'right'] as const).map((s) => (
             <button
-              onClick={onVoiceToggle}
-              className={`w-12 h-6 rounded-full transition-colors ${
-                voiceEnabled ? 'bg-green-500' : 'bg-gray-300'
+              key={s}
+              onClick={() => onSideChange(s)}
+              className={`flex-1 rounded-xl py-2.5 text-sm font-medium transition-colors ${
+                selectedSide === s ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-600'
               }`}
             >
-              <div className={`w-5 h-5 rounded-full bg-white shadow transition-transform ${
-                voiceEnabled ? 'translate-x-6' : 'translate-x-0.5'
-              }`} />
+              {s === 'left' ? (isZh ? '左侧' : 'Left') : isZh ? '右侧' : 'Right'}
             </button>
+          ))}
+        </div>
+      </div>
+
+      {/* 周数 + 语音 */}
+      <div className="flex items-center justify-between rounded-2xl bg-white p-4 shadow-soft">
+        <div className="flex items-center gap-3">
+          <span className="text-sm font-medium text-[#34322E]">{isZh ? '训练周数' : 'Week'}</span>
+          <div className="flex items-center gap-2">
+            <button onClick={() => onWeekChange(Math.max(1, weekNumber - 1))} className="flex h-7 w-7 items-center justify-center rounded-full bg-gray-100 text-gray-600">−</button>
+            <span className="w-6 text-center font-semibold text-[#34322E]">{weekNumber}</span>
+            <button onClick={() => onWeekChange(Math.min(24, weekNumber + 1))} className="flex h-7 w-7 items-center justify-center rounded-full bg-gray-100 text-gray-600">+</button>
           </div>
         </div>
+        <div className="flex items-center gap-2">
+          <span className="text-sm font-medium text-[#34322E]">{isZh ? '语音' : 'Voice'}</span>
+          <button onClick={onVoiceToggle} className={`h-6 w-11 rounded-full transition-colors ${voiceEnabled ? 'bg-emerald-500' : 'bg-gray-300'}`}>
+            <div className={`h-5 w-5 rounded-full bg-white shadow transition-transform ${voiceEnabled ? 'translate-x-5' : 'translate-x-0.5'}`} />
+          </button>
+        </div>
+      </div>
 
-        <Button
-          onClick={onStart}
-          disabled={!selectedConfigId}
-          className="w-full bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 disabled:opacity-50 shadow-md"
-        >
-          {i18n.language === 'zh' ? '开始训练' : 'Start Training'}
-        </Button>
-      </CardContent>
-    </Card>
+      <button
+        onClick={onStart}
+        disabled={!selectedConfigId}
+        className="w-full rounded-full bg-gradient-to-r from-blue-500 to-indigo-500 py-3 text-sm font-semibold text-white shadow-md transition-opacity disabled:opacity-50"
+      >
+        {isZh ? '开始训练' : 'Start Training'}
+      </button>
+    </div>
   )
 }
 
@@ -832,7 +814,7 @@ export default function AICoachPage() {
     // console.log('[handleSave] selectedConfigId:', selectedConfigId, 'startTime:', startTime, 'elapsed:', elapsed)
     if (!selectedConfigId || !startTime) {
       console.error('[handleSave] 缺少必要参数', { selectedConfigId, startTime })
-      alert('保存失败：缺少必要参数')
+      alert(i18n.language === 'zh' ? '保存失败：缺少必要参数' : 'Save failed: missing required parameters')
       return
     }
     const endTime = new Date()
@@ -1251,26 +1233,26 @@ export default function AICoachPage() {
   // 未训练时主页
   if (!isTraining) {
     return (
-      <div className="min-h-screen gradient-bg">
-        <Header />
+      <div className="px-4 pb-2 fade-in">
+        <PageHeader
+          back
+          backTo="/profile"
+          title={isZh ? 'AI 实时教练' : 'AI Coach'}
+          subtitle={isZh ? '选动作 → 对准摄像头 → 实时纠正与计分' : 'Pick an exercise, face the camera, get real-time scoring'}
+        />
 
-        <main className="container mx-auto px-4 pt-8 pb-8">
-          {/* 动作选择器卡片 */}
-          <div className="mb-8">
-            <ExerciseSelector
-              exercises={exercises}
-              selectedConfigId={selectedConfigId}
-              selectedSide={selectedSide}
-              weekNumber={weekNumber}
-              voiceEnabled={voiceEnabled}
-              onConfigSelect={handleConfigSelect}
-              onSideChange={handleSideChange}
-              onWeekChange={setWeekNumber}
-              onVoiceToggle={() => setVoiceEnabled((v) => !v)}
-              onStart={handleStart}
-            />
-          </div>
-        </main>
+        <ExerciseSelector
+          exercises={exercises}
+          selectedConfigId={selectedConfigId}
+          selectedSide={selectedSide}
+          weekNumber={weekNumber}
+          voiceEnabled={voiceEnabled}
+          onConfigSelect={handleConfigSelect}
+          onSideChange={handleSideChange}
+          onWeekChange={setWeekNumber}
+          onVoiceToggle={() => setVoiceEnabled((v) => !v)}
+          onStart={handleStart}
+        />
 
         {/* 训练预览弹窗 */}
         {showPreview && config && (

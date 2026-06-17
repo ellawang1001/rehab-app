@@ -100,9 +100,10 @@ describe('UserTemplate Controller', () => {
   })
 
   describe('权限校验', () => {
-    it('GET 无 token 返回 401', async () => {
+    it('GET 无 token 也可浏览（模板对游客公开）', async () => {
       const res = await request(app).get('/api/rehab-plans/templates')
-      expect(res.status).toBe(401)
+      expect(res.status).toBe(200)
+      expect(Array.isArray(res.body.templates)).toBe(true)
     })
   })
 
@@ -163,7 +164,7 @@ describe('UserTemplate Controller', () => {
       expect(ours.length).toBe(2)
     })
 
-    it('返回字段精简（不含 createdAt 等）', async () => {
+    it('返回字段精简（不含 createdAt 等内部字段）', async () => {
       const res = await request(app)
         .get('/api/rehab-plans/templates')
         .set('Authorization', `Bearer ${userToken}`)
@@ -175,8 +176,11 @@ describe('UserTemplate Controller', () => {
       expect(ours).toHaveProperty('nameEn')
       expect(ours).toHaveProperty('descriptionZh')
       expect(ours).toHaveProperty('rehabType')
+      // 列表卡片展示用字段（按新设计加入）
+      expect(ours).toHaveProperty('totalWeeks')
+      expect(ours).toHaveProperty('bodyPart')
+      // 内部字段仍不外泄
       expect(ours).not.toHaveProperty('createdAt')
-      expect(ours).not.toHaveProperty('totalWeeks')
     })
   })
 

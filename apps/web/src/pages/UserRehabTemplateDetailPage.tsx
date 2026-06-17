@@ -1,356 +1,293 @@
-import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Logo } from '@/components/ui/Logo'
+import { useMemo, useState } from 'react'
+import { useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
-import { Button } from '@/components/ui/Button'
+import { X, Play, AlertTriangle, Target, Info } from 'lucide-react'
 import { useTemplateDetail } from '@/hooks/useTemplateList'
 import { DetailPageSkeleton } from '@/components/skeletons'
-import { getTemplateName, getExerciseName, getDailyFrequency, getSetsReps } from '@/lib/localization'
-import { useToast } from '@/components/ui/Toast'
-import { useCallback, memo } from 'react'
+import BodyPartIcon from '@/components/BodyPartIcon'
+import PageHeader from '@/components/PageHeader'
+import LottieBox from '@/components/LottieBox'
+import StartTrainingButton from '@/components/StartTrainingButton'
+import { getBodyPart } from '@/lib/body-parts'
+import { mediaSrc } from '@/lib/user-exercises.api'
+import type { TemplateExercise, RehabPhase } from '@/lib/resources.api'
 
-import { API_BASE_URL } from '@/lib/api-config'
+export default function UserRehabTemplateDetailPage() {
+  const { i18n } = useTranslation()
+  const isZh = i18n.language.startsWith('zh')
+  const { id } = useParams<{ id: string }>()
+  const { data: template, isLoading } = useTemplateDetail(id || null)
+  const [week, setWeek] = useState(1)
+  const [playing, setPlaying] = useState<TemplateExercise | null>(null)
 
-// 头部组件
-const PageHeader = memo(() => {
-  const { t } = useTranslation()
-  return (
-    <header className="glass border-b sticky top-0 z-50">
-      <div className="container mx-auto px-4 py-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Logo className="h-8 w-8" />
-            <div>
-              <h1 className="text-2xl font-bold text-primary">{t('app.name')}</h1>
-            </div>
-          </div>
-          <nav className="flex items-center gap-4">
-            <Link to="/exercises">
-              <Button variant="outline">
-                {t('templateDetail.backToList')}
-              </Button>
-            </Link>
-          </nav>
-        </div>
+  const exercises = template?.exercises || []
+
+  // 周列表：1 .. 动作覆盖到的最大周
+  const weeks = useMemo(() => {
+    const maxW = exercises.reduce((m, e) => Math.max(m, e.endWeek || 0), 0)
+    const top = maxW || template?.totalWeeks || 1
+    return Array.from({ length: top }, (_, i) => i + 1)
+  }, [exercises, template?.totalWeeks])
+
+  // 当前周的动作 + 所属阶段
+  const weekExercises = useMemo(
+    () =>
+      exercises
+        .filter((e) => (e.startWeek || 0) <= week && week <= (e.endWeek ?? 9999))
+        .sort((a, b) => a.sortOrder - b.sortOrder),
+    [exercises, week],
+  )
+  const phase: RehabPhase | undefined = useMemo(() => {
+    const pid = weekExercises[0]?.phaseId
+    return (
+      template?.phases?.find((p) => p.id === pid) ||
+      template?.phases?.find((p) => (p.startWeek ?? 0) <= week && week <= (p.endWeek ?? 9999))
+    )
+  }, [template?.phases, weekExercises, week])
+
+  if (isLoading) {
+    return (
+      <div className="px-4 pt-6">
+        <DetailPageSkeleton />
       </div>
-    </header>
-  )
-})
+    )
+  }
+  if (!template) {
+    return (
+      <div className="px-4 pt-10 text-center text-sm text-gray-400">
+        {isZh ? '计划不存在' : 'Plan not found.'}
+      </div>
+    )
+  }
 
-// 训练计划卡片组件
-const WeekCard = memo(function WeekCard({
-  weekKey,
-  weekExercises,
-  index,
-  i18n,
-  t,
-}: {
-  weekKey: string
-  weekExercises: any[]
-  index: number
-  i18n: { language: string }
-  t: (key: string, options?: Record<string, any>) => string
-}) {
-  return (
-    <Card key={weekKey} className="overflow-hidden bg-white/80 backdrop-blur">
-      <CardHeader className="bg-gradient-to-r from-gray-50 to-gray-100 border-b">
-        <div className="flex items-center gap-3">
-          <div className="flex-shrink-0 w-10 h-10 bg-primary text-primary-foreground rounded-full flex items-center justify-center font-bold text-lg">
-            {index + 1}
-          </div>
-          <div>
-            <CardTitle className="text-lg">{weekKey}</CardTitle>
-            <CardDescription>
-              {t('templateDetail.totalExercises', { count: weekExercises.length })}
-            </CardDescription>
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent className="p-0">
-        <div className="divide-y">
-          {weekExercises.map((te, exerciseIndex) => (
-            <ExerciseItem
-              key={te.id}
-              te={te}
-              exerciseIndex={exerciseIndex}
-              i18n={i18n}
-              t={t}
-            />
-          ))}
-        </div>
-      </CardContent>
-    </Card>
-  )
-})
-
-// 单个动作组件
-const ExerciseItem = memo(function ExerciseItem({
-  te,
-  exerciseIndex,
-  i18n,
-  t,
-}: {
-  te: any
-  exerciseIndex: number
-  i18n: { language: string }
-  t: (key: string) => string
-}) {
-  const getExerciseDescription = useCallback(() => {
-    return i18n.language === 'zh' ? te.exercise.descriptionZh : (te.exercise.descriptionEn || te.exercise.descriptionZh)
-  }, [i18n.language, te.exercise.descriptionZh, te.exercise.descriptionEn])
-
-  const getMediaUrl = useCallback(() => {
-    return te.exercise.mediaUrl?.startsWith('/') ? `${API_BASE_URL}${te.exercise.mediaUrl}` : te.exercise.mediaUrl
-  }, [te.exercise.mediaUrl])
-
-  const getVideoUrl = useCallback(() => {
-    return te.exercise.videoUrl?.startsWith('/') ? `${API_BASE_URL}${te.exercise.videoUrl}` : te.exercise.videoUrl
-  }, [te.exercise.videoUrl])
+  const partLabel = template.bodyPart ? getBodyPart(template.bodyPart.toLowerCase()) : undefined
+  const disclaimer = isZh ? template.disclaimerZh : template.disclaimerEn
+  const contra = template.contraindications || []
 
   return (
-    <div className="p-6 hover:bg-gray-50 transition-colors border-b last:border-b-0">
-      <div className="flex items-start gap-3 mb-4">
-        <div className="flex-shrink-0 w-8 h-8 bg-gray-200 text-gray-700 rounded-full flex items-center justify-center text-sm font-medium">
-          {exerciseIndex + 1}
+    <div className="min-h-[80vh] px-4 pb-6 fade-in">
+      <PageHeader
+        back
+        backTo="/plans"
+        title={isZh ? template.nameZh : template.nameEn}
+        subtitle={isZh ? template.nameEn : undefined}
+      />
+
+      {/* ① Hero */}
+      <div className="flex items-center gap-3">
+        <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[#F4F2ED] text-gray-400">
+          <BodyPartIcon part={template.bodyPart} className="h-full w-full object-contain p-1.5" />
         </div>
-        <div className="flex-1">
-          <p className="font-medium text-lg text-gray-900">
-            {getExerciseName(te.exercise, i18n.language)}
+        <div className="min-w-0 flex-1">
+          <p className="text-sm text-gray-500">
+            {[partLabel ? (isZh ? partLabel.zh : partLabel.en) : null, template.totalWeeks ? (isZh ? `约 ${template.totalWeeks} 周` : `~${template.totalWeeks} weeks`) : null]
+              .filter(Boolean)
+              .join(' · ')}
           </p>
         </div>
       </div>
 
-      {getExerciseDescription() && (
-        <p className="text-gray-700 mb-4 ml-11">
-          {getExerciseDescription()}
-        </p>
+      {/* ② 训练禁忌（安全红线） */}
+      {contra.length > 0 && (
+        <div className="mt-4 rounded-2xl border border-rose-100 bg-rose-50 p-4">
+          <div className="mb-2 flex items-center gap-1.5 text-sm font-bold text-rose-700">
+            <AlertTriangle className="h-4 w-4" />
+            {isZh ? '训练禁忌' : 'Precautions'}
+          </div>
+          <ul className="space-y-2">
+            {contra.map((c) => (
+              <li key={c.id}>
+                <p className="text-sm font-semibold text-rose-800">{isZh ? c.movementZh : c.movementEn}</p>
+                {(isZh ? c.noteZh : c.noteEn) && (
+                  <p className="mt-0.5 text-xs leading-relaxed text-rose-700/90">{isZh ? c.noteZh : c.noteEn}</p>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
-      <div className="flex flex-wrap gap-3 mb-4 ml-11">
-        {(te.dailyFrequencyZh || te.dailyFrequencyEn) && (
-          <span className="inline-flex items-center px-3 py-1.5 bg-green-50 text-green-700 rounded-full text-sm">
-            📅 {getDailyFrequency(te.dailyFrequencyZh, te.dailyFrequencyEn, i18n.language)}
-          </span>
-        )}
-        {(te.setsRepsZh || te.setsRepsEn) && (
-          <span className="inline-flex items-center px-3 py-1.5 bg-blue-50 text-blue-700 rounded-full text-sm">
-            💪 {getSetsReps(te.setsRepsZh, te.setsRepsEn, i18n.language)}
-          </span>
-        )}
+      {/* ③ 加入我的训练 */}
+      <div className="mt-4">
+        <StartTrainingButton template={template} className="py-6 text-base" />
       </div>
 
-      {(te.exercise.mediaUrl || te.exercise.videoUrl) && (
-        <div className="border-t pt-4 mt-4 ml-11">
-          <div className="flex flex-wrap gap-6">
-            {te.exercise.mediaUrl && (
-              <div>
-                <p className="text-sm text-gray-500 mb-2">{t('templateDetail.exerciseDemoImage')}</p>
-                <img
-                  src={getMediaUrl()}
-                  alt={te.exercise.nameZh}
-                  className="w-56 h-56 object-cover rounded-lg border shadow-sm"
-                  onError={(e) => {
-                    const target = e.target as HTMLImageElement
-                    target.style.display = 'none'
-                  }}
-                />
-              </div>
-            )}
-            {te.exercise.videoUrl && (
-              <div>
-                <p className="text-sm text-gray-500 mb-2">{t('templateDetail.tutorialVideo')}</p>
-                <a
-                  href={getVideoUrl()}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-center w-56 h-56 bg-gray-100 hover:bg-gray-200 rounded-lg border-2 border-dashed border-gray-300 transition-colors group"
-                >
-                  <div className="text-center">
-                    <svg className="w-16 h-16 mx-auto text-gray-400 group-hover:text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    <p className="text-gray-600 mt-2">{t('templateDetail.clickToWatchVideo')}</p>
-                  </div>
-                </a>
-              </div>
-            )}
+      {/* ④ 周筛选器 */}
+      {weeks.length > 0 && (
+        <div className="mt-6">
+          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+            {weeks.map((w) => (
+              <button
+                key={w}
+                onClick={() => setWeek(w)}
+                className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
+                  w === week ? 'bg-[#34322E] text-white' : 'bg-gray-100 text-gray-600'
+                }`}
+              >
+                {isZh ? `第${w}周` : `Wk ${w}`}
+              </button>
+            ))}
           </div>
         </div>
       )}
+
+      {/* ⑤ 阶段上下文 */}
+      {phase && (
+        <div className="mt-4 rounded-2xl bg-[#F4F2ED] p-4">
+          <p className="text-sm font-bold text-[#34322E]">
+            {isZh ? phase.nameZh : phase.nameEn}
+            {phase.weekLabel && <span className="ml-2 text-xs font-normal text-gray-500">{phase.weekLabel}</span>}
+          </p>
+          {(isZh ? phase.goalsZh : phase.goalsEn) && (
+            <div className="mt-2 flex gap-1.5 text-xs text-gray-600">
+              <Target className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+              <span>{isZh ? phase.goalsZh : phase.goalsEn}</span>
+            </div>
+          )}
+          {(isZh ? phase.precautionZh : phase.precautionEn) && (
+            <div className="mt-1.5 flex gap-1.5 text-xs text-gray-600">
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
+              <span>{isZh ? phase.precautionZh : phase.precautionEn}</span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ⑥ 当前周动作列表 */}
+      <div className="mt-4 space-y-3">
+        {weekExercises.length === 0 ? (
+          <p className="py-6 text-center text-sm text-gray-400">{isZh ? '本周无具体动作' : 'No exercises this week.'}</p>
+        ) : (
+          weekExercises.map((te) => <ExerciseWeekRow key={te.id} te={te} isZh={isZh} onPlay={setPlaying} />)
+        )}
+      </div>
+
+      {/* ⑦ 免责声明 */}
+      {disclaimer && (
+        <div className="mt-6 flex gap-2 rounded-2xl bg-gray-50 p-4">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-gray-400" />
+          <p className="text-xs leading-relaxed text-gray-500">{disclaimer}</p>
+        </div>
+      )}
+
+      {/* 动图弹窗播放 */}
+      {playing && <ExercisePlayerModal te={playing} isZh={isZh} onClose={() => setPlaying(null)} />}
     </div>
   )
-})
+}
 
-export default function UserRehabTemplateDetailPage() {
-  const { t, i18n } = useTranslation()
-  const { id } = useParams<{ id: string }>()
-  const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
-  const { data: template, isLoading } = useTemplateDetail(id || null)
-  const { showToast, ToastComponent } = useToast()
-
-  const fromTab = (searchParams.get('from') as 'rehab' | 'fitness') || 'rehab'
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen gradient-bg">
-        <PageHeader />
-        <main className="container mx-auto px-4 py-8">
-          <DetailPageSkeleton />
-        </main>
-      </div>
-    )
-  }
-
-  if (!template) {
-    return (
-      <div className="min-h-screen gradient-bg flex items-center justify-center">
-        <Card className="max-w-md bg-white/80 backdrop-blur">
-          <CardHeader>
-            <CardTitle>{t('templateDetail.loadFailed')}</CardTitle>
-            <CardDescription>{t('templateDetail.templateNotExist')}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button onClick={() => navigate(`/exercises?tab=${fromTab}`)}>
-              {t('templateDetail.back')}
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    )
-  }
-
-  const sortedExercises = [...(template.exercises || [])].sort((a, b) => a.startWeek - b.startWeek)
-
-  const exercisesByWeek = new Map<string, typeof sortedExercises>()
-  sortedExercises.forEach((exercise) => {
-    const weekKey = t('templateDetail.weekRange', { start: exercise.startWeek, end: exercise.endWeek })
-    const existing = exercisesByWeek.get(weekKey) || []
-    existing.push(exercise)
-    exercisesByWeek.set(weekKey, existing)
-  })
-
-  const isRehab = template.rehabType === 'REHAB'
-  const listPath = `/exercises?tab=${fromTab}`
+function ExercisePlayerModal({
+  te,
+  isZh,
+  onClose,
+}: {
+  te: TemplateExercise
+  isZh: boolean
+  onClose: () => void
+}) {
+  const ex = te.exercise
+  const freq = isZh ? te.dailyFrequencyZh : te.dailyFrequencyEn
+  const sets = isZh ? te.setsRepsZh : te.setsRepsEn
+  const hold = isZh ? te.holdZh : te.holdEn
+  const rom = isZh ? te.romTargetZh : te.romTargetEn
 
   return (
-    <div className="min-h-screen gradient-bg">
-      <PageHeader />
-
-      <main className="container mx-auto px-4 py-8">
-        {/* 模板信息卡片 */}
-        <Card className="mb-6 bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-200 text-gray-800 shadow-lg slide-up">
-          <CardHeader>
-            <div className="flex items-start justify-between">
-              <div>
-                <CardTitle className="text-2xl text-blue-900">{getTemplateName(template, i18n.language)}</CardTitle>
-              </div>
-              <span className={`inline-block px-3 py-1 rounded-full text-sm font-medium ${
-                isRehab ? 'bg-blue-100 text-blue-800' : 'bg-purple-100 text-purple-800'
-              }`}>
-                {isRehab ? t('templateDetail.rehabTraining') : t('templateDetail.fitness')}
-              </span>
-            </div>
-          </CardHeader>
-          {template.exercises && template.exercises.length > 0 && (
-            <CardContent>
-              <div className="flex items-center gap-6 text-sm text-blue-800">
-                <div>
-                  <span className="font-medium">{t('templateDetail.containsExercises')}：</span>
-                  <span>{template.exercises.length} {t('templateDetail.exercisesCount')}</span>
-                </div>
-              </div>
-            </CardContent>
-          )}
-        </Card>
-
-        {/* 计划说明 */}
-        {template.descriptions && template.descriptions.length > 0 && (
-          <div className="mb-6 space-y-4">
-            <h2 className="text-lg font-semibold">{t('templateDetail.planDescription')}</h2>
-            {template.descriptions.map((desc) => (
-              <Card key={desc.id} className="bg-white/80 backdrop-blur slide-up">
-                <CardHeader>
-                  <CardTitle>{i18n.language === 'zh' ? desc.titleZh : (desc.titleEn || desc.titleZh)}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {(i18n.language === 'zh' ? desc.contentZh : desc.contentEn) && (
-                    <p className="text-gray-700 whitespace-pre-line mb-4">
-                      {i18n.language === 'zh' ? desc.contentZh : (desc.contentEn || desc.contentZh)}
-                    </p>
-                  )}
-                  {desc.imageUrl && (
-                    <div className="mt-4">
-                      <img
-                        src={desc.imageUrl.startsWith('/') ? `${API_BASE_URL}${desc.imageUrl}` : desc.imageUrl}
-                        alt={i18n.language === 'zh' ? desc.titleZh : (desc.titleEn || desc.titleZh)}
-                        className="w-56 h-56 object-cover rounded-lg border shadow-sm bg-gray-100"
-                        onError={(e) => {
-                          const target = e.target as HTMLImageElement
-                          target.style.display = 'none'
-                        }}
-                      />
-                    </div>
-                  )}
-                  {desc.videoUrl && (
-                    <div className="mt-4">
-                      <a
-                        href={desc.videoUrl.startsWith('/') ? `${API_BASE_URL}${desc.videoUrl}` : desc.videoUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 text-blue-600 hover:underline"
-                      >
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        {t('templateDetail.viewRelatedVideo')}
-                      </a>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            ))}
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 fade-in"
+      onClick={onClose}
+    >
+      <div className="scale-in w-full max-w-sm rounded-2xl bg-white p-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="mb-2 flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="truncate text-base font-bold text-[#34322E]">{isZh ? ex.nameZh : ex.nameEn}</p>
+            {isZh && <p className="truncate text-xs text-gray-400">{ex.nameEn}</p>}
           </div>
-        )}
-
-        {/* 周训练计划 */}
-        {template.exercises && template.exercises.length > 0 ? (
-          <div className="space-y-6">
-            <h2 className="text-xl font-semibold mb-4">{t('templateDetail.trainingPlanDetails')}</h2>
-
-            {Array.from(exercisesByWeek.entries()).map(([weekKey, weekExercises], index) => (
-              <WeekCard
-                key={weekKey}
-                weekKey={weekKey}
-                weekExercises={weekExercises}
-                index={index}
-                i18n={i18n}
-                t={t}
-              />
-            ))}
-          </div>
-        ) : (
-          <Card className="bg-white/80 backdrop-blur slide-up">
-            <CardContent className="py-12 text-center text-gray-500">
-              {t('templateDetail.noExercises')}
-            </CardContent>
-          </Card>
-        )}
-
-        {/* 返回按钮 */}
-        <div className="mt-8 flex justify-center slide-up">
-          <Link to={listPath}>
-            <Button variant="outline">
-              {t('templateDetail.backToList')}
-            </Button>
-          </Link>
+          <button
+            onClick={onClose}
+            aria-label="close"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-500"
+          >
+            <X className="h-4 w-4" />
+          </button>
         </div>
-      </main>
 
-      {/* Toast 通知 */}
-      {ToastComponent}
+        <div className="aspect-[4/3] w-full overflow-hidden rounded-xl bg-[#F4F2ED]">
+          {ex.lottieUrl ? (
+            <LottieBox src={mediaSrc(ex.lottieUrl)} autoplay loop className="h-full w-full" />
+          ) : ex.mediaUrl ? (
+            <img src={mediaSrc(ex.mediaUrl)} alt="" className="h-full w-full object-contain" />
+          ) : null}
+        </div>
+
+        {(freq || sets || hold) && (
+          <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-gray-500">
+            {freq && <span>📅 {freq}</span>}
+            {sets && <span>💪 {sets}</span>}
+            {hold && <span>⏱ {hold}</span>}
+          </div>
+        )}
+        {rom && (
+          <p className="mt-1 flex items-start gap-1 text-xs text-gray-600">
+            <Target className="mt-0.5 h-3 w-3 shrink-0 text-emerald-600" />
+            <span>{rom}</span>
+          </p>
+        )}
+      </div>
     </div>
+  )
+}
+
+function ExerciseWeekRow({
+  te,
+  isZh,
+  onPlay,
+}: {
+  te: TemplateExercise
+  isZh: boolean
+  onPlay: (te: TemplateExercise) => void
+}) {
+  const ex = te.exercise
+  const freq = isZh ? te.dailyFrequencyZh : te.dailyFrequencyEn
+  const sets = isZh ? te.setsRepsZh : te.setsRepsEn
+  const hold = isZh ? te.holdZh : te.holdEn
+  const rom = isZh ? te.romTargetZh : te.romTargetEn
+
+  return (
+    <button
+      type="button"
+      onClick={() => onPlay(te)}
+      className="flex w-full items-center gap-3 rounded-2xl bg-white p-2.5 text-left shadow-soft transition-transform active:scale-[0.99]"
+    >
+      {/* 动图首帧 + 播放角标 */}
+      <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-[#F4F2ED]">
+        {ex.lottieUrl ? (
+          <LottieBox src={mediaSrc(ex.lottieUrl)} autoplay={false} className="h-full w-full" />
+        ) : ex.mediaUrl ? (
+          <img src={mediaSrc(ex.mediaUrl)} alt="" className="h-full w-full object-contain" />
+        ) : null}
+        <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-black/40 backdrop-blur-sm">
+            <Play className="ml-0.5 h-4 w-4 text-white" fill="currentColor" />
+          </span>
+        </span>
+      </div>
+
+      {/* 名称 + 剂量 + ROM */}
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-base font-semibold text-[#34322E]">{isZh ? ex.nameZh : ex.nameEn}</p>
+        {isZh && <p className="truncate text-xs text-gray-400">{ex.nameEn}</p>}
+        <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-gray-500">
+          {freq && <span>📅 {freq}</span>}
+          {sets && <span>💪 {sets}</span>}
+          {hold && <span>⏱ {hold}</span>}
+        </div>
+        {rom && (
+          <p className="mt-0.5 flex items-start gap-1 text-xs text-gray-600">
+            <Target className="mt-0.5 h-3 w-3 shrink-0 text-emerald-600" />
+            <span className="line-clamp-1">{rom}</span>
+          </p>
+        )}
+      </div>
+    </button>
   )
 }

@@ -24,6 +24,8 @@ export async function getUserTemplates(req: Request, res: Response): Promise<voi
         nameEn: true,
         descriptionZh: true,
         rehabType: true,
+        bodyPart: true,
+        totalWeeks: true,
         // createdAt 用于排序（不返回给前端）
       },
       orderBy: [
@@ -132,7 +134,13 @@ export async function getUserTemplateDetail(req: Request, res: Response): Promis
           include: {
             exercise: true,
           },
-          orderBy: { startWeek: 'asc' },
+          orderBy: [{ startWeek: 'asc' }, { sortOrder: 'asc' }],
+        },
+        phases: {
+          orderBy: { sortOrder: 'asc' },
+        },
+        contraindications: {
+          orderBy: { sortOrder: 'asc' },
         },
         descriptions: {
           orderBy: { sortOrder: 'asc' },

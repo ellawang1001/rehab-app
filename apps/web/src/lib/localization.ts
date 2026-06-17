@@ -23,14 +23,14 @@ export function getLocalizedField<T = string>(
  * 快捷函数：根据语言获取模板名称
  */
 export function getTemplateName(template: { nameZh: string; nameEn?: string | null }, language: string): string {
-  return language === 'zh' ? template.nameZh : (template.nameEn || template.nameZh)
+  return language.startsWith('zh') ? template.nameZh : (template.nameEn || template.nameZh)
 }
 
 /**
  * 快捷函数：根据语言获取锻炼名称
  */
 export function getExerciseName(exercise: { nameZh: string; nameEn?: string | null }, language: string): string {
-  return language === 'zh' ? exercise.nameZh : (exercise.nameEn || exercise.nameZh)
+  return language.startsWith('zh') ? exercise.nameZh : (exercise.nameEn || exercise.nameZh)
 }
 
 /**

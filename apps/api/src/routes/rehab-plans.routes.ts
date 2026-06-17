@@ -110,23 +110,24 @@ router.delete('/admin/templates/:id', deleteRehabTemplate)
 router.put('/admin/templates/:id/status', updateRehabTemplateStatus)
 
 // ============================================
-// 用户路由 - 康复计划管理
+// 公开只读路由 - 计划目录（游客可浏览，无需登录）
 // ============================================
-router.use(authMiddleware)
-
 /**
  * @route   GET /api/rehab-plans/templates?type=all|REHAB|FITNESS
- * @desc    获取所有活跃的模板列表（支持筛选）
- * @access  Private
+ * @access  Public（只读目录）
  */
 router.get('/templates', getUserTemplates)
 
 /**
  * @route   GET /api/rehab-plans/templates/:id
- * @desc    获取单个康复/健身模板详情（用户端）
- * @access  Private
+ * @access  Public（只读目录）
  */
 router.get('/templates/:id', getUserTemplateDetail)
+
+// ============================================
+// 用户路由 - 需登录
+// ============================================
+router.use(authMiddleware)
 
 /**
  * @route   GET /api/rehab-plans/user-templates

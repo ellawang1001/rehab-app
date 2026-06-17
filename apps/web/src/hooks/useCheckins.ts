@@ -10,6 +10,7 @@ import {
   type CheckinStats,
   type CheckinFormData,
 } from '@/lib/checkins.api'
+import { getAuthToken } from '@/lib/api'
 
 const queryKeys = {
   checkins: {
@@ -37,7 +38,7 @@ export function useTodayCheckinsAll(options?: UseCheckinOptions) {
     staleTime: 10 * 60 * 1000, // 10 分钟
     gcTime: 30 * 60 * 1000, // 30 分钟
     retry: 1, // 失败后重试 1 次
-    enabled: options?.enabled ?? true,
+    enabled: (options?.enabled ?? true) && !!getAuthToken(), // 未登录不发请求（避免游客 401 噪音）
   })
 }
 

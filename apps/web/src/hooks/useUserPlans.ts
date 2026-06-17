@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { getUserPlans, type UserPlanListItem } from '@/lib/user-plans.api'
+import { getAuthToken } from '@/lib/api'
 
 const queryKeys = {
   userPlans: {
@@ -23,5 +24,6 @@ export function useUserPlans(filters?: {
     staleTime: 10 * 60 * 1000, // 10 分钟
     gcTime: 30 * 60 * 1000, // 30 分钟
     retry: 1, // 失败后重试 1 次
+    enabled: !!getAuthToken(), // 未登录不发请求（避免游客 401 噪音）
   })
 }

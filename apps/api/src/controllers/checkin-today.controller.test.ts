@@ -11,6 +11,13 @@ const app = express()
 app.use(express.json())
 app.use('/api/user/checkins', checkinsRoutes)
 
+// 今日窗口内的安全时间点：用户时区(Asia/Shanghai)当天正午。
+// 控制器的"今天"窗口按用户时区计算，直接用 new Date() 在本地午夜边界会落到窗口外。
+const todayWindowDate = () => {
+  const sh = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Shanghai' }) // YYYY-MM-DD
+  return new Date(`${sh}T12:00:00+08:00`)
+}
+
 describe('CheckinToday Controller', () => {
   let userToken: string
   let userId: string
@@ -151,7 +158,7 @@ describe('CheckinToday Controller', () => {
       await prisma.dailyCheckin.create({
         data: {
           userId, userPlanId: plan.id, planType: 'REHAB',
-          scheduledDate: new Date(), checkinDate: new Date(),
+          scheduledDate: todayWindowDate(), checkinDate: new Date(),
           status: 'COMPLETED',
         },
       })
@@ -196,7 +203,7 @@ describe('CheckinToday Controller', () => {
       await prisma.dailyCheckin.create({
         data: {
           userId, userPlanId: plan.id, planType: 'REHAB',
-          scheduledDate: new Date(), status: 'COMPLETED',
+          scheduledDate: todayWindowDate(), status: 'COMPLETED',
         },
       })
 
@@ -249,7 +256,7 @@ describe('CheckinToday Controller', () => {
       await prisma.dailyCheckin.create({
         data: {
           userId, userPlanId: plan.id, planType: 'REHAB',
-          scheduledDate: new Date(), status: 'COMPLETED',
+          scheduledDate: todayWindowDate(), status: 'COMPLETED',
         },
       })
 
@@ -288,7 +295,7 @@ describe('CheckinToday Controller', () => {
       await prisma.dailyCheckin.create({
         data: {
           userId, userPlanId: plan.id, planType: 'REHAB',
-          scheduledDate: new Date(), checkinDate: new Date(),
+          scheduledDate: todayWindowDate(), checkinDate: new Date(),
           status: 'COMPLETED',
         },
       })
@@ -307,7 +314,7 @@ describe('CheckinToday Controller', () => {
       await prisma.dailyCheckin.create({
         data: {
           userId, userPlanId: plan.id, planType: 'REHAB',
-          scheduledDate: new Date(), status: 'SKIPPED',
+          scheduledDate: todayWindowDate(), status: 'SKIPPED',
         },
       })
 
@@ -323,7 +330,7 @@ describe('CheckinToday Controller', () => {
       await prisma.dailyCheckin.create({
         data: {
           userId: otherId, userPlanId: otherPlan.id, planType: 'REHAB',
-          scheduledDate: new Date(), status: 'COMPLETED',
+          scheduledDate: todayWindowDate(), status: 'COMPLETED',
         },
       })
 

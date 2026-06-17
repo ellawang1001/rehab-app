@@ -13,8 +13,12 @@ export interface TodayTrainingExercise {
     nameEn: string
     descriptionZh: string
     descriptionEn: string
+    precautionZh?: string | null
+    precautionEn?: string | null
     videoUrl: string | null
     mediaUrl: string | null
+    lottieUrl?: string | null
+    bodyPart?: string | null
     aiCoachConfigId: string | null
   }
 }
@@ -32,6 +36,7 @@ export interface TodayTrainingData {
     nameZh: string
     nameEn: string
     totalWeeks: number
+    bodyPart?: string | null
   }
   side: string | null
   exercises: TodayTrainingExercise[]

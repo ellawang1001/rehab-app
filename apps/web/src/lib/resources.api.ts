@@ -10,11 +10,14 @@ export interface TemplateListData {
   nameEn: string
   descriptionZh: string | null
   rehabType: 'REHAB' | 'FITNESS'
+  bodyPart?: string | null
+  totalWeeks?: number
 }
 
 export interface TemplateExercise {
   id: string
   exerciseId: string
+  phaseId?: string | null
   startWeek: number
   endWeek: number
   dailyFrequencyZh: string | null
@@ -22,6 +25,15 @@ export interface TemplateExercise {
   setsRepsZh: string | null
   setsRepsEn: string | null
   durationSeconds: number | null
+  holdZh?: string | null
+  holdEn?: string | null
+  romTargetZh?: string | null
+  romTargetEn?: string | null
+  rangeLimitZh?: string | null
+  rangeLimitEn?: string | null
+  compensationZh?: string | null
+  compensationEn?: string | null
+  aiAngleDirection?: string | null
   sortOrder: number
   exercise: {
     id: string
@@ -30,9 +42,39 @@ export interface TemplateExercise {
     type: 'REHAB' | 'FITNESS'
     descriptionZh: string
     descriptionEn: string
-    mediaUrl?: string
-    videoUrl?: string
+    mediaUrl?: string | null
+    videoUrl?: string | null
+    lottieUrl?: string | null
+    bodyPart?: string | null
   }
+}
+
+export interface RehabContraindication {
+  id: string
+  movementZh: string
+  movementEn: string
+  noteZh?: string | null
+  noteEn?: string | null
+  startWeek?: number | null
+  endWeek?: number | null
+  severity: string
+  sortOrder: number
+}
+
+export interface RehabPhase {
+  id: string
+  sortOrder: number
+  nameZh: string
+  nameEn: string
+  weekLabel?: string | null
+  startWeek?: number | null
+  endWeek?: number | null
+  goalsZh?: string | null
+  goalsEn?: string | null
+  precautionZh?: string | null
+  precautionEn?: string | null
+  progressionZh?: string | null
+  progressionEn?: string | null
 }
 
 export interface TemplateDescription {
@@ -55,8 +97,17 @@ export interface RehabTemplate {
   descriptionEn: string | null
   isActive: boolean
   createdAt: string
+  bodyPart?: string | null
+  totalWeeks?: number
+  variantLabelZh?: string | null
+  variantLabelEn?: string | null
+  disclaimerZh?: string | null
+  disclaimerEn?: string | null
+  sourceRef?: string | null
   exercises?: TemplateExercise[]
   descriptions?: TemplateDescription[]
+  phases?: RehabPhase[]
+  contraindications?: RehabContraindication[]
   creator?: {
     id: string
     name: string | null

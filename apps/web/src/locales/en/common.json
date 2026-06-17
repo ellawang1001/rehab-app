@@ -15,7 +15,21 @@
     "admin": "Admin",
     "recoveryEffect": "Effect Analysis",
     "menu": "Menu",
-    "backToHome": "Back to Home"
+    "backToHome": "Back to Home",
+    "progress": "Progress",
+    "tabExercises": "Exercises",
+    "tabPlans": "Plans",
+    "tabCheckins": "Today",
+    "tabProfile": "My",
+    "aiCoach": "AI Coach"
+  },
+  "library": {
+    "subtitle": "Browse exercises by body part"
+  },
+  "comingSoon": {
+    "title": "Under construction",
+    "subtitle": "This section is coming soon — stay tuned",
+    "back": "Back"
   },
   "common": {
     "loading": "Loading...",
@@ -49,7 +63,9 @@
     "operationFailed": "Operation failed",
     "settings": "Settings",
     "yes": "Yes",
-    "no": "No"
+    "no": "No",
+    "saving": "Saving…",
+    "user": "User"
   },
   "dashboard": {
     "welcome": "Hello",
@@ -64,10 +80,10 @@
     "createPlan": "Create Plan",
     "recoveryEffect": "Training Effect Analysis",
     "recoveryEffectDesc": "Enter your achievement level after completing a plan to compare it with the average",
-    "aiCoach": "AI Coach",
+    "aiCoach": "My AI Coach",
     "aiCoachStart": "Start Training",
     "analyze": "Analyze",
-    "checkinStats": "Check-in Statistics",
+    "checkinStats": "My Check-in Stats",
     "viewCheckinStats": "View Details"
   },
   "exercises": {
@@ -161,7 +177,8 @@
       "analysis": "Completion Analysis",
       "completionRate": "Completion Rate",
       "rehabPlans": "Recovery Plans",
-      "fitnessPlans": "Fitness Plans"
+      "fitnessPlans": "Fitness Plans",
+      "loginRequired": "Log in to view your check-in stats"
     },
     "tips": {
       "title": "Check-in Tips",
@@ -309,7 +326,8 @@
     "emailAndPasswordRequired": "Email and password are required",
     "passwordLength": "Password must be at least 5 characters",
     "passwordsMismatch": "Passwords do not match",
-    "invalidEmailFormat": "Please enter a valid email address"
+    "invalidEmailFormat": "Please enter a valid email address",
+    "login": "Log in"
   },
   "landing": {
     "welcome": "Welcome to GymLog",
@@ -488,7 +506,8 @@
       "significant": "Significant Improvement",
       "moderate": "Moderate Improvement",
       "slight": "Slight Improvement",
-      "none": "No Improvement"
+      "none": "No Improvement",
+      "major": "Major improvement"
     },
     "psychologicalStatus": "Current State",
     "confidenceT1": "Training Confidence",

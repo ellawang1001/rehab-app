@@ -18,6 +18,9 @@ model User {
   createdAt               DateTime                    @default(now())
   updatedAt               DateTime                    @updatedAt
   lastLoginAt             DateTime?
+  resetCodeHash           String?
+  resetCodeExpiry         DateTime?
+  resetCodeAttempts       Int                         @default(0)
   dailyCheckins           DailyCheckin[]              @relation("DailyCheckinUser")
   createdExercises        Exercise[]                  @relation("ExerciseCreator")
   createdFitnessTemplates FitnessTemplate[]           @relation("FitnessTemplateCreator")
@@ -43,6 +46,14 @@ model Exercise {
   descriptionEn     String
   mediaUrl          String?
   videoUrl          String?
+  lottieUrl         String?
+  bodyPart          String?
+  workingMuscleZh   String?
+  workingMuscleEn   String?
+  postureZh         String?
+  postureEn         String?
+  precautionZh      String?
+  precautionEn      String?
   isActive          Boolean                 @default(true)
   createdAt         DateTime                @default(now())
   updatedAt         DateTime                @updatedAt
@@ -89,15 +100,66 @@ model RehabTemplate {
   bodyPart        String?
   standardImageEn String?
   standardImageZh String?
+  variantGroup    String?
+  variantLabelZh  String?
+  variantLabelEn  String?
+  weekOffset      Int                        @default(0)
+  disclaimerZh    String?
+  disclaimerEn    String?
+  sourceRef       String?
+  verified        Boolean                    @default(false)
   creator         User?                      @relation("RehabTemplateCreator", fields: [createdBy], references: [id])
   descriptions    RehabTemplateDescription[]
   exercises       RehabTemplateExercise[]
+  contraindications RehabContraindication[]
+  phases          RehabTemplatePhase[]
   userPlans       UserPlan[]
 
   @@index([rehabType])
   @@index([isActive])
   @@index([createdAt])
+  @@index([variantGroup])
   @@index([isActive, rehabType, createdAt])
+}
+
+model RehabContraindication {
+  id          String        @id @default(cuid())
+  templateId  String
+  movementZh  String
+  movementEn  String
+  noteZh      String?
+  noteEn      String?
+  startWeek   Int?
+  endWeek     Int?
+  severity    String        @default("high")
+  sortOrder   Int           @default(0)
+  createdAt   DateTime      @default(now())
+  template    RehabTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@index([templateId])
+}
+
+model RehabTemplatePhase {
+  id             String                  @id @default(cuid())
+  templateId     String
+  sortOrder      Int                     @default(0)
+  nameZh         String
+  nameEn         String
+  weekLabel      String?
+  startWeek      Int?
+  endWeek        Int?
+  goalsZh        String?
+  goalsEn        String?
+  precautionZh   String?
+  precautionEn   String?
+  progressionZh  String?
+  progressionEn  String?
+  createdAt      DateTime                @default(now())
+  template       RehabTemplate           @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  exercises      RehabTemplateExercise[]
+
+  @@index([templateId])
+  @@index([sortOrder])
 }
 
 model RehabTemplateDescription {
@@ -119,23 +181,38 @@ model RehabTemplateDescription {
 }
 
 model RehabTemplateExercise {
-  id               String        @id @default(cuid())
+  id               String              @id @default(cuid())
   templateId       String
   exerciseId       String
+  phaseId          String?
   dailyFrequencyZh String?
   dailyFrequencyEn String?
   setsRepsZh       String?
   setsRepsEn       String?
   durationSeconds  Int?
-  sortOrder        Int           @default(0)
+  holdZh           String?
+  holdEn           String?
+  romTargetZh      String?
+  romTargetEn      String?
+  rangeLimitZh     String?
+  rangeLimitEn     String?
+  compensationZh   String?
+  compensationEn   String?
+  aiEvaluable      String?
+  aiTargetAngle    String?
+  aiAngleDirection String?
+  weeklyFrequency  Int?
+  sortOrder        Int                 @default(0)
   endWeek          Int
   intervalDays     Int?
   scheduledDays    Json?
   startWeek        Int
-  exercise         Exercise      @relation(fields: [exerciseId], references: [id])
-  template         RehabTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  exercise         Exercise            @relation(fields: [exerciseId], references: [id])
+  template         RehabTemplate       @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  phase            RehabTemplatePhase? @relation(fields: [phaseId], references: [id], onDelete: SetNull)
 
   @@index([templateId])
+  @@index([phaseId])
 }
 
 model FitnessTemplate {

@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { getMe, updateProfile, type LoginData, login, register, type RegisterData, setAuthToken, logout } from '@/lib/api'
+import { getMe, updateProfile, type LoginData, login, register, type RegisterData, setAuthToken, logout, getAuthToken } from '@/lib/api'
 
 const queryKeys = {
   user: {
@@ -18,6 +18,7 @@ export function useUserProfile() {
     select: (data) => data.user,
     staleTime: 10 * 60 * 1000, // 10 分钟
     retry: false, // 失败不重试
+    enabled: !!getAuthToken(), // 未登录不发请求（避免游客 401 噪音）
     placeholderData: (previousData) => previousData, // 保持上一页数据，避免 loading 闪烁
   })
 }

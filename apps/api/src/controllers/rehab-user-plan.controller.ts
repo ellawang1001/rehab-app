@@ -121,19 +121,17 @@ export async function generateRehabPlan(req: Request, res: Response): Promise<vo
 
       // Create UserPlanExercise records
       for (const te of allTemplateExercises) {
-        // Parse frequency for backward compatibility
-        let weeklyFreq: number | null = null
-        if (te.dailyFrequencyZh) {
-          const numStr = te.dailyFrequencyZh.replace(/[^0-9]/g, '')
-          const parsed = parseInt(numStr)
+        // 排班频次：优先用复核好的 weeklyFrequency；
+        // 缺省再尝试从频次文字解析；都没有则按"每天"(7)兜底。
+        let weeklyFreq: number | null = (te as any).weeklyFrequency ?? null
+        if ((weeklyFreq === null || weeklyFreq <= 0) && te.dailyFrequencyZh) {
+          const parsed = parseInt(te.dailyFrequencyZh.replace(/[^0-9]/g, ''))
           weeklyFreq = isNaN(parsed) ? null : parsed
         }
+        if (weeklyFreq === null || weeklyFreq <= 0) weeklyFreq = 7 // 兜底：每天
 
-        // Calculate scheduledDays for weekly mode fallback
-        let scheduledDays: number[] | undefined = undefined
-        if (weeklyFreq !== null && weeklyFreq > 0) {
-          scheduledDays = calculateScheduledDays(weeklyFreq)
-        }
+        // Calculate scheduledDays（7→每天、4→[0,1,3,4]、3→[0,2,4]）
+        const scheduledDays: number[] = calculateScheduledDays(weeklyFreq)
 
         // Select fields based on language preference
         const reps = isEnglish ? (te.setsRepsEn || te.setsRepsZh) : te.setsRepsZh

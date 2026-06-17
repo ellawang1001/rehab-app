@@ -1,6 +1,10 @@
+import crypto from 'crypto'
 import { Request, Response } from 'express'
 import { prisma } from '../lib/prisma.js'
 import { hashPassword, verifyPassword, generateToken, needsHashUpgrade, rehashPassword } from '../utils/token.js'
+import { sendPasswordResetCode } from '../lib/mail.js'
+
+const RESET_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /**
  * 用户注册
@@ -333,6 +337,109 @@ export async function refreshToken(req: Request, res: Response): Promise<void> {
       message: error instanceof Error ? error.message : '未知错误',
       stack: error instanceof Error ? error.stack : undefined,
     })
+    res.status(500).json({ error: '服务器错误' })
+  }
+}
+
+/**
+ * 忘记密码：向邮箱发送 6 位验证码
+ * POST /api/auth/forgot-password
+ * 无论邮箱是否存在都返回 200（防邮箱枚举）
+ */
+export async function forgotPassword(req: Request, res: Response): Promise<void> {
+  try {
+    const { email } = req.body
+    if (!email || !RESET_EMAIL_REGEX.test(email)) {
+      res.status(400).json({ error: '邮箱格式不正确' })
+      return
+    }
+    const genericMsg = '如果该邮箱已注册，验证码已发送，请查收邮件'
+    const user = await prisma.user.findUnique({ where: { email } })
+    if (!user) {
+      // 防枚举：邮箱不存在也返回相同成功消息
+      res.json({ message: genericMsg })
+      return
+    }
+
+    const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0')
+    const codeHash = await hashPassword(code)
+    const expiry = new Date(Date.now() + 15 * 60 * 1000) // 15 分钟
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { resetCodeHash: codeHash, resetCodeExpiry: expiry, resetCodeAttempts: 0 },
+    })
+
+    try {
+      await sendPasswordResetCode(user.email, user.name || user.email.split('@')[0], code, user.languagePreference)
+    } catch (e) {
+      // 邮件失败不向前端区分（防枚举），仅记录
+      console.error('重置验证码邮件发送失败:', e instanceof Error ? e.message : e)
+    }
+
+    res.json({ message: genericMsg })
+  } catch (error) {
+    console.error('忘记密码失败:', error instanceof Error ? error.message : error)
+    res.status(500).json({ error: '服务器错误' })
+  }
+}
+
+/**
+ * 重置密码：校验验证码并设置新密码，成功后返回 token 自动登录
+ * POST /api/auth/reset-password
+ */
+export async function resetPassword(req: Request, res: Response): Promise<void> {
+  try {
+    const { email, code, newPassword } = req.body
+    if (!email || !code || !newPassword) {
+      res.status(400).json({ error: '邮箱、验证码和新密码都是必填项' })
+      return
+    }
+    if (typeof newPassword !== 'string' || newPassword.length < 5) {
+      res.status(400).json({ error: '密码长度至少为 5 位' })
+      return
+    }
+
+    const user = await prisma.user.findUnique({ where: { email } })
+    if (!user || !user.resetCodeHash || !user.resetCodeExpiry) {
+      res.status(400).json({ error: '验证码无效或已过期，请重新获取' })
+      return
+    }
+    if (user.resetCodeExpiry.getTime() < Date.now()) {
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { resetCodeHash: null, resetCodeExpiry: null, resetCodeAttempts: 0 },
+      })
+      res.status(400).json({ error: '验证码已过期，请重新获取' })
+      return
+    }
+    if (user.resetCodeAttempts >= 5) {
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { resetCodeHash: null, resetCodeExpiry: null, resetCodeAttempts: 0 },
+      })
+      res.status(400).json({ error: '尝试次数过多，请重新获取验证码' })
+      return
+    }
+
+    const ok = await verifyPassword(code, user.resetCodeHash)
+    if (!ok) {
+      await prisma.user.update({ where: { id: user.id }, data: { resetCodeAttempts: { increment: 1 } } })
+      res.status(400).json({ error: '验证码错误' })
+      return
+    }
+
+    const passwordHash = await hashPassword(newPassword)
+    const updated = await prisma.user.update({
+      where: { id: user.id },
+      data: { passwordHash, resetCodeHash: null, resetCodeExpiry: null, resetCodeAttempts: 0, lastLoginAt: new Date() },
+      select: { id: true, email: true, name: true, role: true, languagePreference: true, createdAt: true },
+    })
+
+    const token = generateToken({ userId: updated.id, email: updated.email, role: updated.role })
+    res.json({ message: '密码已重置', user: updated, token })
+  } catch (error) {
+    console.error('重置密码失败:', error instanceof Error ? error.message : error)
     res.status(500).json({ error: '服务器错误' })
   }
 }

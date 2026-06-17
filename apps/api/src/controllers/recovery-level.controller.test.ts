@@ -279,7 +279,7 @@ describe('RecoveryLevel Controller', () => {
         .set('Authorization', `Bearer ${userToken}`)
         .send({ userPlanId: plan.id, recoveryLevel: 80 })
       expect(res.status).toBe(400)
-      expect(res.body.error).toBe('只能为已完成的康复计划输入恢复程度')
+      expect(res.body.error).toBe('只能为已完成的训练计划输入恢复程度')
     })
   })
 

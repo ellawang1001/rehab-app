@@ -9,7 +9,10 @@ export async function getAvailableExercises(req: Request, res: Response) {
   try {
     const { bodyPart } = req.query
 
-    const where: Record<string, unknown> = { isActive: true }
+    // 只列「被动作真正引用」的配置（Exercise.aiCoachConfigId 为唯一真相）：
+    // 裁剪到严格集后，未被引用的孤儿配置 / HIP 配置不再出现在 AI 教练页，
+    // 与计划详情页的 AI 能力保持一致。
+    const where: Record<string, unknown> = { isActive: true, Exercise: { some: {} } }
     if (bodyPart && typeof bodyPart === 'string') {
       where.bodyPart = bodyPart
     }

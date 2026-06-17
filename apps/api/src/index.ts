@@ -5,6 +5,7 @@ import dotenv from 'dotenv'
 import path from 'path'
 import authRoutes from './routes/auth.routes.js'
 import exerciseRoutes from './routes/exercises.routes.js'
+import userExerciseRoutes from './routes/user-exercises.routes.js'
 import rehabPlanRoutes from './routes/rehab-plans.routes.js'
 import checkinRoutes from './routes/checkins.routes.js'
 import adminRoutes from './routes/admin.routes.js'
@@ -161,6 +162,7 @@ app.get('/', (req, res) => {
 // 注册路由
 app.use('/api/auth', authRoutes)
 app.use('/api/admin/exercises', exerciseRoutes)
+app.use('/api/exercises', userExerciseRoutes)
 app.use('/api/rehab-plans', rehabPlanRoutes)
 app.use('/api/user/checkins', checkinRoutes)
 app.use('/api/admin', adminRoutes)

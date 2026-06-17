@@ -54,6 +54,90 @@ export async function getExercises(req: Request, res: Response) {
 }
 
 /**
+ * 用户端：按部位获取动作列表（只读、只返回展示需要的字段）
+ * GET /api/exercises?bodyPart=KNEE&type=REHAB
+ */
+export async function listExercisesByBodyPart(req: Request, res: Response) {
+  try {
+    const { bodyPart, type } = req.query
+    const where: any = { isActive: true }
+    if (bodyPart) where.bodyPart = String(bodyPart).toUpperCase()
+    if (type) where.type = type as string
+
+    const exercises = await prisma.exercise.findMany({
+      where,
+      select: {
+        id: true,
+        nameZh: true,
+        nameEn: true,
+        descriptionZh: true,
+        descriptionEn: true,
+        precautionZh: true,
+        precautionEn: true,
+        workingMuscleZh: true,
+        workingMuscleEn: true,
+        postureZh: true,
+        postureEn: true,
+        bodyPart: true,
+        mediaUrl: true,
+        lottieUrl: true,
+        videoUrl: true,
+        aiCoachConfigId: true,
+      },
+      orderBy: { nameZh: 'asc' },
+    })
+
+    res.json({ exercises })
+  } catch (error) {
+    console.error('获取部位动作列表失败:', {
+      message: error instanceof Error ? error.message : '未知错误',
+    })
+    res.status(500).json({ error: '获取部位动作列表失败' })
+  }
+}
+
+/**
+ * 用户端：获取单个动作详情（只读、展示字段）
+ * GET /api/exercises/:id
+ */
+export async function getExerciseByIdPublic(req: Request, res: Response): Promise<void> {
+  try {
+    const { id } = req.params
+    const exercise = await prisma.exercise.findFirst({
+      where: { id, isActive: true },
+      select: {
+        id: true,
+        nameZh: true,
+        nameEn: true,
+        descriptionZh: true,
+        descriptionEn: true,
+        precautionZh: true,
+        precautionEn: true,
+        workingMuscleZh: true,
+        workingMuscleEn: true,
+        postureZh: true,
+        postureEn: true,
+        bodyPart: true,
+        mediaUrl: true,
+        lottieUrl: true,
+        videoUrl: true,
+        aiCoachConfigId: true,
+      },
+    })
+    if (!exercise) {
+      res.status(404).json({ error: '动作不存在' })
+      return
+    }
+    res.json({ exercise })
+  } catch (error) {
+    console.error('获取动作详情失败:', {
+      message: error instanceof Error ? error.message : '未知错误',
+    })
+    res.status(500).json({ error: '获取动作详情失败' })
+  }
+}
+
+/**
  * 获取单个动作详情
  * GET /api/admin/exercises/:id
  */

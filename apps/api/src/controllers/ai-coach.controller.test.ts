@@ -19,6 +19,8 @@ describe('AiCoach Controller', () => {
   let config2Id: string // KNEE
   let configInactiveId: string
   let phaseStandardW4Id: string
+  let aiExId1: string // 关联 c1 的动作
+  let aiExId2: string // 关联 c2 的动作
 
   const anyPrisma = prisma as any
 
@@ -63,6 +65,16 @@ describe('AiCoach Controller', () => {
     })
     config2Id = c2.id
 
+    // 关联动作（新契约：/exercises 只返回被动作引用的配置）
+    const ex1 = await prisma.exercise.create({
+      data: { nameZh: 'AiShoulderFlexEx', nameEn: 'AiShoulderFlexEx', type: 'REHAB', descriptionZh: 'd', descriptionEn: 'd', aiCoachConfigId: c1.id },
+    })
+    const ex2 = await prisma.exercise.create({
+      data: { nameZh: 'AiKneeExtEx', nameEn: 'AiKneeExtEx', type: 'REHAB', descriptionZh: 'd', descriptionEn: 'd', aiCoachConfigId: c2.id },
+    })
+    aiExId1 = ex1.id
+    aiExId2 = ex2.id
+
     const cInactive = await anyPrisma.aiCoachExerciseConfig.create({
       data: {
         exerciseNameZh: 'AiInactive', exerciseNameEn: 'AiInactive',
@@ -97,6 +109,8 @@ describe('AiCoach Controller', () => {
     await anyPrisma.aiCoachPhaseStandard.deleteMany({
       where: { configId: { in: [config1Id, config2Id, configInactiveId] } },
     })
+    // 先删关联动作（FK），再删配置
+    await prisma.exercise.deleteMany({ where: { id: { in: [aiExId1, aiExId2] } } })
     await anyPrisma.aiCoachExerciseConfig.deleteMany({
       where: { id: { in: [config1Id, config2Id, configInactiveId] } },
     })

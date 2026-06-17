@@ -67,3 +67,17 @@ apps/web/ios/App/App/public/
 apps/web/ios/App/App.xcworkspace/xcuserdata/
 apps/web/ios/App/App.xcodeproj/xcuserdata/
 apps/web/ios/App/App.xcodeproj/project.xcworkspace/xcuserdata/
+
+# 临时/草稿，不入仓（本会话明确）
+tmp/
+.icon-gen/
+spike/
+*.tar.gz
+# Puppeteer 截图 / 一次性脚本等临时产物（约定 _ 前缀）
+_*.png
+_*.cjs
+
+# 内容源 CSV：catalog JSON 已落 apps/api，部署/CI 不需要它（本会话决定不入仓）
+content-review/
+# App Store 截图（大图交付物，不进仓库）
+store-screenshots/

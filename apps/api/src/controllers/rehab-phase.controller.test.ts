@@ -189,7 +189,7 @@ describe('RehabPhase Controller', () => {
         .send({ nameZh: '测试阶段' })
 
       expect(res.status).toBe(404)
-      expect(res.body.error).toBe('康复阶段不存在')
+      expect(res.body.error).toBe('训练阶段不存在')
     })
   })
 
@@ -203,7 +203,7 @@ describe('RehabPhase Controller', () => {
         .set('Authorization', `Bearer ${adminToken}`)
 
       expect(res.status).toBe(200)
-      expect(res.body.message).toBe('康复阶段删除成功')
+      expect(res.body.message).toBe('训练阶段删除成功')
 
       const after = await prisma.rehabPhase.findUnique({ where: { id: phase.id } })
       expect(after).toBeNull()

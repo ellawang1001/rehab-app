@@ -1,6 +1,6 @@
 # GymLog API · Aliyun China Deployment Guide
 
-> Deploy the backend API to an Aliyun server (Hangzhou 47.114.113.75), serving `https://api.gymlog.cn` externally.
+> Deploy the backend API to an Aliyun server (Hangzhou 121.41.166.31), serving `https://api.gymlog.cn` externally.
 
 ---
 
@@ -19,7 +19,7 @@ Server Preparation (can be done before filing)
   └─ 4. clone the project code to /opt/gymlog
 
 Going Live (after filing approval)
-  ├─ 5. Point domain api.gymlog.cn to 47.114.113.75
+  ├─ 5. Point domain api.gymlog.cn to 121.41.166.31
   ├─ 6. Fill in .env.production
   ├─ 7. Run deploy.sh
   └─ 8. Run init-ssl.sh
@@ -31,7 +31,7 @@ Going Live (after filing approval)
 
 ### 1. SSH Login
 ```bash
-ssh ubuntu@47.114.113.75
+ssh ubuntu@121.41.166.31
 ```
 
 ### 2. Install Docker + Compose
@@ -42,7 +42,7 @@ curl -fsSL https://get.docker.com | sudo sh -s -- --mirror Aliyun
 # Add the ubuntu user to the docker group (avoid sudo every time)
 sudo usermod -aG docker ubuntu
 # Re-login to take effect
-exit && ssh ubuntu@47.114.113.75
+exit && ssh ubuntu@121.41.166.31
 
 # Verify
 docker --version
@@ -107,7 +107,7 @@ git clone https://github.com/zwshbb/rehab-app.git .
 Aliyun DNS Console → `gymlog.cn` → Add record:
 | Host Record | Type | Value | TTL |
 |---|---|---|---|
-| `api` | A | `47.114.113.75` | 600 |
+| `api` | A | `121.41.166.31` | 600 |
 
 > Use `dig api.gymlog.cn` or https://www.ipaddress.com/dns-lookup/ to verify whether it has taken effect after 5-10 minutes
 
@@ -144,7 +144,7 @@ The script will:
 5. Start nginx (HTTP-only, for SSL application)
 6. Health check
 
-When done, `curl http://47.114.113.75/health` should return 200.
+When done, `curl http://121.41.166.31/health` should return 200.
 
 ### Step 4: Apply for SSL Certificate + Switch to HTTPS
 ```bash

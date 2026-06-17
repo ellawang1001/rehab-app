@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { getNotificationPreferences, updateNotificationPreferences } from '@/lib/notifications.api'
+import { getAuthToken } from '@/lib/api'
 
 const queryKeys = {
   preferences: ['notificationPreferences'] as const,
@@ -14,6 +15,7 @@ export function useNotificationPreferences() {
     queryFn: getNotificationPreferences,
     select: (data) => data.preferences,
     staleTime: 10 * 60 * 1000, // 10 分钟缓存
+    enabled: !!getAuthToken(), // 未登录不发请求（避免游客 401 噪音）
   })
 }
 

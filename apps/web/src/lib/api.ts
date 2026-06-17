@@ -192,6 +192,30 @@ export async function login(data: LoginData): Promise<AuthResponse> {
 }
 
 /**
+ * 忘记密码：请求发送重置验证码
+ */
+export async function forgotPassword(email: string): Promise<{ message: string }> {
+  const response = await fetchWithRetry(`${API_BASE_URL}/api/auth/forgot-password`, {
+    method: 'POST',
+    ...getOptions(),
+    body: JSON.stringify({ email }),
+  })
+  return handleResponse<{ message: string }>(response)
+}
+
+/**
+ * 重置密码：用验证码设置新密码（成功返回 token 自动登录）
+ */
+export async function resetPassword(data: { email: string; code: string; newPassword: string }): Promise<AuthResponse> {
+  const response = await fetchWithRetry(`${API_BASE_URL}/api/auth/reset-password`, {
+    method: 'POST',
+    ...getOptions(),
+    body: JSON.stringify(data),
+  })
+  return handleResponse<AuthResponse>(response)
+}
+
+/**
  * 用户登出
  */
 export function logout(): void {

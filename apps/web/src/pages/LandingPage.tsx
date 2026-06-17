@@ -30,17 +30,16 @@ export default function LandingPage() {
     setBrowserCheckResult(result)
   }, [])
 
-  // 认证检查与重定向
+  // 重定向：管理员 → 后台；其余（含未登录游客）→ 动作页（游客可浏览）。
+  // 仅在浏览器兼容性通过后跳转，不兼容时下方拦截弹窗仍会显示。
   useEffect(() => {
-    if (!loading && isAuthenticated) {
-      if (user?.role === 'ADMIN') {
-        navigate('/admin/dashboard', { replace: true })
-      } else {
-        navigate('/dashboard', { replace: true })
-      }
-      return
+    if (loading || browserCheckResult === null || !browserCheckResult.pass) return
+    if (isAuthenticated && user?.role === 'ADMIN') {
+      navigate('/admin/dashboard', { replace: true })
+    } else {
+      navigate('/library', { replace: true })
     }
-  }, [isAuthenticated, loading, user, navigate])
+  }, [isAuthenticated, loading, user, navigate, browserCheckResult])
 
   // Loading 状态（包括浏览器检测）
   if (loading || browserCheckResult === null) {
