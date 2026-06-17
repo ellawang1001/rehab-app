@@ -17,9 +17,7 @@ if [ "$DB_STATE" = "NO" ] || [ "$DB_STATE" = "NO_TABLE" ]; then
     echo "❌ Fresh setup failed! Not starting API."
     exit 1
   fi
-  echo "✅ Fresh setup done."
-  echo "🚀 Starting API server..."
-  exec node apps/api/dist/index.js
+  echo "✅ Fresh setup done — continuing to normal startup (idempotent)."
 fi
 # 到这里：YES（已初始化）或 ERR（查不了）—— 两种都不重建，绝不清库
 if [ "$DB_STATE" = "YES" ]; then
@@ -76,6 +74,12 @@ echo "✅ AI coach configs seeded!"
 # seed.ts 会把关联铺成宽集，这里数据驱动地裁回严格集；幂等，每次重启都校正。
 echo "🎯 Pruning AI links to the strict set..."
 cd apps/api && npx tsx scripts/prune-ai-to-strict.ts || echo "⚠️ prune-ai-to-strict failed (non-fatal)"
+cd /app
+
+# 上传 lottie 到对象存储（海外 Cloudinary / 中国 OSS）并把 lottieUrl 改成绝对地址。
+# 幂等（已是绝对地址就跳过）；非致命（缺凭据不阻塞 API 启动，动图缺失但不崩，有容错）。
+echo "🎞️ Uploading lottie media to object storage..."
+cd apps/api && npx tsx scripts/upload-lottie.ts || echo "⚠️ upload-lottie failed (non-fatal)"
 cd /app
 
 # 确保 admin / app-review 账号存在且语言正确（幂等 upsert；非致命）

@@ -40,17 +40,8 @@ RUN npm install --workspaces
 # 全局安装 Prisma CLI
 RUN npm install -g prisma
 
-# 缓存破坏：Railway BuildKit 不会因 .dockerignore 改动让下面的 COPY . . 失效，
-# 导致旧的(无 lottie)源码层被复用。改下面这个值即可强制重新 COPY 源码（含 lottie 媒体）。
-RUN echo "source-copy-rev=2026-06-17-media"
-
 # 复制所有源代码
 COPY . .
-
-# 显式再 COPY 一次 lottie 媒体。Railway BuildKit 有时整层复用旧的 COPY . .（漏掉新增媒体），
-# 这条独立 COPY 的缓存键 = lottie 文件内容哈希，能确保 68 个动图确实进镜像。
-# （本地已验证当前 .dockerignore 下 lottie 在构建上下文中，不会 "not found"。）
-COPY apps/api/uploads/lottie ./apps/api/uploads/lottie
 
 # 构建 API（Prisma Client 由 build 脚本内 `prisma generate` 生成）
 WORKDIR /app/apps/api
