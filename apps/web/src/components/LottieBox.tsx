@@ -22,8 +22,13 @@ export default function LottieBox({
     setData(null)
     if (!src) return
     fetch(src)
-      .then((r) => r.json())
-      .then((j) => alive && setData(j))
+      .then((r) => (r.ok ? r.json() : null)) // 404/500 等不解析，避免拿到错误体
+      .then((j) => {
+        // 必须像 Lottie 动画（有 layers 数组），否则 lottie 读 layers.length 会崩
+        if (alive && j && typeof j === 'object' && Array.isArray((j as { layers?: unknown }).layers)) {
+          setData(j)
+        }
+      })
       .catch(() => {})
     return () => {
       alive = false

@@ -3,6 +3,10 @@ import cors from 'cors'
 import helmet from 'helmet'
 import dotenv from 'dotenv'
 import path from 'path'
+import { fileURLToPath } from 'url'
+
+// uploads 目录相对编译产物定位，跨环境一致（本地 apps/api、Railway /app/apps/api、阿里云 /app）
+const UPLOADS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '../uploads')
 import authRoutes from './routes/auth.routes.js'
 import exerciseRoutes from './routes/exercises.routes.js'
 import userExerciseRoutes from './routes/user-exercises.routes.js'
@@ -52,7 +56,7 @@ app.use('/uploads', (req, res, next) => {
   res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin')
   next()
 })
-app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')))
+app.use('/uploads', express.static(UPLOADS_DIR))
 
 // 始终允许的官方域名（生产部署地址）
 const alwaysAllowedOrigins = [

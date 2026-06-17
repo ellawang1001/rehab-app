@@ -20,7 +20,8 @@ store-screenshots
 apps/web/dist
 
 # 运行时上传目录（生产用 OSS；镜像会新建空目录），构建不需要
-apps/api/uploads
+apps/api/uploads/*
+!apps/api/uploads/lottie
 # 测试覆盖率产物
 **/coverage
 
