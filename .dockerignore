@@ -19,9 +19,8 @@ apps/web/.env*
 store-screenshots
 apps/web/dist
 
-# 运行时上传目录（生产用 OSS；镜像会新建空目录），构建不需要
-apps/api/uploads/*
-!apps/api/uploads/lottie
+# 运行时上传：只带 lottie（主用媒体 ~1.4MB，已入 git）；gif 走 OSS/Cloudinary，不入镜像
+apps/api/uploads/*.gif
 # 测试覆盖率产物
 **/coverage
 

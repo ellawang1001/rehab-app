@@ -131,7 +131,12 @@ app.use(express.urlencoded({ extended: true, limit: '1mb' }))
 
 // Health check
 app.get('/health', (_req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString() })
+  res.json({
+    status: 'ok',
+    timestamp: new Date().toISOString(),
+    commit: process.env.RAILWAY_GIT_COMMIT_SHA?.slice(0, 7) || process.env.GIT_COMMIT_SHA?.slice(0, 7) || 'unknown',
+    uploadsDir: UPLOADS_DIR,
+  })
 })
 
 // 根路径：主域（gymlog.cn / www.gymlog.cn）返回中文落地页（备案合规：公安会访问主域看内容）；
