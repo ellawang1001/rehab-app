@@ -69,12 +69,14 @@ EOF
 sudo systemctl restart docker
 ```
 
-### 4. Create Project Directory + clone code
+### 4. Create Project Directory + upload code
+The repo is **private**, so the server cannot `git clone/pull` it without a deploy
+key. Code is shipped by packaging it locally and uploading the archive (see
+"Deploy a New Version" below for the exact commands).
 ```bash
 sudo mkdir -p /opt/gymlog
 sudo chown ubuntu:ubuntu /opt/gymlog
-cd /opt/gymlog
-git clone https://github.com/ellawang1001/rehab-app.git .
+# then upload + extract the tarball into /opt/gymlog (see below)
 ```
 
 ### 5. Create Aliyun OSS Bucket (China file storage)
@@ -170,19 +172,33 @@ docker compose -f docker-compose.production.yml exec api npx tsx scripts/init-ad
 
 ## 🔄 Routine Operations
 
-### Deploy a New Version (pull the latest code from the main branch)
-```bash
-cd /opt/gymlog/apps/api/deploy/aliyun
-bash scripts/update.sh
-```
-The script automatically: backs up the database → pulls code → rebuilds → rolling restart → health check.
+### Deploy a New Version (package locally, upload, rebuild)
+The repo is private, so the server pulls nothing — ship the code as a tarball.
 
-> First, make sure the repo remote points at the canonical repo:
-> ```bash
-> cd /opt/gymlog && git remote -v
-> # if it still points at an old account, repoint it:
-> git remote set-url origin https://github.com/ellawang1001/rehab-app.git
-> ```
+**On your local machine** (in the repo root):
+```bash
+# clean, slim archive of just what the API build needs (~450KB, no node_modules/.git/.env)
+git archive --format=tar.gz -o gymlog-cn.tar.gz HEAD -- \
+  package.json package-lock.json .dockerignore apps/api apps/web/package.json
+scp gymlog-cn.tar.gz ubuntu@121.41.166.31:/tmp/
+```
+
+**On the server:**
+```bash
+# extract over the project (does NOT touch .env.production / backups / logs)
+tar xzf /tmp/gymlog-cn.tar.gz -C /opt/gymlog
+
+cd /opt/gymlog/apps/api/deploy/aliyun
+# back up the DB first (update.sh's backup step, run standalone)
+docker compose -f docker-compose.production.yml exec -T postgres \
+    sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' | gzip > "backups/db_$(date +%Y%m%d_%H%M%S).sql.gz"
+# rebuild + rolling restart the API
+docker compose -f docker-compose.production.yml build api
+docker compose -f docker-compose.production.yml up -d --no-deps api
+```
+
+> `scripts/update.sh` is the git-pull flow and only works if the server is later
+> given a GitHub deploy key. Until then, use the tarball method above.
 
 ### Rebuild the Content Library (fresh seed + upload Lottie to OSS)
 > ⚠️ This **wipes** the database and reloads it from the committed content
@@ -202,11 +218,13 @@ and the OSS keys apply), runs the full fresh-setup pipeline against the internal
 Postgres, then rewrites every `lottieUrl` to an absolute OSS URL.
 
 ### Roll Back to the Previous Version
+Re-upload a tarball built from an older commit and rebuild, or restore the DB
+backup taken before the deploy:
 ```bash
-cd /opt/gymlog
-git reset --hard HEAD~1
-cd apps/api/deploy/aliyun
-bash scripts/update.sh
+cd /opt/gymlog/apps/api/deploy/aliyun
+gunzip -c backups/db_<timestamp>.sql.gz | \
+    docker compose -f docker-compose.production.yml exec -T postgres psql -U gymlog gymlog
+docker compose -f docker-compose.production.yml up -d --no-deps api
 ```
 
 ### View Logs
