@@ -87,6 +87,11 @@ echo "👤 Ensuring admin / app-review accounts..."
 cd apps/api && npx tsx scripts/seed-users.ts || echo "⚠️ seed-users failed (non-fatal)"
 cd /app
 
+# 计划名中性化（去手术/医疗术语）；幂等（已是新名则跳过）；非致命
+echo "🏷️ Normalizing plan names..."
+cd apps/api && npx tsx scripts/update-plan-names.ts || echo "⚠️ update-plan-names failed (non-fatal)"
+cd /app
+
 # 启动 API server
 echo "🚀 Starting API server..."
 exec node apps/api/dist/index.js
