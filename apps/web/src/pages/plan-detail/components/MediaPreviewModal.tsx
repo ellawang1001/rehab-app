@@ -23,7 +23,7 @@ export const MediaPreviewModal = React.memo(({
       <div className="bg-white rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
         <div className="p-4 border-b flex items-center justify-between">
           <h3 className="text-lg font-medium">
-            {previewMedia.type === 'video' ? '视频演示' : '图片演示'} - {previewMedia.exerciseName}
+            {previewMedia.type === 'video' ? t('planDetail.videoDemo') : t('planDetail.imageDemo')} - {previewMedia.exerciseName}
           </h3>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -52,7 +52,7 @@ export const MediaPreviewModal = React.memo(({
         </div>
 
         <div className="p-4 border-t flex justify-end">
-          <Button onClick={onClose} variant="outline">关闭</Button>
+          <Button onClick={onClose} variant="outline">{t('planDetail.resultClose')}</Button>
         </div>
       </div>
     </div>
