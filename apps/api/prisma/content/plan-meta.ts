@@ -56,10 +56,10 @@ export const PLAN_META: PlanMeta[] = [
   {
     id: 'acl-reconstruction',
     bodyPart: 'KNEE',
-    variantLabelZh: '自体（基线）/ 异体（整体后移约4–6周，进阶更保守）',
-    variantLabelEn: 'Autograft (baseline) / Allograft (timeline shifted ~4–6 weeks later, more conservative)',
+    variantLabelZh: '基线版 / 较慢版（整体后移约4–6周，进阶更保守）',
+    variantLabelEn: 'Baseline / Slower track (timeline shifted ~4–6 weeks later, more conservative)',
     totalWeeks: 24,
-    sourceRef: 'MOON · MGH/BWH · JOSPT 2017 膝CPG · ACL-SPORTS',
+    sourceRef: '',
     contraindication: {
       movementZh: '保护膝完全伸直；早期避免急转、旋扭、急停变向',
       movementEn: 'Protect full knee extension; avoid twisting, pivoting and cutting early on',
@@ -124,10 +124,10 @@ export const PLAN_META: PlanMeta[] = [
   {
     id: 'rotator-cuff-repair',
     bodyPart: 'SHOULDER',
-    variantLabelZh: '小中型撕裂（基线）/ 大-巨大型（整体后移6–8周：前6周保护下被动，主动活动约6周，力量约12周）',
-    variantLabelEn: 'Small/medium tear (baseline) / Large-massive tear (shifted 6–8 weeks later: protected passive for first 6 weeks, AROM ~week 6, strengthening ~week 12)',
+    variantLabelZh: '基线版 / 较慢版（整体后移6–8周：前6周仅被动活动，主动活动约6周起，力量约12周起）',
+    variantLabelEn: 'Baseline / Slower track (shifted 6–8 weeks later: passive only for the first 6 weeks, active motion from ~week 6, strengthening from ~week 12)',
     totalWeeks: 24,
-    sourceRef: 'ASES/ASSET 共识(Thigpen 2016) · AAOS 2019 · MGH',
+    sourceRef: '',
     contraindication: {
       movementZh: '怕「主动抬」：起步避免主动外展 / 主动抬举手臂；早期不撑手负重',
       movementEn: 'Beware active lifting: avoid active abduction / actively raising the arm at the start; no early weight-bearing through the hand',
@@ -184,10 +184,10 @@ export const PLAN_META: PlanMeta[] = [
   {
     id: 'shoulder-instability',
     bodyPart: 'SHOULDER',
-    variantLabelZh: '前向 Bankart（基线）；Latarjet / 开放 / 后向不稳另议',
-    variantLabelEn: 'Anterior Bankart (baseline); Latarjet / open / posterior instability handled separately',
+    variantLabelZh: '前向型（基线）；其他类型另议',
+    variantLabelEn: 'Anterior type (baseline); other types handled separately',
     totalWeeks: 20,
-    sourceRef: 'BWH 关节镜前向稳定(Carlson/Millett/Wilcox)',
+    sourceRef: '',
     contraindication: {
       movementZh: '怕「外展 + 外旋」组合：起步避免该组合；前4个月避免投掷与过头发力',
       movementEn: 'Beware the abduction + external-rotation combination: avoid it at the start; no throwing or overhead power for the first 4 months',
@@ -237,10 +237,10 @@ export const PLAN_META: PlanMeta[] = [
   {
     id: 'total-hip-arthroplasty',
     bodyPart: 'HIP',
-    variantLabelZh: '后入路 / 前入路（禁忌方向相反）',
-    variantLabelEn: 'Posterior approach / Anterior approach (opposite precaution directions)',
+    variantLabelZh: 'A类 / B类（禁忌方向相反，以专业人员指导为准）',
+    variantLabelEn: 'Type A / Type B (opposite precaution directions; follow professional guidance)',
     totalWeeks: 16,
-    sourceRef: 'Brigham THA 2022 · OSU THA CPG 2022 · HSS',
+    sourceRef: '',
     contraindication: {
       movementZh: '按个人情况定方向：一类避免「屈髋>90° + 内收过中立 + 内旋」；另一类避免「过伸 + 外旋」；以专业人员指导为准',
       movementEn: 'Direction depends on your situation: one pattern avoids hip flexion >90° + adduction past midline + internal rotation; the other avoids extension past neutral + external rotation; follow your professional’s guidance',
@@ -287,10 +287,10 @@ export const PLAN_META: PlanMeta[] = [
   {
     id: 'ucl-reconstruction',
     bodyPart: 'ELBOW',
-    variantLabelZh: '重建（基线）；Internal Brace 修补回归更快，投掷者完全回归常需9–12个月',
-    variantLabelEn: 'Reconstruction (baseline); Internal Brace repair returns faster; throwers usually need 9–12 months for full return',
+    variantLabelZh: '基线版；加固版回归更快，投掷者完全回归常需9–12个月',
+    variantLabelEn: 'Baseline; the braced track returns faster; throwers usually need 9–12 months for full return',
     totalWeeks: 16,
-    sourceRef: 'MGH UCL · Andrews/Wilk · JOSPT 2019',
+    sourceRef: '',
     contraindication: {
       movementZh: '怕「外翻」：严格避免任何外翻应力；早期不做用力末端被动牵拉',
       movementEn: 'Beware valgus: strictly avoid any valgus stress; no forceful end-range passive stretching early',
@@ -338,10 +338,10 @@ export const PLAN_META: PlanMeta[] = [
   {
     id: 'wrist-arthroscopy',
     bodyPart: 'WRIST',
-    variantLabelZh: '关节镜清理（不限旋转、较快）/ TFCC修补（前约4周限前臂旋转，4–6周渐放开）',
-    variantLabelEn: 'Arthroscopic debridement (rotation unrestricted, faster) / TFCC repair (forearm rotation limited for ~4 weeks, gradually released by weeks 4–6)',
+    variantLabelZh: '清理版（不限旋转、较快）/ 限旋版（前约4周限前臂旋转，4–6周渐放开）',
+    variantLabelEn: 'Cleanup track (rotation unrestricted, faster) / Rotation-limited track (forearm rotation limited for ~4 weeks, gradually released by weeks 4–6)',
     totalWeeks: 12,
-    sourceRef: 'OHSU · UW Health/TCOMN TFCC · AAOS',
+    sourceRef: '',
     contraindication: {
       movementZh: '怕「前臂旋转」：前约4周严格限制前臂旋转；避免小指侧负荷',
       movementEn: 'Beware forearm rotation: strictly limit it for ~4 weeks; avoid little-finger-side loading',
@@ -377,10 +377,10 @@ export const PLAN_META: PlanMeta[] = [
   {
     id: 'acdf',
     bodyPart: 'NECK',
-    variantLabelZh: '前路 ACDF（基线）；后路怕屈曲牵张，方向相反、需单独建模',
-    variantLabelEn: 'Anterior ACDF (baseline); the posterior approach guards flexion-distraction (opposite direction) and is modeled separately',
+    variantLabelZh: '基线版；另一类型怕屈曲牵张，方向相反、需单独建模',
+    variantLabelEn: 'Baseline; the other type guards flexion-distraction (opposite direction) and is modeled separately',
     totalWeeks: 24,
-    sourceRef: 'OSU ACDF 2021 · JOSPT 2017 颈CPG · AOSpine',
+    sourceRef: '',
     contraindication: {
       movementZh: '怕「后伸」：避免颈部过度后伸 / 大幅旋转 / 被动牵伸；早期提重受限、避免过头举',
       movementEn: 'Beware extension: avoid excessive neck extension / large rotation / passive stretching; limited lifting early and no overhead lifting',
@@ -416,10 +416,10 @@ export const PLAN_META: PlanMeta[] = [
   {
     id: 'lumbar-microdiscectomy',
     bodyPart: 'LUMBAR',
-    variantLabelZh: '椎间盘切除（基线）；融合更严（提重到12周、12周内禁冲击）需单独建模',
-    variantLabelEn: 'Discectomy (baseline); fusion is stricter (lifting restricted to 12 weeks, no impact within 12 weeks) and modeled separately',
+    variantLabelZh: '基线版；较严版（提重限制到12周、12周内禁冲击）需单独建模',
+    variantLabelEn: 'Baseline; the stricter track restricts lifting to 12 weeks and no impact within 12 weeks, and is modeled separately',
     totalWeeks: 8,
-    sourceRef: 'Axis Spine Microdiscectomy · WD Hospital · JOSPT 2021 LBP CPG',
+    sourceRef: '',
     contraindication: {
       movementZh: 'BLT：避免弯腰（Bending）/ 提重（Lifting）/ 扭转（Twisting）；翻身时整体滚动下床；单次久坐受限',
       movementEn: 'BLT: avoid Bending / Lifting / Twisting; log-roll to get in and out of bed; limit prolonged sitting',
@@ -457,10 +457,10 @@ export const PLAN_META: PlanMeta[] = [
   {
     id: 'lateral-ankle-stabilization',
     bodyPart: 'ANKLE',
-    variantLabelZh: 'Internal Brace 加速版（第3天靴内负重、4周全主动活动、约14周跑跳）/ 传统版（0–2周非负重、内翻回避至约6周、扭转至约12周）',
-    variantLabelEn: 'Internal Brace accelerated (boot weight-bearing day 3, full AROM by week 4, running/jumping ~week 14) / Traditional (non-weight-bearing weeks 0–2, avoid inversion to ~week 6, twisting to ~week 12)',
+    variantLabelZh: '加速版（第3天靴内负重、4周全主动活动、约14周跑跳）/ 常规版（0–2周非负重、内翻回避至约6周、扭转至约12周）',
+    variantLabelEn: 'Accelerated (boot weight-bearing day 3, full active motion by week 4, running/jumping ~week 14) / Standard (non-weight-bearing weeks 0–2, avoid inversion to ~week 6, twisting to ~week 12)',
     totalWeeks: 24,
-    sourceRef: 'MGH Broström · BWH Modified Broström-Gould · JOSPT 2021 踝CPG · IJSPT',
+    sourceRef: '',
     contraindication: {
       movementZh: '怕「内翻 + 跖屈牵拉」：严格避免内翻和跖屈方向牵拉；早期避免主动内翻抗阻',
       movementEn: 'Beware inversion + plantarflexion stretch: strictly avoid inversion and plantarflexion-direction stretching; avoid active resisted inversion early',

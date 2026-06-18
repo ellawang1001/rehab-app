@@ -92,6 +92,11 @@ echo "🏷️ Normalizing plan names..."
 cd apps/api && npx tsx scripts/update-plan-names.ts || echo "⚠️ update-plan-names failed (non-fatal)"
 cd /app
 
+# 内容去医疗化 + 英文 polish（变体/禁忌/逐动作/sourceRef 等）；幂等；非致命
+echo "🧹 De-medicalizing content text..."
+cd apps/api && npx tsx scripts/update-content-text.ts || echo "⚠️ update-content-text failed (non-fatal)"
+cd /app
+
 # 启动 API server
 echo "🚀 Starting API server..."
 exec node apps/api/dist/index.js

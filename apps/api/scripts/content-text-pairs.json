@@ -1,0 +1,294 @@
+[
+  {
+    "o": "手指活动 / 肌腱滑动",
+    "n": "手指活动 / 滑动序列"
+  },
+  {
+    "o": "Finger ROM / Tendon Glide",
+    "n": "Finger ROM / Gliding Sequence"
+  },
+  {
+    "o": "手指屈伸 + 肌腱滑动序列。",
+    "n": "手指屈伸 + 滑动序列。"
+  },
+  {
+    "o": "Finger bending/straightening and tendon-gliding sequence.",
+    "n": "Finger bending/straightening and gliding sequence."
+  },
+  {
+    "o": "按肌腱滑动序列轻柔进行。",
+    "n": "按滑动序列轻柔进行。"
+  },
+  {
+    "o": "Follow the tendon-gliding sequence gently.",
+    "n": "Follow the gliding sequence gently."
+  },
+  {
+    "o": "自体（基线）/ 异体（整体后移约4–6周，进阶更保守）",
+    "n": "基线版 / 较慢版（整体后移约4–6周，进阶更保守）"
+  },
+  {
+    "o": "Autograft (baseline) / Allograft (timeline shifted ~4–6 weeks later, more conservative)",
+    "n": "Baseline / Slower track (timeline shifted ~4–6 weeks later, more conservative)"
+  },
+  {
+    "o": "MOON · MGH/BWH · JOSPT 2017 膝CPG · ACL-SPORTS",
+    "n": ""
+  },
+  {
+    "o": "取腘绳肌腱者12周内禁抗阻勾腿",
+    "n": "大腿后侧来源者12周内禁抗阻勾腿"
+  },
+  {
+    "o": "Hamstring graft: no resisted curl <12 wk",
+    "n": "Hamstring-based track: no resisted curl <12 wk"
+  },
+  {
+    "o": "Start running (functional tests >80%), begin plyometrics, strength index and single-leg hop reach ~90% of the other side",
+    "n": "Start running (functional tests >80%), begin plyometrics; strength index and single-leg hop reach ~90% of the other side"
+  },
+  {
+    "o": "小中型撕裂（基线）/ 大-巨大型（整体后移6–8周：前6周保护下被动，主动活动约6周，力量约12周）",
+    "n": "基线版 / 较慢版（整体后移6–8周：前6周仅被动活动，主动活动约6周起，力量约12周起）"
+  },
+  {
+    "o": "Small/medium tear (baseline) / Large-massive tear (shifted 6–8 weeks later: protected passive for first 6 weeks, AROM ~week 6, strengthening ~week 12)",
+    "n": "Baseline / Slower track (shifted 6–8 weeks later: passive only for the first 6 weeks, active motion from ~week 6, strengthening from ~week 12)"
+  },
+  {
+    "o": "ASES/ASSET 共识(Thigpen 2016) · AAOS 2019 · MGH",
+    "n": ""
+  },
+  {
+    "o": "hold 几 s",
+    "n": "hold a few s"
+  },
+  {
+    "o": "合并肩胛下肌/小圆肌修补者避免肩胛后缩",
+    "n": "部分情况下避免肩胛后缩（以专业人员指导为准）"
+  },
+  {
+    "o": "Avoid if subscap/teres minor repair",
+    "n": "Avoid in some cases (follow professional guidance)"
+  },
+  {
+    "o": "前向 Bankart（基线）；Latarjet / 开放 / 后向不稳另议",
+    "n": "前向型（基线）；其他类型另议"
+  },
+  {
+    "o": "Anterior Bankart (baseline); Latarjet / open / posterior instability handled separately",
+    "n": "Anterior type (baseline); other types handled separately"
+  },
+  {
+    "o": "BWH 关节镜前向稳定(Carlson/Millett/Wilcox)",
+    "n": ""
+  },
+  {
+    "o": "Beware the abduction + external-rotation combination: avoid it at the start; no throwing or overhead power for the first 4 months",
+    "n": "Beware the abduction + external-rotation combination: avoid it at the start; no throwing or overhead loading for the first 4 months"
+  },
+  {
+    "o": "Avoid the abduction + external-rotation combination at the start; release external rotation gradually week by week; no throwing or overhead power for the first 4 months.",
+    "n": "Avoid the abduction + external-rotation combination at the start; release external rotation gradually week by week; no throwing or overhead loading for the first 4 months."
+  },
+  {
+    "o": "后入路 / 前入路（禁忌方向相反）",
+    "n": "A类 / B类（禁忌方向相反，以专业人员指导为准）"
+  },
+  {
+    "o": "Posterior approach / Anterior approach (opposite precaution directions)",
+    "n": "Type A / Type B (opposite precaution directions; follow professional guidance)"
+  },
+  {
+    "o": "Brigham THA 2022 · OSU THA CPG 2022 · HSS",
+    "n": ""
+  },
+  {
+    "o": "后入路随屈髋≤90°;前入路禁早期heel slide",
+    "n": "A类随屈髋≤90°;B类禁早期足跟滑动"
+  },
+  {
+    "o": "Post.: hip≤90°; Ant.: avoid early",
+    "n": "Type A: hip≤90°; Type B: avoid early"
+  },
+  {
+    "o": "屈膝角(后入路≤90°护栏)",
+    "n": "屈膝角(A类≤90°护栏)"
+  },
+  {
+    "o": "前入路禁早期SLR",
+    "n": "B类禁早期直腿抬高"
+  },
+  {
+    "o": "Anterior: avoid early SLR",
+    "n": "Type B: avoid early SLR"
+  },
+  {
+    "o": "前入路禁过伸(不超中立)",
+    "n": "B类禁过伸(不超中立)"
+  },
+  {
+    "o": "Anterior: no ext past neutral",
+    "n": "Type B: no ext past neutral"
+  },
+  {
+    "o": "伸髋至中立(前入路护栏)",
+    "n": "伸髋至中立(B类护栏)"
+  },
+  {
+    "o": "仅后入路;前入路(尤其直接前路)禁完整桥式",
+    "n": "仅A类;B类禁完整桥式"
+  },
+  {
+    "o": "Post. only; Ant./DAA: no full bridging",
+    "n": "Type A only; Type B: no full bridging"
+  },
+  {
+    "o": "屈髋≤90°(后入路)、屈膝0–60°",
+    "n": "屈髋≤90°(A类)、屈膝0–60°"
+  },
+  {
+    "o": "Hip≤90° (post.); knee 0–60°",
+    "n": "Hip≤90° (Type A); knee 0–60°"
+  },
+  {
+    "o": "后入路屈髋≤90°",
+    "n": "A类屈髋≤90°"
+  },
+  {
+    "o": "Post.: hip≤90°",
+    "n": "Type A: hip≤90°"
+  },
+  {
+    "o": "重建（基线）；Internal Brace 修补回归更快，投掷者完全回归常需9–12个月",
+    "n": "基线版；加固版回归更快，投掷者完全回归常需9–12个月"
+  },
+  {
+    "o": "Reconstruction (baseline); Internal Brace repair returns faster; throwers usually need 9–12 months for full return",
+    "n": "Baseline; the braced track returns faster; throwers usually need 9–12 months for full return"
+  },
+  {
+    "o": "MGH UCL · Andrews/Wilk · JOSPT 2019",
+    "n": ""
+  },
+  {
+    "o": "关节镜清理（不限旋转、较快）/ TFCC修补（前约4周限前臂旋转，4–6周渐放开）",
+    "n": "清理版（不限旋转、较快）/ 限旋版（前约4周限前臂旋转，4–6周渐放开）"
+  },
+  {
+    "o": "Arthroscopic debridement (rotation unrestricted, faster) / TFCC repair (forearm rotation limited for ~4 weeks, gradually released by weeks 4–6)",
+    "n": "Cleanup track (rotation unrestricted, faster) / Rotation-limited track (forearm rotation limited for ~4 weeks, gradually released by weeks 4–6)"
+  },
+  {
+    "o": "OHSU · UW Health/TCOMN TFCC · AAOS",
+    "n": ""
+  },
+  {
+    "o": "手指全幅屈伸+肌腱滑动",
+    "n": "手指全幅屈伸+滑动序列"
+  },
+  {
+    "o": "Finger full ROM + tendon glide",
+    "n": "Finger full ROM + gliding sequence"
+  },
+  {
+    "o": "清理:腕托;修补:长臂/Munster制动,严禁前臂旋转",
+    "n": "清理版:腕托;限旋版:长臂支具制动,严禁前臂旋转"
+  },
+  {
+    "o": "Cleanup: splint; Repair: Munster, no rotation",
+    "n": "Cleanup track: wrist splint; Rotation-limited track: long-arm brace, no rotation"
+  },
+  {
+    "o": "按肌腱滑动序列轻柔",
+    "n": "按滑动序列轻柔"
+  },
+  {
+    "o": "gentle tendon-glide sequence",
+    "n": "gentle gliding sequence"
+  },
+  {
+    "o": "清理:无旋转限制;修补:仍Munster内",
+    "n": "清理版:无旋转限制;限旋版:仍在支具内"
+  },
+  {
+    "o": "Cleanup: rotation OK; Repair: in Munster",
+    "n": "Cleanup track: rotation OK; Rotation-limited track: in brace"
+  },
+  {
+    "o": "清理/修补 第6周前不强化",
+    "n": "两种版本 第6周前都不强化"
+  },
+  {
+    "o": "Early OK (low TFCC strain)",
+    "n": "Early OK (low wrist strain)"
+  },
+  {
+    "o": "修补:第6周才负荷旋转,末端用力旋转更晚;清理已全幅",
+    "n": "限旋版:第6周才负荷旋转,末端用力旋转更晚;清理版已全幅"
+  },
+  {
+    "o": "Repair: loaded rotation wk6+; end-range later",
+    "n": "Rotation-limited track: loaded rotation wk6+; end-range later"
+  },
+  {
+    "o": "修补者末端用力旋转推迟",
+    "n": "限旋版末端用力旋转推迟"
+  },
+  {
+    "o": "repairs: delay end-range torque",
+    "n": "rotation-limited track: delay end-range torque"
+  },
+  {
+    "o": "前路 ACDF（基线）；后路怕屈曲牵张，方向相反、需单独建模",
+    "n": "基线版；另一类型怕屈曲牵张，方向相反、需单独建模"
+  },
+  {
+    "o": "Anterior ACDF (baseline); the posterior approach guards flexion-distraction (opposite direction) and is modeled separately",
+    "n": "Baseline; the other type guards flexion-distraction (opposite direction) and is modeled separately"
+  },
+  {
+    "o": "OSU ACDF 2021 · JOSPT 2017 颈CPG · AOSpine",
+    "n": ""
+  },
+  {
+    "o": "10→20 min/ reps",
+    "n": "10→20 min/session"
+  },
+  {
+    "o": "多 reps/day",
+    "n": "Several reps/day"
+  },
+  {
+    "o": "hold 数 s",
+    "n": "hold a few s"
+  },
+  {
+    "o": "椎间盘切除（基线）；融合更严（提重到12周、12周内禁冲击）需单独建模",
+    "n": "基线版；较严版（提重限制到12周、12周内禁冲击）需单独建模"
+  },
+  {
+    "o": "Discectomy (baseline); fusion is stricter (lifting restricted to 12 weeks, no impact within 12 weeks) and modeled separately",
+    "n": "Baseline; the stricter track restricts lifting to 12 weeks and no impact within 12 weeks, and is modeled separately"
+  },
+  {
+    "o": "Axis Spine Microdiscectomy · WD Hospital · JOSPT 2021 LBP CPG",
+    "n": ""
+  },
+  {
+    "o": "Internal Brace 加速版（第3天靴内负重、4周全主动活动、约14周跑跳）/ 传统版（0–2周非负重、内翻回避至约6周、扭转至约12周）",
+    "n": "加速版（第3天靴内负重、4周全主动活动、约14周跑跳）/ 常规版（0–2周非负重、内翻回避至约6周、扭转至约12周）"
+  },
+  {
+    "o": "Internal Brace accelerated (boot weight-bearing day 3, full AROM by week 4, running/jumping ~week 14) / Traditional (non-weight-bearing weeks 0–2, avoid inversion to ~week 6, twisting to ~week 12)",
+    "n": "Accelerated (boot weight-bearing day 3, full active motion by week 4, running/jumping ~week 14) / Standard (non-weight-bearing weeks 0–2, avoid inversion to ~week 6, twisting to ~week 12)"
+  },
+  {
+    "o": "MGH Broström · BWH Modified Broström-Gould · JOSPT 2021 踝CPG · IJSPT",
+    "n": ""
+  },
+  {
+    "o": "多 reps",
+    "n": "Several reps"
+  }
+]
