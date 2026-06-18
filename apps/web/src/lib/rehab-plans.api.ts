@@ -83,6 +83,7 @@ export interface PlanExercise {
     descriptionZh: string
     videoUrl: string | null
     mediaUrl: string | null
+    lottieUrl: string | null
   }
 }
 

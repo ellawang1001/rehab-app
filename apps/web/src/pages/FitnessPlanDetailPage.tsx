@@ -10,6 +10,8 @@ import { useToast } from '@/components/ui/Toast'
 import { getCameraStream, stopGlobalStream } from '@/lib/camera-manager'
 
 import { API_BASE_URL } from '@/lib/api-config'
+import LottieBox from '@/components/LottieBox'
+import { mediaSrc } from '@/lib/user-exercises.api'
 
 /**
  * 根据日期字符串获取星期几
@@ -40,13 +42,14 @@ function getDayStatus(dateStr: string): 'past' | 'today' | 'future' {
 // 实时监测模态框组件
 interface PoseMonitorModalProps {
   exerciseName: string
+  lottieUrl?: string | null
   videoUrl?: string | null
   mediaUrl?: string | null
   onClose: () => void
   t: (key: string) => string
 }
 
-function PoseMonitorModal({ exerciseName, videoUrl, mediaUrl, onClose, t }: PoseMonitorModalProps) {
+function PoseMonitorModal({ exerciseName, lottieUrl, videoUrl, mediaUrl, onClose, t }: PoseMonitorModalProps) {
   const [stream, setStream] = useState<MediaStream | null>(null)
   const [error, setError] = useState<string | null>(null)
   const videoRef = React.useRef<HTMLVideoElement>(null)
@@ -111,7 +114,9 @@ function PoseMonitorModal({ exerciseName, videoUrl, mediaUrl, onClose, t }: Pose
             <div>
               <p className="text-sm font-medium mb-2 text-center">{t('planDetail.standardMovement')}</p>
               <div className="aspect-video bg-gray-100 rounded-lg overflow-hidden flex items-center justify-center">
-                {videoUrl ? (
+                {lottieUrl ? (
+                  <LottieBox src={mediaSrc(lottieUrl)} autoplay loop className="w-full h-full" />
+                ) : videoUrl ? (
                   <video
                     src={videoUrl.startsWith('/') ? `${API_BASE_URL}${videoUrl}` : videoUrl}
                     controls
@@ -167,6 +172,7 @@ export default function FitnessPlanDetailPage() {
   const [expandedDay, setExpandedDay] = useState<string | null>(null)
   const [monitoringExercise, setMonitoringExercise] = useState<{
     exerciseName: string
+    lottieUrl?: string | null
     videoUrl?: string | null
     mediaUrl?: string | null
   } | null>(null)
@@ -501,6 +507,7 @@ export default function FitnessPlanDetailPage() {
                                     <button
                                       onClick={() => setMonitoringExercise({
                                         exerciseName: exercise.exercise.nameZh,
+                                        lottieUrl: exercise.exercise.lottieUrl,
                                         videoUrl: exercise.exercise.videoUrl,
                                         mediaUrl: exercise.exercise.mediaUrl,
                                       })}
@@ -541,21 +548,25 @@ export default function FitnessPlanDetailPage() {
                                 </div>
 
                                 {/* 媒体资源 */}
-                                {(exercise.exercise.mediaUrl || exercise.exercise.videoUrl) && (
+                                {(exercise.exercise.lottieUrl || exercise.exercise.mediaUrl || exercise.exercise.videoUrl) && (
                                   <div className="border-t pt-3 mt-3">
                                     <div className="flex flex-wrap gap-4">
-                                      {exercise.exercise.mediaUrl && (
+                                      {(exercise.exercise.lottieUrl || exercise.exercise.mediaUrl) && (
                                         <div>
                                           <p className="text-xs text-gray-500 mb-2">{t('planDetail.exerciseDemo')}</p>
-                                          <img
-                                            src={exercise.exercise.mediaUrl.startsWith('/') ? `${API_BASE_URL}${exercise.exercise.mediaUrl}` : exercise.exercise.mediaUrl}
-                                            alt={exercise.exercise.nameZh}
-                                            className="w-32 h-32 object-cover rounded-lg border"
-                                            onError={(e) => {
-                                              const target = e.target as HTMLImageElement
-                                              target.style.display = 'none'
-                                            }}
-                                          />
+                                          {exercise.exercise.lottieUrl ? (
+                                            <LottieBox src={mediaSrc(exercise.exercise.lottieUrl)} autoplay loop className="w-32 h-32 rounded-lg border bg-gray-50" />
+                                          ) : (
+                                            <img
+                                              src={exercise.exercise.mediaUrl!.startsWith('/') ? `${API_BASE_URL}${exercise.exercise.mediaUrl!}` : exercise.exercise.mediaUrl!}
+                                              alt={exercise.exercise.nameZh}
+                                              className="w-32 h-32 object-cover rounded-lg border"
+                                              onError={(e) => {
+                                                const target = e.target as HTMLImageElement
+                                                target.style.display = 'none'
+                                              }}
+                                            />
+                                          )}
                                         </div>
                                       )}
                                       {exercise.exercise.videoUrl && (
@@ -601,6 +612,7 @@ export default function FitnessPlanDetailPage() {
         {monitoringExercise && (
           <PoseMonitorModal
             exerciseName={monitoringExercise.exerciseName}
+            lottieUrl={monitoringExercise.lottieUrl}
             videoUrl={monitoringExercise.videoUrl}
             mediaUrl={monitoringExercise.mediaUrl}
             onClose={() => setMonitoringExercise(null)}
