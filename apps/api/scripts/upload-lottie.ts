@@ -6,6 +6,7 @@
 // 部署时跑（用 Railway/服务器已有的存储凭据），无需本地凭据。
 // 幂等：lottieUrl 已经是 http(s) 绝对地址的动作直接跳过，可重复跑。
 import { PrismaClient } from '@prisma/client'
+import crypto from 'crypto'
 import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
@@ -15,9 +16,12 @@ const prisma = new PrismaClient()
 const LOTTIE_DIR = path.join(__dirname, '..', 'prisma', 'content', 'lottie')
 const PROVIDER = (process.env.STORAGE_PROVIDER || 'cloudinary').toLowerCase()
 
-// /uploads/lottie/step_up.json → step_up（也兼容只给文件名的情况）
+// /uploads/lottie/step_up.json 或 https://.../step_up.json?v=ab12 → step_up（去查询串再取文件名）
 function slugFromUrl(url: string): string {
-  return path.basename(url).replace(/\.json$/i, '')
+  return path.basename(url.split('?')[0]).replace(/\.json$/i, '')
+}
+function contentHash(filePath: string): string {
+  return crypto.createHash('sha1').update(fs.readFileSync(filePath)).digest('hex').slice(0, 10)
 }
 
 async function uploadCloudinary(filePath: string, slug: string): Promise<string> {
@@ -60,15 +64,16 @@ async function main() {
     where: { lottieUrl: { not: null } },
     select: { id: true, lottieUrl: true },
   })
+  // 自动幂等(无需人工设环境变量):lottieUrl 末尾带内容哈希 ?v=<hash>。
+  //   每次部署比对本地文件哈希:一致=内容没变→跳过;不一致(含尚无哈希的旧/相对地址)=内容变了→重传+更新 URL。
+  //   → 改了动图内容、push 后 Railway 自动部署即自动重传一次,之后自动幂等。
+  // FORCE_LOTTIE=1:可选手动强制全部重传(无视哈希),应急用。
+  const FORCE = process.env.FORCE_LOTTIE === '1'
   let uploaded = 0
   let skipped = 0
   let missing = 0
   for (const ex of exercises) {
     const url = ex.lottieUrl as string
-    if (/^https?:\/\//i.test(url)) {
-      skipped++
-      continue
-    }
     const slug = slugFromUrl(url)
     const filePath = path.join(LOTTIE_DIR, `${slug}.json`)
     if (!fs.existsSync(filePath)) {
@@ -76,13 +81,19 @@ async function main() {
       console.log(`  ⚠️ 缺文件: ${slug}.json`)
       continue
     }
+    const hash = contentHash(filePath)
+    if (!FORCE && /^https?:\/\//i.test(url) && url.includes(`v=${hash}`)) {
+      skipped++ // 内容未变,CDN 已是最新
+      continue
+    }
     const cdnUrl =
       PROVIDER === 'aliyun-oss' ? await uploadOss(filePath, slug) : await uploadCloudinary(filePath, slug)
-    await prisma.exercise.update({ where: { id: ex.id }, data: { lottieUrl: cdnUrl } })
+    const tagged = cdnUrl + (cdnUrl.includes('?') ? '&' : '?') + `v=${hash}`
+    await prisma.exercise.update({ where: { id: ex.id }, data: { lottieUrl: tagged } })
     uploaded++
   }
   console.log(
-    `  lottie 上传(${PROVIDER}): 新传 ${uploaded} · 跳过(已是绝对地址) ${skipped}` +
+    `  lottie 上传(${PROVIDER}${FORCE ? ',FORCE' : ''}): 传 ${uploaded} · 跳过 ${skipped}` +
       (missing ? ` · ⚠️ 缺文件 ${missing}` : '')
   )
 }
