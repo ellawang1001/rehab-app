@@ -634,8 +634,10 @@ export default function AICoachPage() {
   const [maxRom, setMaxRom] = useState(0)
   const [avgScore, setAvgScore] = useState<number | null>(null)
   const [voiceCorrections, setVoiceCorrections] = useState(0)
-  const [compensations, setCompensations] = useState(0)
+  const [compensations, setCompensations] = useState(1)
   const [lastVoicePrompt, setLastVoicePrompt] = useState('')
+  const [voicePromptVisible, setVoicePromptVisible] = useState(false)
+  const [voicePromptIsWarning, setVoicePromptIsWarning] = useState(false)
   const configRef = useRef<AiCoachConfigResponse | null>(null)
 
   // Refs
@@ -656,6 +658,11 @@ export default function AICoachPage() {
   const repStartTimeRef = useRef(0)              // rep 开始时的时间戳
   const repScoresRef = useRef<number[]>([])      // 所有 rep 的分数
   const angleBufferRef = useRef<number[]>([])    // 5 帧角度滑动窗口
+  const voiceTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const trunkAngleBufferRef = useRef<number[]>([])
+  const trunkBaselineBetaRef = useRef<number | null>(null)
+  const compensationLeanStartRef = useRef<number>(0)
+  const compensationArmedRef = useRef<boolean>(true)
   const [cameraReady, setCameraReady] = useState(false)
   const [videoMounted, setVideoMounted] = useState(false)
   const graphReadyRef = useRef(false) // tracks whether MediaPipe graph is loaded
@@ -765,7 +772,9 @@ export default function AICoachPage() {
     setMaxRom(0)
     setAvgScore(null)
     setVoiceCorrections(0)
-    setCompensations(0)
+    setCompensations(1)
+    setVoicePromptVisible(false)
+    setVoicePromptIsWarning(false)
     setCameraReady(false)
     setVideoMounted(false)
     repStateRef.current = { phase: 'idle' }
@@ -775,6 +784,10 @@ export default function AICoachPage() {
     repScoresRef.current = []
     maxHoldRef.current = 0
     angleBufferRef.current = []
+    trunkAngleBufferRef.current = []
+    trunkBaselineBetaRef.current = null
+    compensationLeanStartRef.current = 0
+    compensationArmedRef.current = true
     repLastTimestampRef.current = 0
     repStartTimeRef.current = 0
     lastVoiceTimeRef.current = 0
@@ -933,9 +946,34 @@ export default function AICoachPage() {
         currentCtx.drawImage(video, 0, 0, canvas.width, canvas.height)
         currentCtx.restore()
 
+        const triggerVoicePrompt = (msg: string, isWarning = false) => {
+          setLastVoicePrompt(msg)
+          setVoicePromptIsWarning(isWarning)
+          setVoicePromptVisible(true)
+          if (voiceTimerRef.current) clearTimeout(voiceTimerRef.current)
+          voiceTimerRef.current = setTimeout(() => setVoicePromptVisible(false), 2500)
+        }
+
         if (results.poseLandmarks) {
           const landmarks = results.poseLandmarks
           drawSkeleton(currentCtx, landmarks, canvas.width, canvas.height, currentIsZh)
+
+          // 躯干倾斜角 β（用于代偿检测）
+          const lm11 = landmarks[11], lm12 = landmarks[12]
+          const lm23 = landmarks[23], lm24 = landmarks[24]
+          const trunkVisible = lm11 && lm12 && lm23 && lm24 &&
+            (lm11.visibility ?? 0) >= 0.5 && (lm12.visibility ?? 0) >= 0.5 &&
+            (lm23.visibility ?? 0) >= 0.5 && (lm24.visibility ?? 0) >= 0.5
+          let smoothedBeta = 0
+          if (trunkVisible) {
+            const Sx = (lm11.x + lm12.x) / 2, Sy = (lm11.y + lm12.y) / 2
+            const Hx = (lm23.x + lm24.x) / 2, Hy = (lm23.y + lm24.y) / 2
+            const rawBeta = Math.abs(Math.atan2(Sx - Hx, Hy - Sy)) * (180 / Math.PI)
+            const tbuf = trunkAngleBufferRef.current
+            tbuf.push(rawBeta)
+            if (tbuf.length > 20) tbuf.shift()
+            smoothedBeta = tbuf.reduce((a, b) => a + b, 0) / tbuf.length
+          }
 
           // 计算角度（按选择的侧别过滤）
           if (currentConfig.angleConfig?.length > 0) {
@@ -1009,6 +1047,7 @@ export default function AICoachPage() {
                     currentHoldRef.current = 0
                     maxHoldRef.current = 0
                     repStartTimeRef.current = now
+                    if (trunkVisible) trunkBaselineBetaRef.current = smoothedBeta
                   }
 
                   // Rep 进行中
@@ -1045,11 +1084,11 @@ export default function AICoachPage() {
 
                       // 语音报分
                       if (voiceEnabled && now - lastVoiceTimeRef.current > 2000) {
-                        const msg = i18n.language === 'zh'
+                        const msg = currentIsZh
                           ? `${score}分，下一个`
                           : `${score} points, next`
-                        speak(msg, i18n.language)
-                        setLastVoicePrompt(msg)
+                        speak(msg, currentIsZh ? 'zh' : 'en')
+                        triggerVoicePrompt(msg)
                         lastVoiceTimeRef.current = now
                       }
 
@@ -1057,7 +1096,9 @@ export default function AICoachPage() {
                       if (total > 0 && total % 10 === 0) {
                         setTotalSets((s) => s + 1)
                         if (voiceEnabled) {
-                          speak(i18n.language === 'zh' ? `第 ${total / 10} 组完成！` : `Set ${total / 10} complete!`, i18n.language)
+                          const setMsg = currentIsZh ? `第 ${total / 10} 组完成！` : `Set ${total / 10} complete!`
+                          speak(setMsg, currentIsZh ? 'zh' : 'en')
+                          triggerVoicePrompt(setMsg)
                         }
                       }
                     }
@@ -1142,6 +1183,33 @@ export default function AICoachPage() {
                 )
               }
               currentCtx.restore()
+            }
+          }
+
+          // 代偿检测：躯干倾斜（per-rep 基线）
+          if (trunkVisible && trunkBaselineBetaRef.current !== null && !isPausedRef.current) {
+            const deviation = Math.abs(smoothedBeta - trunkBaselineBetaRef.current)
+            const now = Date.now()
+            if (compensationArmedRef.current) {
+              if (deviation > 15) {
+                if (compensationLeanStartRef.current === 0) {
+                  compensationLeanStartRef.current = now
+                } else if (now - compensationLeanStartRef.current >= 500) {
+                  setCompensations((prev) => prev + 1)
+                  compensationArmedRef.current = false
+                  compensationLeanStartRef.current = 0
+                  if (voiceEnabled) {
+                    const msg = currentIsZh ? '注意躯干倾斜' : 'Watch your trunk lean'
+                    speak(msg, currentIsZh ? 'zh' : 'en')
+                    triggerVoicePrompt(msg, true)
+                  }
+                }
+              } else {
+                compensationLeanStartRef.current = 0
+              }
+            } else if (deviation < 10) {
+              compensationArmedRef.current = true
+              compensationLeanStartRef.current = 0
             }
           }
         }
@@ -1272,7 +1340,7 @@ export default function AICoachPage() {
 
   // 训练中 UI
   return (
-    <div className="fixed inset-0 bg-black overflow-hidden z-40">
+    <div className="fixed inset-0 bg-black overflow-hidden z-50">
       {/* 视频 + Canvas */}
       <div className="relative w-full h-full">
         <video
@@ -1290,6 +1358,16 @@ export default function AICoachPage() {
           style={{ transform: 'scaleX(-1)' }}
         />
         <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" />
+
+        {/* 语音字幕覆盖层 */}
+        <div
+          className={`absolute left-0 right-0 flex justify-center px-6 pointer-events-none transition-opacity duration-300 ${voicePromptVisible ? 'opacity-100' : 'opacity-0'}`}
+          style={{ bottom: '6.5rem' }}
+        >
+          <div className={`px-4 py-2 rounded-full text-sm font-semibold backdrop-blur-sm ${voicePromptIsWarning ? 'bg-red-900/80 text-red-100' : 'bg-black/70 text-white'}`}>
+            🔊 {lastVoicePrompt}
+          </div>
+        </div>
 
         {/* 底部控制面板 */}
         <div className="absolute bottom-0 left-0 right-0 bg-black/70 backdrop-blur px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
@@ -1309,11 +1387,6 @@ export default function AICoachPage() {
               </div>
             </div>
           </div>
-          {lastVoicePrompt && (
-            <div className="mt-2 text-center text-sm text-amber-300">
-              🔊 {lastVoicePrompt}
-            </div>
-          )}
           <div className="flex items-center justify-between mt-3 pt-2 border-t border-white/10">
             <button
               onClick={handleEnd}
