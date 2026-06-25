@@ -1104,6 +1104,23 @@ export default function AICoachPage() {
                     }
                   }
 
+                  // Watchdog：rep 超过 30s 未完成，重置状态机
+                  if (isRepActiveRef.current && repStartTimeRef.current > 0 &&
+                      now - repStartTimeRef.current > 30000) {
+                    isRepActiveRef.current = false
+                    currentHoldRef.current = 0
+                    maxHoldRef.current = 0
+                    repStartTimeRef.current = 0
+                    trunkBaselineBetaRef.current = null
+                    compensationLeanStartRef.current = 0
+                    compensationArmedRef.current = true
+                    if (voiceEnabled) {
+                      const msg = currentIsZh ? '请重新开始' : 'Try again'
+                      speak(msg, currentIsZh ? 'zh' : 'en')
+                      triggerVoicePrompt(msg)
+                    }
+                  }
+
                   // 实时分数显示（rep 进行中用 calculateScore）
                   const sc = calculateScore(effectiveAngle, targetAngle, tolerance)
                   if (isRepActiveRef.current) {

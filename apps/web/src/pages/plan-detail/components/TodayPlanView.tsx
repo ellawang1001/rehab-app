@@ -18,7 +18,7 @@ interface TodayPlanViewProps {
   checkinStatus: Record<string, string>
   checkingIn: boolean
   onCheckin: (date: string) => void
-  onMonitor: (exercise: { exerciseName: string; videoUrl?: string | null; mediaUrl?: string | null }) => void
+  onMonitor: (exercise: { exerciseName: string; videoUrl?: string | null; mediaUrl?: string | null; aiCoachConfigId?: string | null }) => void
   onPreviewMedia: (media: { type: 'video' | 'image'; url: string; exerciseName: string }) => void
   setGuideExercise: (exercise: {
     exerciseName: string
@@ -150,19 +150,22 @@ export const TodayPlanView = React.memo(({
                       </svg>
                       {t('planDetail.exerciseGuide')}
                     </button>
-                    <button
-                      onClick={() => onMonitor({
-                        exerciseName: getExerciseName(exercise.exercise, i18n.language),
-                        videoUrl: exercise.exercise.videoUrl,
-                        mediaUrl: exercise.exercise.mediaUrl,
-                      })}
-                      className="ml-auto px-3 py-1 bg-green-500 text-white rounded-md text-xs hover:bg-green-600 flex items-center gap-1"
-                    >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                      </svg>
-                      {t('planDetail.realtimeMonitor')}
-                    </button>
+                    {!!exercise.exercise.aiCoachConfigId && (
+                      <button
+                        onClick={() => onMonitor({
+                          exerciseName: getExerciseName(exercise.exercise, i18n.language),
+                          videoUrl: exercise.exercise.videoUrl,
+                          mediaUrl: exercise.exercise.mediaUrl,
+                          aiCoachConfigId: exercise.exercise.aiCoachConfigId,
+                        })}
+                        className="ml-auto px-3 py-1 bg-green-500 text-white rounded-md text-xs hover:bg-green-600 flex items-center gap-1"
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                        </svg>
+                        {t('planDetail.realtimeMonitor')}
+                      </button>
+                    )}
                   </div>
                 </div>
               )
