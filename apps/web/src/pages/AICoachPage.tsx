@@ -11,6 +11,9 @@ import { loadMediaPipePose } from '@/lib/mediapipe-loader'
 import PageHeader from '@/components/PageHeader'
 import { BODY_PARTS } from '@/lib/body-parts'
 
+// 已实现姿态检测的部位白名单（其余部位配置可能存在于 DB 但检测逻辑未实现）
+const AI_IMPLEMENTED_PARTS = new Set(['SHOULDER', 'KNEE'])
+
 // 与「动作」页同序：按 BODY_PARTS 的解剖顺序（颈→肩→肘→腕→腰→膝→踝）
 const AI_PART_ORDER = BODY_PARTS.map((b) => b.key.toUpperCase())
 const aiPartRank = (bp: string) => {
@@ -56,7 +59,7 @@ const ExerciseSelector: React.FC<ExerciseSelectorProps> = ({
     ANKLE: isZh ? '踝' : 'Ankle',
   }
   const availableParts = Object.keys(exercises)
-    .filter((k) => exercises[k].length > 0 && k !== 'HIP')
+    .filter((k) => exercises[k].length > 0 && AI_IMPLEMENTED_PARTS.has(k))
     .sort((a, b) => aiPartRank(a) - aiPartRank(b))
   const [selectedPart, setSelectedPart] = useState(availableParts.includes('KNEE') ? 'KNEE' : availableParts[0] || '')
 
