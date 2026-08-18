@@ -17,6 +17,7 @@
     "db:seed:rehab": "tsx prisma/seed-rehab.ts",
     "db:setup:fresh": "prisma db push --force-reset --skip-generate && tsx scripts/baseline-migrations.ts && tsx prisma/seed-rehab.ts && tsx prisma/seed.ts && tsx scripts/seed-ai-extra.ts && tsx scripts/prune-ai-to-strict.ts && tsx scripts/seed-users.ts && tsx scripts/verify-setup.ts",
     "content:build": "tsx prisma/content/build-catalog.ts",
+    "sync:phase-week-labels": "tsx scripts/sync-phase-week-labels.ts",
     "db:studio": "prisma studio",
     "init-admin": "tsx scripts/init-admin.ts",
     "upload:seed": "tsx scripts/upload-seed-images.ts"

@@ -3,22 +3,21 @@
 echo "🚀 Starting Rehab App API..."
 
 # ────────────────────────────────────────────────────────────────
-# 全新重建：仅在数据库「尚未初始化」时跑一次（标记 = admin@gymlog.cn）。
-#   用 Prisma 判断（比 psql 可靠）。连不上 / 查不了 → 绝不重建（fail-safe，防误清生产库）。
-#   YES=已初始化 / NO|NO_TABLE=需初始化 / ERR=未知（不动数据）。
+# Provisioning guard: use Prisma to detect whether the database is initialized.
+#   YES = initialized; NO / NO_TABLE / ERR = do not initialize automatically.
+#   Production startup never rebuilds or resets a database.
 # ────────────────────────────────────────────────────────────────
 echo "🔍 Checking provisioning state..."
 DB_STATE=$(cd apps/api && npx tsx scripts/is-provisioned.ts 2>/dev/null | tail -1)
 echo "   DB state: ${DB_STATE:-<empty>}"
 if [ "$DB_STATE" = "NO" ] || [ "$DB_STATE" = "NO_TABLE" ]; then
-  echo "🧨 Not provisioned → one-time fresh rebuild (wipes data)..."
-  ( cd apps/api && npm run db:setup:fresh )
-  if [ $? -ne 0 ]; then
-    echo "❌ Fresh setup failed! Not starting API."
-    exit 1
-  fi
-  echo "✅ Fresh setup done — continuing to normal startup (idempotent)."
+  # Production safety: never initialize or reset a database during application
+  # startup. db:setup:fresh contains --force-reset and requires a separate,
+  # explicit manual decision.
+  echo "Database is not provisioned. Refusing automatic initialization to protect existing data."
+  exit 1
 fi
+
 # 到这里：YES（已初始化）或 ERR（查不了）—— 两种都不重建，绝不清库
 if [ "$DB_STATE" = "YES" ]; then
   echo "✅ Already provisioned — normal startup (no wipe)."
@@ -99,4 +98,13 @@ cd /app
 
 # 启动 API server
 echo "🚀 Starting API server..."
+# Phase labels are data-backed rather than bundled in the mobile app. Keep existing
+# catalog templates in sync on every Railway deployment; the script is idempotent
+# and only updates RehabTemplatePhase.weekLabel.
+echo "Synchronizing phase week labels..."
+if ! ( cd apps/api && npm run sync:phase-week-labels -- --apply ); then
+  echo "Phase week-label synchronization failed! Not starting API."
+  exit 1
+fi
+
 exec node apps/api/dist/index.js
