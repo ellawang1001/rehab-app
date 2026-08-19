@@ -1,9 +1,0 @@
-id,email,passwordHash,name,role,languagePreference,createdAt,updatedAt,lastLoginAt
-cmnsqldbv0000z15ord1sl264,demo@demo.com,$2a$08$bFOeMAP1VuacZaBJrFTcreLEeaNpoP2njb/r1Q7j2zI0UQgblbOs.,demo,USER,ZH,Fri Apr 10 2026 18:02:03 GMT+0800 (中国标准时间),Mon Apr 13 2026 08:52:25 GMT+0800 (中国标准时间),Mon Apr 13 2026 08:52:25 GMT+0800 (中国标准时间)
-cmnwhdkx30006z1hc6kozswxe,demo1@demo.com,$2a$08$Eksu6j1mOGbCX4IBuPWZfuZ3x399EXCuWgjwCX1UVDK3wNt0sXCk6,demo1,USER,ZH,Mon Apr 13 2026 08:55:08 GMT+0800 (中国标准时间),Mon Apr 13 2026 09:08:00 GMT+0800 (中国标准时间),Mon Apr 13 2026 09:08:00 GMT+0800 (中国标准时间)
-cmnwhlntk001jz1hcszdci9xz,demo2@demo.com,$2a$08$gDj.GSARfN9ImPicGI29penIWAMW0mSfxmuvn.vpWUQBSoDQTox8S,demo2,USER,ZH,Mon Apr 13 2026 09:01:25 GMT+0800 (中国标准时间),Mon Apr 13 2026 09:01:25 GMT+0800 (中国标准时间),
-cmnwhv4o2002wz1hcamjv4cin,demo3@demo.com,$2a$08$ZwZNoKkgJ.lH.aTPpOT3eu12aPAw7J6RKC85xQfXzE1gc7gbU9ScO,demo3,USER,ZH,Mon Apr 13 2026 09:08:47 GMT+0800 (中国标准时间),Mon Apr 13 2026 09:08:47 GMT+0800 (中国标准时间),
-cmnwi1fs00049z1hcd0siadfo,demo5@demo.com,$2a$08$VxrDurV1kAHGEXaJHsPHVOV7pJvsZ9TgKAJK/OIvJO1eKAoVf5Oh2,demo5,USER,ZH,Mon Apr 13 2026 09:13:41 GMT+0800 (中国标准时间),Mon Apr 13 2026 09:13:41 GMT+0800 (中国标准时间),
-cmnwi8n2r005mz1hcr3s2qmcc,demo6@demo.com,$2a$08$7oH5BNn.fmUTQg0DxwJ1H..zcHV9s5KTMo.Ec5dyhhiESxMnYlfxa,demo6,USER,ZH,Mon Apr 13 2026 09:19:17 GMT+0800 (中国标准时间),Mon Apr 13 2026 09:19:17 GMT+0800 (中国标准时间),
-cmnwiht770063z1hcn5rhajrb,demo7@demo.com,$2a$08$sg6KvbzhG6W4sG6lAxTOKebDLcPGNhF6PXqtaehxMf10WgetcGwja,demo7,USER,ZH,Mon Apr 13 2026 09:26:25 GMT+0800 (中国标准时间),Mon Apr 13 2026 09:36:42 GMT+0800 (中国标准时间),Mon Apr 13 2026 09:36:42 GMT+0800 (中国标准时间)
-cmnwipi07006kz1hc4o5s9mir,demo8@demo.com,$2a$08$uxz65LkbCVz8Myyxjw80XOVeIOaXhWfBnwy2UNpl4eSRtWyFfZQCG,demo8,USER,ZH,Mon Apr 13 2026 09:32:24 GMT+0800 (中国标准时间),Mon Apr 13 2026 09:32:24 GMT+0800 (中国标准时间),
