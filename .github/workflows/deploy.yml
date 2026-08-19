@@ -1,4 +1,4 @@
-# 部署到云端 CI/CD
+# Cloud deployment CI/CD
 
 name: Deploy to Cloud
 
@@ -31,13 +31,13 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
-      # NOTE: API 测试由本地 `npm run test` 运行（314 个测试，连接 dev DB）
-      # CI 环境无 DATABASE_URL 会导致 vitest 启动失败、阻塞 deploy
-      # 因此此处不跑测试；如未来配独立 test DB 的 secret 可以恢复
+      # NOTE: API tests run locally via `npm run test` (314 tests against the dev DB).
+      # Without DATABASE_URL in CI, Vitest fails to start and blocks deployment.
+      # Tests are intentionally skipped here; re-enable them when a dedicated test DB secret is available.
 
-      # NOTE: Web 部署由 Vercel 的 GitHub Integration 自动接管，
-      # 不在 GitHub Actions 里跑 Build Web / Deploy to Vercel,
-      # 避免每次 push 跑两遍重复构建
+      # NOTE: Vercel's GitHub integration deploys the web app automatically.
+      # This workflow does not build or deploy the web app to Vercel,
+      # preventing duplicate builds on every push.
 
       - name: Deploy to Railway (API)
         if: github.ref == 'refs/heads/main'
