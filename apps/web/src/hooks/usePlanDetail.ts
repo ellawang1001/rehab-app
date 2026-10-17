@@ -1,3 +1,4 @@
+import { invalidateTraining } from '@/lib/invalidate-training'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { getUserPlan } from '@/lib/user-plans.api'
 import { getPlanCheckins, createCheckin, type CheckinFormData } from '@/lib/checkins.api'
@@ -77,9 +78,7 @@ export function useUpdatePlanStatus() {
         return updateFitnessPlanStatus(id, data)
       }
     },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.planDetail.detail(variables.id) })
-    },
+    onSuccess: (_, variables) => invalidateTraining(queryClient, variables.id),
   })
 }
 
@@ -91,16 +90,7 @@ export function useCreateCheckin() {
 
   return useMutation({
     mutationFn: (data: CheckinFormData) => createCheckin(data),
-    onSuccess: (_, variables) => {
-      // Invalidate 计划详情的打卡状态
-      queryClient.invalidateQueries({ queryKey: queryKeys.checkins.plan(variables.planId) })
-      queryClient.invalidateQueries({ queryKey: queryKeys.planDetail.detail(variables.planId) })
-      // Invalidate 今日打卡数据（用于 Dashboard 和打卡页面的待打卡数字）
-      queryClient.invalidateQueries({ queryKey: queryKeys.checkins.today() })
-      // Invalidate 统计数据（用于 stats 页面）
-      queryClient.invalidateQueries({ queryKey: queryKeys.checkins.stats() })
-      queryClient.invalidateQueries({ queryKey: queryKeys.checkins.statsByPlan(variables.planId, variables.planType) })
-    },
+    onSuccess: (_, variables) => invalidateTraining(queryClient, variables.planId),
   })
 }
 

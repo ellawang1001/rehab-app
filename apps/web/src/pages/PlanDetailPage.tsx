@@ -1,3 +1,7 @@
+import { LoadError } from '@/components/LoadError'
+import { toLocalDateStr, parseLocalDate } from '@/lib/timezone'
+import { contentFallback } from '@/lib/localization'
+import { displayError } from '@/lib/errors'
 import React, { useState, useMemo, useEffect, lazy, Suspense } from 'react'
 import { Logo } from '@/components/ui/Logo'
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
@@ -56,15 +60,9 @@ interface MediaPreview {
  * 判断日期是过去、今天还是未来
  */
 function getDayStatus(dateStr: string): 'past' | 'today' | 'future' {
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  const checkDate = new Date(dateStr)
-  checkDate.setHours(0, 0, 0, 0)
-
-  const diffDays = Math.floor((checkDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
-
-  if (diffDays < 0) return 'past'
-  if (diffDays === 0) return 'today'
+  const today = toLocalDateStr(new Date())
+  if (dateStr < today) return 'past'
+  if (dateStr === today) return 'today'
   return 'future'
 }
 
@@ -74,7 +72,7 @@ function getDayStatus(dateStr: string): 'past' | 'today' | 'future' {
  * 返回包含最近训练日的周次和天
  */
 function findNearestTrainingDay(exercisesByWeek: Record<string, Record<string, any[]>>): { week: number; day: string } | null {
-  const today = new Date().toISOString().split('T')[0]
+  const today = toLocalDateStr(new Date())
   const futureDates: { date: string; week: number; day: string }[] = []
 
   // 遍历所有训练日
@@ -111,7 +109,7 @@ function findNearestTrainingDay(exercisesByWeek: Record<string, Record<string, a
  * 获取中文星期几
  */
 function getChineseWeekday(dateStr: string, language: string): string {
-  const date = new Date(dateStr)
+  const date = parseLocalDate(dateStr)
   const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
   const weekdaysEn = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
@@ -125,7 +123,7 @@ function getChineseWeekday(dateStr: string, language: string): string {
  * 格式化日期显示
  */
 function formatDate(dateStr: string, language: string): string {
-  const date = new Date(dateStr)
+  const date = parseLocalDate(dateStr)
   const year = date.getFullYear()
   const month = date.getMonth() + 1
   const day = date.getDate()
@@ -174,7 +172,7 @@ function getExerciseDescription(exercise: PlanExercise['exercise'], language: st
   if (language === 'zh') {
     return exercise.descriptionZh || ''
   }
-  return (exercise as any).descriptionEn || exercise.descriptionZh || ''
+  return contentFallback((exercise as any).descriptionEn, exercise.descriptionZh, 'English instructions are unavailable. Please do not start this exercise.')
 }
 
 /**
@@ -316,16 +314,16 @@ export default function PlanDetailPage() {
   const [viewMode, setViewMode] = useState<'today' | 'all'>('today')
 
   // React Query hooks - Today 视图（轻量级）
-  const { data: todayData, isLoading: isTodayLoading } = useTodayTraining(id ?? null)
+  const { data: todayData, isLoading: isTodayLoading, error: todayError, refetch: refetchToday } = useTodayTraining(id ?? null)
 
   // AllTraining 视图（完整数据，只在切换时加载）
-  const { data: fullPlanData, isLoading: isFullLoading } = usePlanDetail(
+  const { data: fullPlanData, isLoading: isFullLoading, error: fullError, refetch: refetchFull } = usePlanDetail(
     viewMode === 'all' && id ? id : null
   )
 
   // 打卡状态 - Today 视图只查今天，AllTraining 查全部
   const todayDate = todayData?.date
-  const { data: checkinStatus = {} } = usePlanCheckins(
+  const { data: checkinStatus = {}, error: checkinsError, refetch: refetchCheckins } = usePlanCheckins(
     viewMode === 'all' && id ? id : (todayDate && id ? id : null)
   )
 
@@ -377,7 +375,7 @@ export default function PlanDetailPage() {
   // 当训练日列表加载完成时，找到今天的训练日（仅用于 AllTraining 视图）
   React.useEffect(() => {
     if (trainingDays.length === 0) return
-    const today = new Date().toISOString().split('T')[0]
+    const today = toLocalDateStr(new Date())
     const todayIndex = trainingDays.findIndex(d => d.date === today)
     if (todayIndex >= 0) {
       setSelectedDayIndex(todayIndex)
@@ -400,7 +398,7 @@ export default function PlanDetailPage() {
       showToast(t('planDetail.planCompleted'), 'success')
       navigate(`/my-plans?tab=${fromTab}`)
     } catch (err) {
-      showToast(err instanceof Error ? err.message : t('common.operationFailed'), 'error')
+      showToast(err instanceof Error ? displayError(err.message) : t('common.operationFailed'), 'error')
     }
   }
 
@@ -422,7 +420,7 @@ export default function PlanDetailPage() {
       })
       showToast(t('planDetail.checkinSuccess'), 'success')
     } catch (err) {
-      showToast(err instanceof Error ? err.message : t('planDetail.checkinFailed'), 'error')
+      showToast(err instanceof Error ? displayError(err.message) : t('planDetail.checkinFailed'), 'error')
     }
   }
 
@@ -433,6 +431,9 @@ export default function PlanDetailPage() {
       </div>
     )
   }
+
+  if (checkinsError) return <LoadError onRetry={refetchCheckins} />
+  if (viewMode === 'today' ? todayError : fullError) return <LoadError onRetry={viewMode === 'today' ? refetchToday : refetchFull} />
 
   if (!plan) {
     return (
@@ -467,7 +468,7 @@ export default function PlanDetailPage() {
             </span>
           )}
           <p className="text-xs text-gray-500">
-            {t('myPlans.expectedEnd')}: {new Date(plan.expectedEndDate).toLocaleDateString(isZh ? 'zh-CN' : 'en-US')}
+            {t('myPlans.expectedEnd')}: {parseLocalDate(plan.expectedEndDate.split('T')[0]).toLocaleDateString(isZh ? 'zh-CN' : 'en-US')}
           </p>
         </div>
         {plan.status === 'ACTIVE' && (

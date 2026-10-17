@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { Request, Response } from 'express'
 import { prisma } from '../lib/prisma.js'
 
@@ -145,29 +146,49 @@ export async function createSession(req: Request, res: Response) {
       return
     }
 
-    const session = await (prisma as any).aiCoachExerciseSession.create({
-      data: {
-        userId,
-        configId,
-        userPlanId: userPlanId || null,
-        templateId: templateId || null,
-        weekNumber: weekNumber || null,
-        startTime: new Date(startTime),
-        endTime: new Date(endTime),
-        durationSeconds,
-        totalReps: totalReps || 0,
-        totalSets: totalSets || 0,
-        avgScore: avgScore || null,
-        maxRomAngle: maxRomAngle || null,
-        targetRomAngle: targetRomAngle || null,
-        romAchievement: romAchievement || null,
-        voiceCorrectionCount: voiceCorrectionCount || 0,
-        voiceEnabled: voiceEnabled !== false,
-        compensationEvents: compensationEvents || 0,
-        notes: notes || null,
-      },
-    })
+    const startedAt = new Date(startTime)
+    const endedAt = new Date(endTime)
+    if (!Number.isFinite(startedAt.getTime()) || !Number.isFinite(endedAt.getTime())) {
+      res.status(400).json({ error: 'Invalid session date.' })
+      return
+    }
+    // The training start instant is stable across retries, unlike the HTTP request.
+    const id = 'session-' + createHash('sha256').update(JSON.stringify([
+      userId, configId, userPlanId || null, startedAt.toISOString(),
+    ])).digest('hex')
+    let session
+    try {
+      session = await (prisma as any).aiCoachExerciseSession.create({
+        data: {
+          id,
+          userId,
+          configId,
+          userPlanId: userPlanId || null,
+          templateId: templateId || null,
+          weekNumber: weekNumber || null,
+          startTime: startedAt,
+          endTime: endedAt,
+          durationSeconds,
+          totalReps: totalReps || 0,
+          totalSets: totalSets || 0,
+          avgScore: avgScore ?? null,
+          maxRomAngle: maxRomAngle ?? null,
+          targetRomAngle: targetRomAngle ?? null,
+          romAchievement: romAchievement ?? null,
+          voiceCorrectionCount: voiceCorrectionCount || 0,
+          voiceEnabled: voiceEnabled !== false,
+          compensationEvents: compensationEvents || 0,
+          notes: notes || null,
+        },
+      })
 
+    } catch (error) {
+      if ((error as { code?: string }).code !== 'P2002') throw error
+      session = await (prisma as any).aiCoachExerciseSession.findUnique({ where: { id } })
+      if (!session) throw error
+      res.status(200).json({ session, message: '训练记录已保存' })
+      return
+    }
     res.status(201).json({ session, message: '训练记录已保存' })
   } catch (error) {
     console.error('保存训练会话失败:', error)

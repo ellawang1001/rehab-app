@@ -6,6 +6,8 @@
  */
 
 let globalStream: MediaStream | null = null
+let generation = 0
+let pendingStream: Promise<MediaStream> | null = null
 
 /**
  * 获取摄像头流。如果已有活跃流则直接复用，否则创建新流。
@@ -16,22 +18,32 @@ export async function getCameraStream(): Promise<MediaStream> {
     return globalStream
   }
 
-  // 旧流已失效，清理
-  if (globalStream) {
-    globalStream = null
-  }
-
-  const stream = await navigator.mediaDevices.getUserMedia({
+  if (pendingStream) return pendingStream
+  const requestGeneration = generation
+  const request = navigator.mediaDevices.getUserMedia({
     video: { width: 640, height: 480, facingMode: 'user' },
+  }).then(stream => {
+    if (requestGeneration !== generation) {
+      stream.getTracks().forEach(track => track.stop())
+      throw new DOMException('Camera request cancelled', 'AbortError')
+    }
+    globalStream = stream
+    return stream
   })
-  globalStream = stream
-  return stream
+  pendingStream = request
+  try {
+    return await request
+  } finally {
+    if (pendingStream === request) pendingStream = null
+  }
 }
 
 /**
  * 停止并清理全局流。应在训练结束、离开页面等场景调用。
  */
 export function stopGlobalStream(): void {
+  generation++
+  pendingStream = null
   if (globalStream) {
     globalStream.getTracks().forEach((t) => t.stop())
     globalStream = null

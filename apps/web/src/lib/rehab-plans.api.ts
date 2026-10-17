@@ -1,4 +1,5 @@
 // 康复计划 API 客户端
+import { ApiError } from './errors'
 import { API_BASE_URL, getApiOptions, handleApiResponse } from './api-config'
 
 export interface RehabTemplate {
@@ -115,10 +116,10 @@ export async function generateRehabPlan(data: {
   const result = await response.json()
 
   if (!response.ok) {
-    const error = new Error(result.message || result.error || '生成训练计划失败') as any
+    const error = new ApiError(response.status, result.error || result.message || '', result.message || result.error || '生成训练计划失败') as any
     error.error = result.error
     error.errorCode = result.error
-    error.message = result.message
+    error.details = result.details
     throw error
   }
 

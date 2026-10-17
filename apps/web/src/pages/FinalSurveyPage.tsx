@@ -111,16 +111,16 @@ export default function FinalSurveyPage() {
 
   // SUS 计分说明
   const susQuestions = [
-    { q: 1, text: '我希望经常使用这个系统', reverse: false },
-    { q: 2, text: '我觉得这个系统不必要的复杂', reverse: true },
-    { q: 3, text: '我觉得这个系统易于使用', reverse: false },
-    { q: 4, text: '我觉得需要一个技术人员来帮我使用这个系统', reverse: true },
-    { q: 5, text: '我觉得这个系统的各种功能很好的集成在一起', reverse: false },
-    { q: 6, text: '我觉得这个系统太不一致了', reverse: true },
-    { q: 7, text: '我觉得初学者会很快上手这个系统', reverse: false },
-    { q: 8, text: '我觉得这个系统非常笨拙难以使用', reverse: true },
-    { q: 9, text: '我对使用这个系统越来越有信心', reverse: false },
-    { q: 10, text: '在我使用系统之前，我需要学习很多东西', reverse: true },
+    { q: 1, text: t('survey.susQ1'), reverse: false },
+    { q: 2, text: t('survey.susQ2'), reverse: true },
+    { q: 3, text: t('survey.susQ3'), reverse: false },
+    { q: 4, text: t('survey.susQ4'), reverse: true },
+    { q: 5, text: t('survey.susQ5'), reverse: false },
+    { q: 6, text: t('survey.susQ6'), reverse: true },
+    { q: 7, text: t('survey.susQ7'), reverse: false },
+    { q: 8, text: t('survey.susQ8'), reverse: true },
+    { q: 9, text: t('survey.susQ9'), reverse: false },
+    { q: 10, text: t('survey.susQ10'), reverse: true },
   ]
 
   return (
@@ -167,7 +167,7 @@ export default function FinalSurveyPage() {
                 <CardContent className="space-y-4">
                   <div>
                     <label className="block text-sm font-medium mb-2 text-foreground">
-                      {t('survey.vasPainT1')} (0-10, 0 为无痛)
+                      {t('survey.vasPainT1')} {i18n.language === 'zh' ? '(0-10, 0 为无痛)' : '(0–10, 0 = no pain)'}
                     </label>
                     <div className="flex items-center gap-4">
                       <input
@@ -286,7 +286,7 @@ export default function FinalSurveyPage() {
                     </div>
                   ))}
                   <div className="text-xs text-muted-foreground mt-2">
-                    1 = 非常不同意，5 = 非常同意
+                    {i18n.language === 'zh' ? '1 = 非常不同意，5 = 非常同意' : '1 = Strongly disagree, 5 = Strongly agree'}
                   </div>
                 </CardContent>
               </Card>
@@ -308,7 +308,7 @@ export default function FinalSurveyPage() {
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium mb-1 text-foreground">{t('survey.savedTime')} (小时)</label>
+                      <label className="block text-sm font-medium mb-1 text-foreground">{t('survey.savedTime')} {i18n.language === 'zh' ? '(小时)' : '(hours)'}</label>
                       <Input
                         type="number"
                         value={formData.savedTime}
@@ -317,7 +317,7 @@ export default function FinalSurveyPage() {
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium mb-1 text-foreground">{t('survey.savedMoney')} (元)</label>
+                      <label className="block text-sm font-medium mb-1 text-foreground">{t('survey.savedMoney')} {i18n.language === 'zh' ? '(元)' : '(CNY)'}</label>
                       <Input
                         type="number"
                         value={formData.savedMoney}
@@ -331,7 +331,7 @@ export default function FinalSurveyPage() {
                     <Input
                       value={formData.withoutApp || ''}
                       onChange={(e) => updateField('withoutApp', e.target.value)}
-                      placeholder="如果没有这个 APP，您会如何安排训练？"
+                      placeholder={i18n.language === 'zh' ? '如果没有这个 APP，您会如何安排训练？' : 'How would you organize your training without this app?'}
                       className="bg-white border-gray-300"
                     />
                   </div>
@@ -357,8 +357,8 @@ export default function FinalSurveyPage() {
                     <span className="text-lg font-bold w-12 text-center">{formData.nps}</span>
                   </div>
                   <div className="flex justify-between text-xs text-muted-foreground mt-2">
-                    <span>0 = 绝不推荐</span>
-                    <span>10 = 极力推荐</span>
+                    <span>{i18n.language === 'zh' ? '0 = 绝不推荐' : '0 = Not at all likely'}</span>
+                    <span>{i18n.language === 'zh' ? '10 = 极力推荐' : '10 = Extremely likely'}</span>
                   </div>
                 </CardContent>
               </Card>
@@ -376,7 +376,7 @@ export default function FinalSurveyPage() {
                       onChange={(e) => updateField('openBefore', e.target.value)}
                       rows={2}
                       className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-foreground"
-                      placeholder="使用 APP 前您的期望是什么？"
+                      placeholder={i18n.language === 'zh' ? '使用 APP 前您的期望是什么？' : 'What did you expect before using this app?'}
                     />
                   </div>
                   <div>
@@ -386,7 +386,7 @@ export default function FinalSurveyPage() {
                       onChange={(e) => updateField('openHelpful', e.target.value)}
                       rows={2}
                       className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-foreground"
-                      placeholder="APP 中哪些功能对您最有帮助？"
+                      placeholder={i18n.language === 'zh' ? 'APP 中哪些功能对您最有帮助？' : 'Which features helped you most?'}
                     />
                   </div>
                   <div>
@@ -396,7 +396,7 @@ export default function FinalSurveyPage() {
                       onChange={(e) => updateField('familyObservation', e.target.value)}
                       rows={2}
                       className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-foreground"
-                      placeholder="您的家人/朋友观察到了什么变化？"
+                      placeholder={i18n.language === 'zh' ? '您的家人/朋友观察到了什么变化？' : 'What changes have your family or friends noticed?'}
                     />
                   </div>
                   <div>
@@ -406,7 +406,7 @@ export default function FinalSurveyPage() {
                       onChange={(e) => updateField('openSuggestion', e.target.value)}
                       rows={2}
                       className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-foreground"
-                      placeholder="您有什么改进建议？"
+                      placeholder={i18n.language === 'zh' ? '您有什么改进建议？' : 'What improvements would you suggest?'}
                     />
                   </div>
                   <div>
@@ -416,7 +416,7 @@ export default function FinalSurveyPage() {
                       onChange={(e) => updateField('openContinue', e.target.value)}
                       rows={2}
                       className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-foreground"
-                      placeholder="您希望继续使用哪些功能？"
+                      placeholder={i18n.language === 'zh' ? '您希望继续使用哪些功能？' : 'Which features would you like to keep using?'}
                     />
                   </div>
                 </CardContent>

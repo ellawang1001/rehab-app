@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import i18n from '../i18n'
+import { ApiError, displayError } from '../lib/errors'
+import { ENGLISH_ONLY } from '../lib/language-policy'
 import {
   login as loginApi,
   register as registerApi,
@@ -47,7 +49,7 @@ if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
   authChannel.onmessage = (event) => {
     if (event.data.type === 'logout') {
       // 使用 safeRemoveItem 兼容 Safari 隐私模式
-      try { window.localStorage.removeItem('auth_token') } catch (e) {}
+      logoutApi()
       authInitialized = false
       authUser = null
       authVerifyInProgress = false
@@ -103,7 +105,7 @@ export function useAuth(): UseAuthReturn {
           setUser(serverUser)
           authUser = serverUser
           // 根据用户语言偏好设置界面语言
-          if (serverUser.languagePreference === 'EN') {
+          if (ENGLISH_ONLY || serverUser.languagePreference === 'EN') {
             i18n.changeLanguage('en')
           } else if (serverUser.languagePreference === 'ZH') {
             i18n.changeLanguage('zh')
@@ -111,7 +113,7 @@ export function useAuth(): UseAuthReturn {
         } catch (err) {
           // 只在 token 过期或无效时清除，网络错误时保留 token
           const errorMessage = err instanceof Error ? err.message : ''
-          if (errorMessage.includes('过期') || errorMessage.includes('无效') ||
+          if ((err instanceof ApiError && err.status === 401) || errorMessage.includes('过期') || errorMessage.includes('无效') ||
               errorMessage.includes('Token') || errorMessage.includes('Unauthorized')) {
             logoutApi()
             authUser = null
@@ -153,13 +155,13 @@ export function useAuth(): UseAuthReturn {
       authUser = user
       authInitialized = true
       // 根据用户语言偏好设置界面语言
-      if (user.languagePreference === 'EN') {
+      if (ENGLISH_ONLY || user.languagePreference === 'EN') {
         i18n.changeLanguage('en')
       } else if (user.languagePreference === 'ZH') {
         i18n.changeLanguage('zh')
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : '登录失败')
+      setError(displayError(err instanceof Error ? err.message : '登录失败'))
       throw err
     }
   }, [])
@@ -174,13 +176,13 @@ export function useAuth(): UseAuthReturn {
       authUser = user
       authInitialized = true
       // 根据用户语言偏好设置界面语言
-      if (user.languagePreference === 'EN') {
+      if (ENGLISH_ONLY || user.languagePreference === 'EN') {
         i18n.changeLanguage('en')
       } else if (user.languagePreference === 'ZH') {
         i18n.changeLanguage('zh')
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : '注册失败')
+      setError(displayError(err instanceof Error ? err.message : '注册失败'))
       throw err
     }
   }, [])

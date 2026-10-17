@@ -1,3 +1,4 @@
+import { displayError } from '@/lib/errors'
 import { useState, useCallback, lazy, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
@@ -80,7 +81,7 @@ export default function StartTrainingButton({ template, className }: StartTraini
       else if (code === 'SURGERY_DATE_TOO_EARLY') {
         const d = err.details || {}
         showToast(t('errors.surgeryDateTooEarly', { weeks: d.maxEndWeek, date: d.maxStartDate }), 'error')
-      } else showToast(err.message || t('errors.generic'), 'error')
+      } else showToast(displayError(err.message, t('errors.generic')), 'error')
     }
   }, [surgeryDate, rehabSide, generateRehabPlan, template.id, templateName, t, showToast, navigate])
 
@@ -108,7 +109,7 @@ export default function StartTrainingButton({ template, className }: StartTraini
     } catch (err: any) {
       const code = err.error || err.errorCode
       if (code === 'DUPLICATE_FITNESS_PLAN') showToast(t('errors.fitnessPlanDuplicate'), 'error')
-      else showToast(err.message || t('errors.generic'), 'error')
+      else showToast(displayError(err.message, t('errors.generic')), 'error')
     }
   }, [startDate, fitnessSide, createFitnessPlan, template.id, templateName, t, showToast, navigate])
 

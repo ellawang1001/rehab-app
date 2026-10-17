@@ -1,4 +1,5 @@
 // 动作管理 API 客户端
+import { ApiError } from './errors'
 import { API_BASE_URL, getApiOptions, handleApiResponse } from './api-config'
 
 export interface Exercise {
@@ -134,7 +135,7 @@ export async function uploadImage(file: File): Promise<{
   const data = await response.json()
 
   if (!response.ok) {
-    throw new Error(data.error || data.message || '上传失败')
+    throw new ApiError(response.status, data.error || data.message || '', data.error || data.message || '上传失败')
   }
 
   return data

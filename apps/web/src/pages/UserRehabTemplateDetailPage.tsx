@@ -1,3 +1,4 @@
+import { normalizeEnglishDosing } from '@/lib/localization'
 import { useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -187,8 +188,8 @@ function ExercisePlayerModal({
 }) {
   const ex = te.exercise
   const freq = isZh ? te.dailyFrequencyZh : te.dailyFrequencyEn
-  const sets = isZh ? te.setsRepsZh : te.setsRepsEn
-  const hold = isZh ? te.holdZh : te.holdEn
+  const sets = isZh ? te.setsRepsZh : normalizeEnglishDosing(te.setsRepsEn)
+  const hold = isZh ? te.holdZh : normalizeEnglishDosing(te.holdEn)
   const rom = isZh ? te.romTargetZh : te.romTargetEn
 
   return (
@@ -248,8 +249,8 @@ function ExerciseWeekRow({
 }) {
   const ex = te.exercise
   const freq = isZh ? te.dailyFrequencyZh : te.dailyFrequencyEn
-  const sets = isZh ? te.setsRepsZh : te.setsRepsEn
-  const hold = isZh ? te.holdZh : te.holdEn
+  const sets = isZh ? te.setsRepsZh : normalizeEnglishDosing(te.setsRepsEn)
+  const hold = isZh ? te.holdZh : normalizeEnglishDosing(te.holdEn)
   const rom = isZh ? te.romTargetZh : te.romTargetEn
 
   return (

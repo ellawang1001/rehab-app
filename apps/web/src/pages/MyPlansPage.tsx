@@ -1,3 +1,5 @@
+import { LoadError } from '@/components/LoadError'
+import { parseLocalDate } from '@/lib/timezone'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { ChevronRight } from 'lucide-react'
@@ -11,7 +13,7 @@ export default function MyPlansPage() {
   const { t, i18n } = useTranslation()
   const isZh = i18n.language.startsWith('zh')
   const hasToken = getAuthToken() !== null
-  const { data: plans = [], isLoading } = useUserPlans({ status: 'all', planType: 'all' })
+  const { data: plans = [], isLoading, error, refetch } = useUserPlans({ status: 'all', planType: 'all' })
 
   if (!hasToken) {
     return (
@@ -27,6 +29,8 @@ export default function MyPlansPage() {
       </div>
     )
   }
+
+  if (error) return <LoadError onRetry={refetch} />
 
   const active = plans.filter((p) => p.status === 'ACTIVE')
   const completed = plans.filter((p) => p.status === 'COMPLETED')
@@ -102,7 +106,7 @@ export default function MyPlansPage() {
 
 function PlanRow({ plan, isZh, t }: { plan: UserPlanListItem; isZh: boolean; t: (k: string) => string }) {
   const fmtDate = (s: string) =>
-    new Date(s).toLocaleDateString(isZh ? 'zh-CN' : 'en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+    parseLocalDate(s.split('T')[0]).toLocaleDateString(isZh ? 'zh-CN' : 'en-US', { year: 'numeric', month: 'long', day: 'numeric' })
   const sub =
     plan.status === 'ACTIVE'
       ? isZh ? `预计 ${fmtDate(plan.expectedEndDate)} 结束` : `Ends ${fmtDate(plan.expectedEndDate)}`

@@ -1,7 +1,9 @@
 import { useTranslation } from 'react-i18next'
+import { ENGLISH_ONLY } from '@/lib/language-policy'
 
 export function LanguageSwitcher() {
   const { i18n } = useTranslation()
+  if (ENGLISH_ONLY) return null
 
   return (
     <select

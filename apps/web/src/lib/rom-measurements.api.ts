@@ -1,5 +1,6 @@
 // ROM 测量数据 API 客户端
 import { API_BASE_URL, getApiOptions, handleApiResponse } from './api-config'
+import { ENGLISH_ONLY } from './language-policy'
 
 export interface RomMeasurement {
   id: string
@@ -110,6 +111,7 @@ export async function deleteRomMeasurement(id: string): Promise<{ message: strin
 export async function getRomCompareData(userPlanId: string): Promise<RomCompareData> {
   const url = new URL(`${API_BASE_URL}/api/user/rom-measurements/compare`)
   url.searchParams.set('userPlanId', userPlanId)
+  if (ENGLISH_ONLY) url.searchParams.set('language', 'en')
   const response = await fetch(url.toString(), getApiOptions(true))
   const data = await handleApiResponse<{ data: RomCompareData }>(response)
   return data.data

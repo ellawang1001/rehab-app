@@ -12,9 +12,9 @@
     "lint": "eslint src --ext .ts,.tsx",
     "test": "vitest",
     "test:ci": "vitest run --coverage",
-    "cap:sync": "npm run build && npx cap sync ios",
-    "cap:sync:cn": "npm run build:cn && npx cap sync ios",
-    "cap:sync:overseas": "npm run build:overseas && npx cap sync ios",
+    "cap:sync": "npm run cap:sync:overseas",
+    "cap:sync:cn": "npm run build:cn && npx cap sync ios && node scripts/set-ios-language.mjs zh",
+    "cap:sync:overseas": "npm run build:overseas && npx cap sync ios && node scripts/set-ios-language.mjs en",
     "cap:open:ios": "npx cap open ios"
   },
   "dependencies": {

@@ -1,3 +1,4 @@
+import { LoadError } from '@/components/LoadError'
 import { useState, useMemo, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -12,7 +13,7 @@ export default function CheckinStatsPage() {
   const { t, i18n } = useTranslation()
   const isZh = i18n.language.startsWith('zh')
 
-  const { data: allPlans = [], isLoading: plansLoading, error: plansError } = useUserPlans({ status: 'all', planType: 'all' })
+  const { data: allPlans = [], isLoading: plansLoading, error: plansError, refetch: refetchPlans } = useUserPlans({ status: 'all', planType: 'all' })
 
   const sortedPlans = useMemo(() => {
     return [...allPlans].sort((a, b) => {
@@ -28,16 +29,10 @@ export default function CheckinStatsPage() {
   }, [sortedPlans, planId])
 
   const planType = sortedPlans.find((p) => p.id === planId)?.planType || null
-  const { data: stats, isLoading: statsLoading } = useCheckinStatsByPlan(planId || null, planType)
+  const { data: stats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useCheckinStatsByPlan(planId || null, planType)
 
-  if (plansError) {
-    return (
-      <div className="px-4 pt-16 text-center fade-in">
-        <p className="mb-3 text-sm text-gray-400">{t('checkins.statsPage.loginRequired')}</p>
-        <Link to="/profile" className="text-sm font-semibold text-blue-600">{t('auth.login')}</Link>
-      </div>
-    )
-  }
+  if (plansError) return <LoadError onRetry={refetchPlans} />
+  if (statsError) return <LoadError onRetry={refetchStats} />
 
   return (
     <div className="px-4 pb-2 fade-in">

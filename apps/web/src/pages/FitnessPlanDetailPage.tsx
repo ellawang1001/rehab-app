@@ -1,3 +1,5 @@
+import { contentFallback, normalizeEnglishDosing } from '@/lib/localization'
+import { displayError } from '@/lib/errors'
 import React, { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -220,7 +222,7 @@ export default function FitnessPlanDetailPage() {
       await createCheckinMutation.mutateAsync(data)
       showToast(t('planDetail.checkinSuccess'), 'success')
     } catch (err) {
-      showToast(err instanceof Error ? err.message : t('planDetail.checkinFailed'), 'error')
+      showToast(err instanceof Error ? displayError(err.message) : t('planDetail.checkinFailed'), 'error')
     }
   }
 
@@ -385,7 +387,7 @@ export default function FitnessPlanDetailPage() {
             <CardDescription>
               {i18n.language === 'zh'
                 ? plan.template.descriptionZh
-                : (plan.template.descriptionEn || plan.template.descriptionZh) || t('exercises.title')}
+                : contentFallback(plan.template.descriptionEn, plan.template.descriptionZh, 'English plan description is unavailable.') || t('exercises.title')}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -537,7 +539,7 @@ export default function FitnessPlanDetailPage() {
                                   )}
                                   {exercise.reps && (
                                     <span className="inline-flex items-center px-2.5 py-1 bg-green-50 text-green-700 rounded-full text-xs">
-                                      💪 {exercise.reps} {t('planDetail.reps')}
+                                      💪 {i18n.language === 'zh' ? exercise.reps : normalizeEnglishDosing(exercise.reps)} {t('planDetail.reps')}
                                     </span>
                                   )}
                                   {exercise.startWeek && exercise.endWeek && (

@@ -1,3 +1,4 @@
+import { toLocalDateStr, parseLocalDate } from '@/lib/timezone'
 import React, { useMemo } from 'react'
 import { Play } from 'lucide-react'
 import LottieBox from '@/components/LottieBox'
@@ -25,12 +26,10 @@ interface AllTrainingViewProps {
 }
 
 function dayStatus(dateStr: string, checked: boolean): 'done' | 'missed' | 'today' | 'future' {
-  const today = new Date(); today.setHours(0, 0, 0, 0)
-  const d = new Date(dateStr); d.setHours(0, 0, 0, 0)
   if (checked) return 'done'
-  const diff = Math.floor((d.getTime() - today.getTime()) / 86400000)
-  if (diff === 0) return 'today'
-  return diff < 0 ? 'missed' : 'future'
+  const today = toLocalDateStr(new Date())
+  if (dateStr === today) return 'today'
+  return dateStr < today ? 'missed' : 'future'
 }
 
 const DOT: Record<string, string> = {
@@ -96,7 +95,7 @@ export const AllTrainingView = React.memo(({
           const idx = trainingDays.indexOf(d)
           const st = dayStatus(d.date, checkinStatus[d.date] === 'COMPLETED')
           const sel = idx === selectedDayIndex
-          const dt = new Date(d.date)
+          const dt = parseLocalDate(d.date)
           return (
             <button
               key={d.date}

@@ -1,6 +1,8 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from './ui/Card'
 import { Button } from './ui/Button'
 import { useTranslation } from 'react-i18next'
+import { ENGLISH_ONLY } from '@/lib/language-policy'
+import { displayError } from '@/lib/errors'
 import type { CheckResult } from '@/lib/browserCheck'
 
 interface BrowserWarningModalProps {
@@ -37,13 +39,13 @@ export function BrowserWarningModal({ failures, onRetry }: BrowserWarningModalPr
                 <div>
                   <p className="font-medium text-red-800">
                     {failure.name === 'localStorage'
-                      ? 'Safari 隐私模式检测到'
+                      ? (ENGLISH_ONLY ? 'Browser storage unavailable' : 'Safari 隐私模式检测到')
                       : failure.name === 'cookie'
-                      ? 'Cookie 不可用'
+                      ? (ENGLISH_ONLY ? 'Cookies unavailable' : 'Cookie 不可用')
                       : failure.name}
                   </p>
                   <p className="text-sm text-red-600 mt-1">
-                    {failure.message}
+                    {displayError(failure.message, 'Please check your browser privacy and storage settings.')}
                   </p>
                 </div>
               </div>

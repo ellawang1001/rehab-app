@@ -16,8 +16,8 @@ export function ConfirmModal({
   isOpen,
   title,
   description,
-  confirmText = '确认',
-  cancelText = '取消',
+  confirmText,
+  cancelText,
   variant = 'default',
   onConfirm,
   onCancel,
@@ -39,14 +39,14 @@ export function ConfirmModal({
             onClick={onCancel}
             className="flex-1"
           >
-            {cancelText}
+            {cancelText ?? t('common.cancel')}
           </Button>
           <Button
             variant={variant === 'destructive' ? 'destructive' : 'default'}
             onClick={onConfirm}
             className="flex-1"
           >
-            {confirmText}
+            {confirmText ?? t('common.confirm')}
           </Button>
         </div>
       </div>

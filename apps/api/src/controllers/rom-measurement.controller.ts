@@ -234,8 +234,11 @@ export async function getRomCompareData(req: Request, res: Response) {
       return res.status(404).json({ error: '计划不存在' })
     }
 
-    // 根据用户语言偏好返回对应的标准图片
-    const standardImage = userPlan.user.languagePreference === 'ZH'
+    // An explicit display language takes priority over a legacy account preference.
+    // Older clients without this parameter retain their existing behavior.
+    const language = req.query.language === 'en' ? 'EN'
+      : req.query.language === 'zh' ? 'ZH' : userPlan.user.languagePreference
+    const standardImage = language === 'ZH'
       ? userPlan.template.standardImageZh
       : userPlan.template.standardImageEn
 

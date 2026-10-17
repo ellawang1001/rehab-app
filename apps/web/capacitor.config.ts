@@ -5,11 +5,10 @@ import type { CapacitorConfig } from '@capacitor/cli'
  *
  * 运行时 App 内嵌 dist/ 里的前端构建产物，通过 fetch 调用 VITE_API_URL 指定的后端。
  *
- * Build 流程：
- *   npm run build                                # 先构建前端到 dist/
- *   npx cap sync ios                             # 同步到 iOS 原生项目
- *   cd ios/App && pod install                    # Mac 上做
- *   open App.xcworkspace                         # 用 Xcode 打开 → Archive
+ * Overseas build: npm run cap:sync:overseas
+ * China build: npm run cap:sync:cn
+ * These commands select the frontend language policy and native permission text.
+ * On macOS, open ios/App/App.xcodeproj (Swift Package Manager) to archive.
  */
 const config: CapacitorConfig = {
   // 海外版 Bundle ID（个人 Apple 账号，除中国外地区，连 Railway）

@@ -1,364 +1,171 @@
 // @ts-ignore - node-cron types not available
 import cron from 'node-cron'
 import { prisma } from './prisma.js'
-import { sendCheckinReminder, sendWeeklySummary, sendPlanCompletionEmail } from './mail.js'
-import { getTodayStr, getDayInPlan, hasTaskToday, getCurrentWeek, toUserTimezoneUtc } from './date.js'
+import { sendCheckinReminder, sendMissedCheckinReminder, sendWeeklySummary, sendPlanCompletionEmail } from './mail.js'
+import { getDayInPlan, hasTaskToday } from './date.js'
+import { localClock, validReminderTime, shiftCalendarDate } from './reminder-time.js'
+import { deliverNotification } from './notification-delivery.js'
 
-/**
- * 初始化定时任务
- */
+const preferenceInclude = {
+  user: { include: { userPlans: {
+    orderBy: { createdAt: 'desc' },
+    include: { template: true, planExercises: { where: { isActive: true } } },
+  } } },
+} as const
+
+type Preferences = Awaited<ReturnType<typeof getPreferences>>
+type Plan = Preferences[number]['user']['userPlans'][number]
+function getPreferences() {
+  return prisma.userNotificationPreference.findMany({ where: { emailEnabled: true }, include: preferenceInclude })
+}
+function planName(plan: Plan, language: string) {
+  return language === 'EN' ? (plan.template.nameEn || 'Training plan') : plan.template.nameZh
+}
+function hasTaskOn(plan: Plan, date: string) {
+  const start = (plan.surgeryDate || plan.startDate).toISOString().slice(0, 10)
+  const day = getDayInPlan(start, plan.userTimezone || 'Asia/Shanghai', date)
+  return plan.planExercises.some(exercise => hasTaskToday(day, exercise))
+}
+function userTimezone(plans: Plan[]) {
+  return (plans.find(p => p.status === 'ACTIVE') || plans[0])?.userTimezone || 'Asia/Shanghai'
+}
+
 export function initScheduledTasks() {
-  console.log('🕐 初始化定时任务...')
-
-  // 每天 9:00 发送打卡提醒
-  cron.schedule('0 9 * * *', async () => {
-    console.log('⏰ 执行每日打卡提醒任务...')
-    await sendDailyCheckinReminders()
+  let running = false
+  cron.schedule('* * * * *', async () => {
+    if (running) return
+    running = true
+    try {
+      const now = new Date()
+      // Check yesterday before expiring its plans.
+      await sendDailyCheckinReminders(now)
+      await sendWeeklySummaries(now)
+      await autoCompleteExpiredPlans(now)
+      await retryPlanCompletionNotifications(now)
+    } catch (error) {
+      console.error('Scheduled notifications failed:', error)
+    } finally { running = false }
   })
-
-  // 每周一 9:00 发送上周总结
-  cron.schedule('0 9 * * 1', async () => {
-    console.log('⏰ 执行每周总结任务...')
-    await sendWeeklySummaries()
-  })
-
-  // 每天凌晨 1:00 检查过期计划并自动完成
-  cron.schedule('0 1 * * *', async () => {
-    console.log('⏰ 执行过期计划自动完成检查...')
-    await autoCompleteExpiredPlans()
-  })
-
-  console.log('✅ 定时任务初始化完成')
 }
 
-/**
- * 自动完成过期计划
- */
-async function autoCompleteExpiredPlans() {
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-
-  // 查询所有 ACTIVE 且 expectedEndDate < 今天 的计划
-  const expiredPlans = await prisma.userPlan.findMany({
-    where: {
-      status: 'ACTIVE',
-      expectedEndDate: { lt: today }
-    }
-  })
-
-  // 批量更新
-  for (const plan of expiredPlans) {
-    await prisma.userPlan.update({
-      where: { id: plan.id },
-      data: {
-        status: 'COMPLETED',
-        completedAt: today
-      }
-    })
-  }
-
-  console.log(`✅ 自动完成 ${expiredPlans.length} 个过期计划`)
-}
-
-/**
- * 发送每日打卡提醒
- * 仅当用户当天有打卡任务时才发送
- */
-async function sendDailyCheckinReminders() {
-  try {
-    const preferences = await prisma.userNotificationPreference.findMany({
-      where: {
-        emailEnabled: true,
-      },
-      include: {
-        user: {
-          include: {
-            userPlans: {
-              where: { status: 'ACTIVE' },
-              include: {
-                template: true,
-                planExercises: {
-                  where: { isActive: true },
-                },
-              },
-            },
-          },
-        },
-      },
-    })
-
-    for (const pref of preferences) {
-      const plansToSend: string[] = []
-
-      // Get user's timezone from first active plan
-      const timezone = pref.user.userPlans[0]?.userTimezone || 'Asia/Shanghai'
-      const todayStr = getTodayStr(timezone)
-      const today = toUserTimezoneUtc(todayStr, timezone)
-      const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000)
-
-      // 一次性查询该用户所有计划今日已完成的打卡，避免 N+1
-      const planIds = pref.user.userPlans.map((p) => p.id)
-      const completedCheckins = await prisma.dailyCheckin.findMany({
-        where: {
-          userId: pref.userId,
-          userPlanId: { in: planIds },
-          scheduledDate: { gte: today, lt: tomorrow },
-          status: 'COMPLETED',
-        },
-        select: { userPlanId: true },
+/** Expire only after the plan's local calendar end date, independent of server TZ. */
+export async function autoCompleteExpiredPlans(now = new Date()) {
+  const plans = await prisma.userPlan.findMany({ where: { status: 'ACTIVE' } })
+  for (const plan of plans) {
+    try {
+      const today = localClock(now, plan.userTimezone || 'Asia/Shanghai').date
+      if (plan.expectedEndDate.toISOString().slice(0, 10) >= today) continue
+      const changed = await prisma.userPlan.updateMany({
+        where: { id: plan.id, status: 'ACTIVE' }, data: { status: 'COMPLETED', completedAt: now },
       })
-      const completedPlanIds = new Set(completedCheckins.map((c) => c.userPlanId))
-
-      // Check each plan
-      for (const plan of pref.user.userPlans) {
-        const planTimezone = plan.userTimezone || timezone
-        const planTodayStr = getTodayStr(planTimezone)
-
-        // Calculate dayInPlan for this plan
-        const startDate = plan.surgeryDate || plan.startDate
-        const startDateStr = startDate.toISOString().split('T')[0]
-        const dayInPlan = getDayInPlan(startDateStr, planTimezone, planTodayStr)
-
-        const hasTodayTask = checkHasTodayTask(plan.planExercises, dayInPlan)
-        if (!hasTodayTask) continue
-
-        if (!completedPlanIds.has(plan.id)) {
-          plansToSend.push(plan.template.nameZh)
-        }
-      }
-
-      // Send reminder
-      if (plansToSend.length > 0) {
-        try {
-          await sendCheckinReminder(pref.user.email, pref.user.name || '用户', plansToSend)
-          console.log(`已发送打卡提醒给 ${pref.user.email}: ${plansToSend.join(', ')}`)
-        } catch (error) {
-          console.error(`发送打卡提醒失败给 ${pref.user.email}:`, error)
-        }
-      }
-    }
-  } catch (error) {
-    console.error('发送每日打卡提醒失败:', error)
+      if (changed.count) await checkAndSendPlanCompletion(plan.id, plan.planType, now)
+    } catch (error) { console.error(`Plan expiration failed: ${plan.id}`, error) }
   }
 }
 
-/**
- * 检查是否有今天的任务
- */
-function checkHasTodayTask(planExercises: any[], dayInPlan: number): boolean {
-  return planExercises.some((exercise) => {
-    return hasTaskToday(dayInPlan, exercise)
-  })
-}
-
-/**
- * 发送每周总结
- */
-async function sendWeeklySummaries() {
+/** Daily reminders and optional previous-day missed check-ins, at the selected local time. */
+export async function sendDailyCheckinReminders(now = new Date()) {
+  if (!process.env.MAIL_USER || !process.env.MAIL_PASS) return
   try {
-    const preferences = await prisma.userNotificationPreference.findMany({
-      where: {
-        emailEnabled: true,
-        weeklySummary: true,
-      },
-      include: {
-        user: {
-          include: {
-            userPlans: {
-              where: { status: 'ACTIVE' },
-              include: {
-                template: true,
-                planExercises: {
-                  where: { isActive: true },
-                },
-              },
-            },
-          },
-        },
-      },
-    })
-
-    // 计算上周的日期范围（上周一到上周日）
-    const now = new Date()
-    const today = now.getDay() || 7 // 将周日转换为 7
-    const lastMonday = new Date(now)
-    lastMonday.setDate(now.getDate() - today - 6)
-    lastMonday.setHours(0, 0, 0, 0)
-
-    const lastSunday = new Date(lastMonday)
-    lastSunday.setDate(lastMonday.getDate() + 6)
-    lastSunday.setHours(23, 59, 59, 999)
-
+    const preferences = await getPreferences()
     for (const pref of preferences) {
-      let totalCompleted = 0
-      let totalExpected = 0
-      const planSummaries: { planName: string; completed: number; expected: number }[] = []
-
-      // 统计计划
-      for (const plan of pref.user.userPlans) {
-        const planTimezone = plan.userTimezone || 'Asia/Shanghai'
-        const { completed, expected } = await calculatePlanCompletion(
-          pref.userId,
-          plan.id,
-          plan.planType,
-          lastMonday,
-          lastSunday,
-          plan.planExercises,
-          planTimezone
-        )
-        totalCompleted += completed
-        totalExpected += expected
-        if (expected > 0) {
-          planSummaries.push({
-            planName: plan.template.nameZh,
-            completed,
-            expected,
+      try {
+        const timezone = userTimezone(pref.user.userPlans)
+        const clock = localClock(now, timezone)
+        const reminderTime = pref.checkinReminderTime ?? '09:00'
+        if (!validReminderTime(reminderTime) || clock.time < reminderTime) continue
+        for (const missed of [false, true]) {
+          if (missed && !pref.missedCheckinAlert) continue
+          // Include plans completed today for yesterday's missing-record check.
+          const plans = pref.user.userPlans.filter(p => p.status === 'ACTIVE' ||
+            (missed && p.completedAt && localClock(p.completedAt, p.userTimezone || timezone).date >= shiftCalendarDate(clock.date, -1)))
+          if (!plans.length) continue
+          const dates = new Map(plans.map(p => [p.id, shiftCalendarDate(localClock(now, p.userTimezone || timezone).date, missed ? -1 : 0)]))
+          const completed = await prisma.dailyCheckin.findMany({
+            where: { userId: pref.userId, status: 'COMPLETED', OR: plans.map(p => ({
+              userPlanId: p.id, scheduledDate: new Date(`${dates.get(p.id)}T00:00:00Z`),
+            })) },
+            select: { userPlanId: true },
           })
+          const done = new Set(completed.map(c => c.userPlanId))
+          const names = plans.filter(p => hasTaskOn(p, dates.get(p.id)!) && !done.has(p.id))
+            .map(p => planName(p, pref.user.languagePreference))
+          if (!names.length) continue
+          const date = shiftCalendarDate(clock.date, missed ? -1 : 0)
+          try {
+            await deliverNotification({
+              id: `${missed ? 'missed-reminder' : 'daily-reminder'}:${pref.userId}:${date}`,
+              userId: pref.userId, type: 'EMAIL_CHECKIN_REMINDER',
+            }, () => missed
+              ? sendMissedCheckinReminder(pref.user.email, pref.user.name || (pref.user.languagePreference === 'EN' ? 'there' : '用户'), date, names, pref.user.languagePreference)
+              : sendCheckinReminder(pref.user.email, pref.user.name || (pref.user.languagePreference === 'EN' ? 'there' : '用户'), names, pref.user.languagePreference), now)
+          } catch (error) { console.error(`Reminder delivery failed: ${pref.userId}`, error) }
         }
-      }
-
-      // 发送总结邮件
-      if (totalExpected > 0) {
-        try {
-          await sendWeeklySummary(
-            pref.user.email,
-            pref.user.name || '用户',
-            lastMonday,
-            totalCompleted,
-            totalExpected,
-            planSummaries
-          )
-          console.log(`已发送每周总结给 ${pref.user.email}: ${totalCompleted}/${totalExpected}`)
-        } catch (error) {
-          console.error(`发送每周总结失败给 ${pref.user.email}:`, error)
-        }
-      }
+      } catch (error) { console.error(`Reminder failed: ${pref.userId}`, error) }
     }
-  } catch (error) {
-    console.error('发送每周总结失败:', error)
-  }
+  } catch (error) { console.error('Daily reminders failed:', error) }
 }
 
-/**
- * 计算计划在指定时间范围内的完成情况
- */
-async function calculatePlanCompletion(
-  userId: string,
-  planId: string,
-  planType: 'REHAB' | 'FITNESS',
-  startDate: Date,
-  endDate: Date,
-  planExercises: any[],
-  planTimezone: string = 'Asia/Shanghai'
-): Promise<{ completed: number; expected: number }> {
-  // Calculate expected sessions using interval mode
-  let expected = 0
-  const dateRange: Date[] = []
-  let current = new Date(startDate)
-  while (current <= endDate) {
-    dateRange.push(new Date(current))
-    current.setDate(current.getDate() + 1)
-  }
-
-  // Get plan start date for dayInPlan calculation
-  const plan = await prisma.userPlan.findUnique({
-    where: { id: planId },
-    select: { startDate: true, surgeryDate: true },
-  })
-  const planStartDate = (plan?.surgeryDate || plan?.startDate)?.toISOString().split('T')[0] || startDate.toISOString().split('T')[0]
-
-  // Count expected sessions for each exercise
-  for (const exercise of planExercises) {
-    for (const date of dateRange) {
-      const dateStr = date.toISOString().split('T')[0]
-      const dayInPlan = getDayInPlan(planStartDate, planTimezone, dateStr)
-      const currentWeek = getCurrentWeek(dayInPlan)
-
-      // Check if exercise is in current week
-      if (currentWeek >= exercise.startWeek && currentWeek <= exercise.endWeek) {
-        if (hasTaskToday(dayInPlan, exercise)) {
-          expected++
-        }
-      }
-    }
-  }
-
-  // Count completed checkins
-  const whereClause: any = {
-    userId,
-    scheduledDate: {
-      gte: startDate,
-      lte: endDate,
-    },
-    status: 'COMPLETED',
-    userPlanId: planId,
-  }
-
-  const completed = await prisma.dailyCheckin.count({
-    where: whereClause,
-  })
-
-  return { completed, expected }
-}
-
-/**
- * 检查并发送计划完成通知
- * 供控制器调用，实时触发
- */
-export async function checkAndSendPlanCompletion(planId: string, planType: 'REHAB' | 'FITNESS'): Promise<void> {
+/** Monday 09:00 in the user's stored timezone; also catches up later in that week. */
+export async function sendWeeklySummaries(now = new Date()) {
+  if (!process.env.MAIL_USER || !process.env.MAIL_PASS) return
   try {
-    // 获取计划详情
-    const plan = await prisma.userPlan.findUnique({
-      where: { id: planId },
-      include: {
-        user: true,
-        template: true,
-      },
-    })
-
-    if (!plan || plan.status !== 'COMPLETED') {
-      return
+    const preferences = await getPreferences()
+    for (const pref of preferences) {
+      if (!pref.weeklySummary) continue
+      try {
+        const clock = localClock(now, userTimezone(pref.user.userPlans))
+        const dayOfWeek = new Date(`${clock.date}T00:00:00Z`).getUTCDay()
+        const daysSinceMonday = (dayOfWeek + 6) % 7
+        if (daysSinceMonday === 0 && clock.time < '09:00') continue
+        const monday = shiftCalendarDate(clock.date, -daysSinceMonday)
+        const lastMonday = shiftCalendarDate(monday, -7)
+        const summaries: { planName: string; completed: number; expected: number }[] = []
+        for (const plan of pref.user.userPlans) {
+          const dates: string[] = []
+          for (let day = 0; day < 7; day++) {
+            const date = shiftCalendarDate(lastMonday, day)
+            if (hasTaskOn(plan, date) && (!plan.completedAt || date <= localClock(plan.completedAt, plan.userTimezone || 'Asia/Shanghai').date)) dates.push(date)
+          }
+          if (!dates.length) continue
+          // A check-in completes a plan-day, not one row per exercise.
+          const checkins = await prisma.dailyCheckin.findMany({
+            where: { userId: pref.userId, userPlanId: plan.id, status: 'COMPLETED',
+              scheduledDate: { in: dates.map(date => new Date(`${date}T00:00:00Z`)) } },
+            select: { scheduledDate: true },
+          })
+          const completed = new Set(checkins.map(c => c.scheduledDate.toISOString().slice(0, 10))).size
+          summaries.push({ planName: planName(plan, pref.user.languagePreference), completed, expected: dates.length })
+        }
+        if (!summaries.length) continue
+        await deliverNotification({ id: `weekly-summary:${pref.userId}:${lastMonday}`, userId: pref.userId, type: 'EMAIL_WEEKLY_SUMMARY' },
+          () => sendWeeklySummary(pref.user.email, pref.user.name || (pref.user.languagePreference === 'EN' ? 'there' : '用户'), new Date(`${lastMonday}T00:00:00Z`),
+            summaries.reduce((n, p) => n + p.completed, 0), summaries.reduce((n, p) => n + p.expected, 0), summaries, pref.user.languagePreference), now)
+      } catch (error) { console.error(`Weekly summary failed: ${pref.userId}`, error) }
     }
+  } catch (error) { console.error('Weekly summaries failed:', error) }
+}
 
-    const templateName = plan.template.nameZh || (planType === 'REHAB' ? '恢复计划' : '锻炼计划')
+export async function checkAndSendPlanCompletion(planId: string, planType: 'REHAB' | 'FITNESS', now = new Date()): Promise<void> {
+  if (!process.env.MAIL_USER || !process.env.MAIL_PASS) return
+  try {
+    const plan = await prisma.userPlan.findUnique({ where: { id: planId }, include: { user: true, template: true } })
+    if (!plan || plan.status !== 'COMPLETED') return
+    const pref = await prisma.userNotificationPreference.findUnique({ where: { userId: plan.userId } })
+    if (!pref?.emailEnabled || !pref.planCompletion) return
+    // Reuse legacy task rows; already-sent legacy notifications remain deduplicated.
+    const existing = await prisma.notification.findFirst({ where: { userId: plan.userId, planId, type: 'EMAIL_PLAN_COMPLETE' }, orderBy: { createdAt: 'asc' } })
+    const name = plan.user.languagePreference === 'EN' ? (plan.template.nameEn || 'Training plan') : plan.template.nameZh
+    await deliverNotification({ id: existing?.id || `plan-complete:${planId}`, userId: plan.userId, planId, planType, type: 'EMAIL_PLAN_COMPLETE' },
+      () => sendPlanCompletionEmail(plan.user.email, plan.user.name || (plan.user.languagePreference === 'EN' ? 'there' : '用户'), name, planType, plan.user.languagePreference), now)
+  } catch (error) { console.error(`Plan completion notification failed: ${planId}`, error) }
+}
 
-    // 检查用户通知配置
-    const pref = await prisma.userNotificationPreference.findUnique({
-      where: { userId: plan.userId },
-    })
-
-    if (!pref?.emailEnabled || !pref?.planCompletion) {
-      return
-    }
-
-    // 检查是否已发送过完成通知
-    const existingNotification = await prisma.notification.findFirst({
-      where: {
-        userId: plan.userId,
-        planId,
-        type: 'EMAIL_PLAN_COMPLETE',
-      },
-    })
-
-    if (existingNotification) {
-      return
-    }
-
-    // 创建通知记录并发送邮件
-    await prisma.notification.create({
-      data: {
-        userId: plan.userId,
-        type: 'EMAIL_PLAN_COMPLETE',
-        planType,
-        planId,
-        triggerReason: `${templateName} 已完成`,
-        status: 'PENDING',
-      },
-    })
-
-    await sendPlanCompletionEmail(plan.user.email, plan.user.name || '用户', templateName, planType)
-    console.log(`已发送计划完成通知给 ${plan.user.email}: ${templateName}`)
-  } catch (error) {
-    console.error('发送计划完成通知失败:', error)
-  }
+/** Recover failures and the crash window between marking a plan complete and queuing its email. */
+export async function retryPlanCompletionNotifications(now = new Date()) {
+  if (!process.env.MAIL_USER || !process.env.MAIL_PASS) return
+  const plans = await prisma.userPlan.findMany({ where: {
+    status: 'COMPLETED', user: { notificationPreferences: { is: { emailEnabled: true, planCompletion: true } } },
+  }, select: { id: true, planType: true } })
+  for (const plan of plans) await checkAndSendPlanCompletion(plan.id, plan.planType, now)
 }

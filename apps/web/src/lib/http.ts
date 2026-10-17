@@ -3,6 +3,7 @@
  * 用于消除 API 文件中的重复代码
  */
 
+import { ApiError } from './errors'
 import { API_BASE_URL, getApiOptions, handleApiResponse } from './api-config'
 
 /**
@@ -71,7 +72,7 @@ export const http = {
     const data = await response.json()
 
     if (!response.ok) {
-      throw new Error(data.error || data.message || '上传失败')
+      throw new ApiError(response.status, data.error || data.message || '', data.error || data.message || '上传失败')
     }
 
     return data

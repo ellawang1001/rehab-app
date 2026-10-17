@@ -1,3 +1,4 @@
+import { getTemplateName } from '@/lib/localization'
 import React, { useState, useEffect, useMemo } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -82,19 +83,19 @@ export default function RomInputPage() {
 
   // 当选择新的周/部位时，加载现有数据
   useEffect(() => {
-    if (measurements && measurements.length > 0) {
-      setRomItems(
-        measurements.map(m => ({
-          item: m.item,
-          value: m.value.toString(),
-          notes: m.notes || '',
-        }))
-      )
-    } else {
-      // 默认 ROM 项目（根据身体部位）
-      const defaultItems = getDefaultRomItems(selectedBodyPart)
-      setRomItems(defaultItems.map(item => ({ item, value: '', notes: '' })))
+    const defaultItems = getDefaultRomItems(selectedBodyPart)
+    const existing = new Map((measurements || []).map(measurement => [measurement.item, measurement]))
+    const items = defaultItems.map(item => {
+      const measurement = existing.get(item)
+      return { item, value: measurement ? String(measurement.value) : '', notes: measurement?.notes || '' }
+    })
+    // Preserve custom items supported by this form as well as all default fields.
+    for (const measurement of measurements || []) {
+      if (!defaultItems.includes(measurement.item)) {
+        items.push({ item: measurement.item, value: String(measurement.value), notes: measurement.notes || '' })
+      }
     }
+    setRomItems(items)
   }, [measurements, selectedBodyPart])
 
   // 处理保存
@@ -104,8 +105,10 @@ export default function RomInputPage() {
       return
     }
 
-    const validItems = romItems.filter(item => item.value && parseFloat(item.value) > 0)
-    if (validItems.length === 0) {
+    const validItems = romItems.filter(item => item.value.trim() !== '')
+    if (validItems.length === 0 || validItems.some(item =>
+      !item.item.trim() || !Number.isFinite(Number(item.value)) || Number(item.value) < 0 || Number(item.value) > 180
+    )) {
       showToast(t('rom.enterValidValue'), 'error')
       return
     }
@@ -117,7 +120,7 @@ export default function RomInputPage() {
         bodyPart: selectedBodyPart,
         measurements: validItems.map(item => ({
           item: item.item,
-          value: parseFloat(item.value),
+          value: Number(item.value),
           notes: item.notes,
         })),
       })
@@ -186,7 +189,7 @@ export default function RomInputPage() {
                 <SelectContent className="bg-white">
                   {userPlans?.map((plan) => (
                     <SelectItem key={plan.id} value={plan.id}>
-                      {plan.template?.nameZh || plan.template?.nameEn}
+                      {plan.template ? getTemplateName(plan.template, i18n.language) : t('rom.selectPlan')}
                     </SelectItem>
                   ))}
                 </SelectContent>

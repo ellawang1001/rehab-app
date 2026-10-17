@@ -1,3 +1,4 @@
+import { displayError } from '@/lib/errors'
 import { useState, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -34,7 +35,7 @@ export default function ExerciseResourcePage() {
       const { exercises } = await getExercises(params)
       setExercises(exercises)
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('common.error'))
+      setError(err instanceof Error ? displayError(err.message) : t('common.error'))
     } finally {
       setLoading(false)
     }
@@ -80,19 +81,19 @@ export default function ExerciseResourcePage() {
               variant={filterType === 'all' ? 'default' : 'outline'}
               onClick={() => setFilterType('all')}
             >
-              全部
+              {i18n.language === 'zh' ? '全部' : 'All'}
             </Button>
             <Button
               variant={filterType === 'REHAB' ? 'default' : 'outline'}
               onClick={() => setFilterType('REHAB')}
             >
-              恢复训练
+              {i18n.language === 'zh' ? '恢复训练' : 'Recovery training'}
             </Button>
             <Button
               variant={filterType === 'FITNESS' ? 'default' : 'outline'}
               onClick={() => setFilterType('FITNESS')}
             >
-              锻炼
+              {i18n.language === 'zh' ? '锻炼' : 'Workouts'}
             </Button>
           </div>
         </div>
@@ -104,13 +105,13 @@ export default function ExerciseResourcePage() {
               <div className="flex-1">
                 <Input
                   type="text"
-                  placeholder="搜索动作名称..."
+                  placeholder={i18n.language === 'zh' ? '搜索动作名称...' : 'Search exercises...'}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
               </div>
               <Button type="submit" variant="outline">
-                搜索
+                {i18n.language === 'zh' ? '搜索' : 'Search'}
               </Button>
             </form>
           </CardContent>

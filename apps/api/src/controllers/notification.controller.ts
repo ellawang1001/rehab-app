@@ -1,3 +1,4 @@
+import { validReminderTime } from '../lib/reminder-time.js'
 import { Request, Response } from 'express'
 import { prisma } from '../lib/prisma.js'
 
@@ -52,6 +53,10 @@ export async function updateNotificationPreferences(req: Request, res: Response)
       planCompletion,
     } = req.body
 
+    if (checkinReminderTime !== undefined && checkinReminderTime !== null && !validReminderTime(checkinReminderTime)) {
+      res.status(400).json({ error: 'Reminder time must use HH:mm (00:00–23:59).' })
+      return
+    }
     const preferences = await prisma.userNotificationPreference.upsert({
       where: { userId },
       create: {

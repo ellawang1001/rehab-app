@@ -1,6 +1,7 @@
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 import LanguageDetector from 'i18next-browser-languagedetector'
+import { ENGLISH_ONLY } from './lib/language-policy'
 
 // 英文翻译
 import translationEN from './locales/en/common.json'
@@ -11,16 +12,18 @@ const resources = {
   zh: { translation: translationZH }
 }
 
+if (!ENGLISH_ONLY) i18n.use(LanguageDetector)
+
 i18n
-  .use(LanguageDetector)
   .use(initReactI18next)
   .init({
     resources,
+    lng: ENGLISH_ONLY ? 'en' : undefined,
     fallbackLng: 'en',  // 默认英文
     // 把设备语言的地区码归一化：zh-CN→zh、en-US→en
     // 否则 navigator 检测到 'zh-CN' 会让代码里大量 `i18n.language === 'zh'` 判断失效，导致中英混杂
     load: 'languageOnly',
-    supportedLngs: ['en', 'zh'],
+    supportedLngs: ENGLISH_ONLY ? ['en'] : ['en', 'zh'],
     debug: false,
     interpolation: {
       escapeValue: false // React 已经处理了 XSS 防护

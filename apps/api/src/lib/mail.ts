@@ -5,12 +5,16 @@ interface MailOptions {
   subject: string
   html: string
   text?: string
+  language?: 'ZH' | 'EN'
 }
 
 const transporter = nodemailer.createTransport({
   host: process.env.MAIL_HOST || 'smtp.163.com',
   port: parseInt(process.env.MAIL_PORT || '465'),
   secure: process.env.MAIL_SECURE === 'true',
+  connectionTimeout: 30000,
+  greetingTimeout: 30000,
+  socketTimeout: 120000,
   auth: {
     user: process.env.MAIL_USER,
     pass: process.env.MAIL_PASS,
@@ -28,7 +32,7 @@ export async function sendEmail(options: MailOptions): Promise<void> {
 
   try {
     await transporter.sendMail({
-      from: `"训练记录" <${process.env.MAIL_USER}>`,
+      from: `"${options.language === 'EN' ? 'GymLog' : '训练记录'}" <${process.env.MAIL_USER}>`,
       to: options.to,
       subject: options.subject,
       html: options.html,
@@ -57,6 +61,7 @@ export async function sendPasswordResetCode(
   const isZh = language !== 'EN'
   await sendEmail({
     to: email,
+    language,
     subject: isZh ? '密码重置验证码' : 'Password reset code',
     text: isZh
       ? `${userName}，您好！\n\n您的密码重置验证码是：${code}\n\n验证码 15 分钟内有效。如非本人操作，请忽略此邮件。`
@@ -76,14 +81,34 @@ export async function sendPasswordResetCode(
   })
 }
 
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]!))
+}
+
+async function sendEnglishTrainingEmail(email: string, subject: string, text: string): Promise<void> {
+  await sendEmail({
+    to: email,
+    language: 'EN',
+    subject,
+    text,
+    html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;line-height:1.6"><h2>${escapeHtml(subject)}</h2><div style="white-space:pre-wrap">${escapeHtml(text)}</div><p>Sent automatically by GymLog</p></div>`,
+  })
+}
+
 /**
  * 发送打卡提醒邮件
  */
 export async function sendCheckinReminder(
   email: string,
   userName: string,
-  planNames: string[]
+  planNames: string[],
+  language: 'ZH' | 'EN' = 'ZH'
 ): Promise<void> {
+  if (language === 'EN') {
+    const plans = planNames.join(', ')
+    return sendEnglishTrainingEmail(email, `Today's training reminder: ${plans}`,
+      `Hi ${userName},\n\nIt is time for today's training.\nPlans: ${plans}\n\nOpen GymLog to complete your check-in.`)
+  }
   const planList = planNames.length === 1
     ? planNames[0]
     : planNames.join('、')
@@ -117,12 +142,20 @@ export async function sendWeeklySummary(
   weekStart: Date,
   completedCount: number,
   totalCount: number,
-  planSummaries: { planName: string; completed: number; expected: number }[]
+  planSummaries: { planName: string; completed: number; expected: number }[],
+  language: 'ZH' | 'EN' = 'ZH'
 ): Promise<void> {
+  if (language === 'EN') {
+    const percentage = totalCount > 0 ? Math.round(completedCount / totalCount * 100) : 0
+    const week = `${weekStart.getUTCFullYear()}-${String(weekStart.getUTCMonth() + 1).padStart(2, '0')}-${String(weekStart.getUTCDate()).padStart(2, '0')}`
+    const details = planSummaries.map(plan => `${plan.planName}: ${plan.completed}/${plan.expected}`).join('\n')
+    return sendEnglishTrainingEmail(email, `Weekly training summary: ${week}`,
+      `Hi ${userName},\n\nWeek starting ${week}\nCompleted: ${completedCount}/${totalCount} (${percentage}%)\n\n${details}\n\nKeep up your training!`)
+  }
   const percentage = Math.round((completedCount / totalCount) * 100) || 0
   const weekEnd = new Date(weekStart)
-  weekEnd.setDate(weekStart.getDate() + 6)
-  const weekStr = `${weekStart.getMonth() + 1}/${weekStart.getDate()}-${weekEnd.getMonth() + 1}/${weekEnd.getDate()}`
+  weekEnd.setUTCDate(weekStart.getUTCDate() + 6)
+  const weekStr = `${weekStart.getUTCMonth() + 1}/${weekStart.getUTCDate()}-${weekEnd.getUTCMonth() + 1}/${weekEnd.getUTCDate()}`
 
   await sendEmail({
     to: email,
@@ -132,7 +165,7 @@ export async function sendWeeklySummary(
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
         <h2 style="color: #6b5ce7; margin-bottom: 20px;">📊 每周训练总结</h2>
         <p style="font-size: 16px;">${userName}，您好！</p>
-        <p style="font-size: 14px; color: #888;">第 ${weekStr} 周 (${weekStart.getMonth() + 1}/${weekStart.getDate()} - ${weekEnd.getMonth() + 1}/${weekEnd.getDate()})</p>
+        <p style="font-size: 14px; color: #888;">第 ${weekStr} 周 (${weekStart.getUTCMonth() + 1}/${weekStart.getUTCDate()} - ${weekEnd.getUTCMonth() + 1}/${weekEnd.getUTCDate()})</p>
 
         <div style="text-align: center; margin: 30px 0; padding: 30px; background: linear-gradient(135deg, #6b5ce7 0%, #a56eea 100%); border-radius: 16px; color: white;">
           <div style="font-size: 64px; font-weight: bold; line-height: 1;">
@@ -176,8 +209,13 @@ export async function sendPlanCompletionEmail(
   email: string,
   userName: string,
   planName: string,
-  planType: 'REHAB' | 'FITNESS'
+  planType: 'REHAB' | 'FITNESS',
+  language: 'ZH' | 'EN' = 'ZH'
 ): Promise<void> {
+  if (language === 'EN') {
+    return sendEnglishTrainingEmail(email, `Congratulations on completing ${planName}!`,
+      `Hi ${userName},\n\nYou have completed your training plan: ${planName}.\n\nThank you for your dedication. You can review your training history or start a new plan in GymLog.`)
+  }
   const icon = planType === 'REHAB' ? '🤸' : '💪'
   const title = planType === 'REHAB' ? '恢复计划' : '锻炼计划'
 
@@ -214,4 +252,18 @@ export async function sendPlanCompletionEmail(
       </div>
     `,
   })
+}
+
+/** A missed check-in is evaluated after its calendar day has ended. */
+export async function sendMissedCheckinReminder(
+  email: string, userName: string, date: string, planNames: string[], language: 'ZH' | 'EN' = 'ZH',
+): Promise<void> {
+  const plans = planNames.join(', ')
+  if (language === 'EN') {
+    return sendEnglishTrainingEmail(email, `Missed check-in: ${date}`,
+      `Hi ${userName},\n\nThere is no completed check-in for ${date}.\nPlans: ${plans}\n\nOpen GymLog to review your training records.`)
+  }
+  const text = `${userName}，您好！\n\n${date} 尚无已完成的打卡记录。\n计划：${plans}\n\n请打开 GymLog 查看训练记录。`
+  await sendEmail({ to: email, language, subject: `未打卡提醒：${date}`, text,
+    html: `<div style="white-space:pre-wrap">${escapeHtml(text)}</div>` })
 }

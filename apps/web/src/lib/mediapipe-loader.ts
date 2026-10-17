@@ -15,16 +15,24 @@ export function loadMediaPipePose(): Promise<any> {
     script.src = '/mediapipe/pose/pose.js'
     script.crossOrigin = 'anonymous'
     script.async = true
+    const fail = (message: string) => {
+      script.onload = null
+      script.onerror = null
+      script.remove()
+      reject(new Error(message))
+    }
     script.onload = () => {
       const P = (window as any).Pose
       if (P) resolve(P)
-      else reject(new Error('Pose not exposed on window after pose.js loaded'))
+      else fail('Pose not exposed on window after pose.js loaded')
     }
     script.onerror = () => {
-      _posePromise = null
-      reject(new Error('Failed to load /mediapipe/pose/pose.js'))
+      fail('Failed to load /mediapipe/pose/pose.js')
     }
     document.head.appendChild(script)
+  }).catch(error => {
+    _posePromise = null
+    throw error
   })
   return _posePromise
 }

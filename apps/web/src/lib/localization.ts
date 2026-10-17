@@ -1,3 +1,4 @@
+import { ENGLISH_ONLY } from './language-policy'
 // 本地化工具函数 - 根据语言选择对应的字段
 
 import type { RehabTemplate } from '@/lib/resources.api'
@@ -16,6 +17,7 @@ export function getLocalizedField<T = string>(
   fallback?: T
 ): T {
   const value = language === 'zh' ? zhValue : enValue
+  if (ENGLISH_ONLY) return (value ?? fallback) as T
   return (value ?? fallback ?? zhValue) as T
 }
 
@@ -23,14 +25,14 @@ export function getLocalizedField<T = string>(
  * 快捷函数：根据语言获取模板名称
  */
 export function getTemplateName(template: { nameZh: string; nameEn?: string | null }, language: string): string {
-  return language.startsWith('zh') ? template.nameZh : (template.nameEn || template.nameZh)
+  return language.startsWith('zh') ? template.nameZh : (template.nameEn || (ENGLISH_ONLY ? 'Training plan' : template.nameZh))
 }
 
 /**
  * 快捷函数：根据语言获取锻炼名称
  */
 export function getExerciseName(exercise: { nameZh: string; nameEn?: string | null }, language: string): string {
-  return language.startsWith('zh') ? exercise.nameZh : (exercise.nameEn || exercise.nameZh)
+  return language.startsWith('zh') ? exercise.nameZh : (exercise.nameEn || (ENGLISH_ONLY ? 'Exercise' : exercise.nameZh))
 }
 
 /**
@@ -53,7 +55,7 @@ export function getDailyFrequency(
     }
   }
   // 中文或回退
-  return frequencyZh || ''
+  return ENGLISH_ONLY && /[\u3400-\u9fff]/.test(frequencyZh || '') ? 'Frequency unavailable. Please do not start until instructions are available.' : frequencyZh || ''
 }
 
 /**
@@ -67,7 +69,8 @@ export function getSetsReps(
 ): string {
   // 英文优先
   if (language !== 'zh') {
-    if (setsRepsEn) return setsRepsEn
+    if (setsRepsEn) return normalizeEnglishDosing(setsRepsEn)
+    setsRepsZh = normalizeEnglishDosing(setsRepsZh)
     // 解析中文格式
     // 格式 1: "X 组 xY 次"
     const matchWithReps = setsRepsZh?.match(/(\d+) 组\s*(?:x\s*(\d+) 次)?/)
@@ -83,7 +86,7 @@ export function getSetsReps(
     }
   }
   // 中文或回退
-  return setsRepsZh || ''
+  return ENGLISH_ONLY && /[\u3400-\u9fff]/.test(setsRepsZh || '') ? 'Sets and reps unavailable. Please do not start until instructions are available.' : setsRepsZh || ''
 }
 
 /**
@@ -112,7 +115,7 @@ export function localizeTemplate(
   return {
     id: template.id,
     name: getLocalizedField(template.nameZh, template.nameEn, language, 'Unnamed'),
-    description: getLocalizedField(template.descriptionZh, null, language, null),
+    description: getLocalizedField<string | null>(template.descriptionZh, template.descriptionEn, language, null),
     type: template.rehabType,
     isActive: template.isActive,
     exercises: template.exercises?.map(ex => ({
@@ -136,4 +139,21 @@ export function localizeTemplate(
       endWeek: ex.endWeek,
     })),
   }
+}
+
+// Do not show Chinese fallback content in an overseas release.
+export function contentFallback(english: string | null | undefined, chinese: string | null | undefined, fallback: string): string {
+  return english || (ENGLISH_ONLY ? fallback : chinese || fallback)
+}
+
+// Compatibility with English dose fields generated before the phrase-order fix.
+// Exact replacements preserve the approved dose; they never invent numeric targets.
+export function normalizeEnglishDosing(value: string | null | undefined): string {
+  const fixes: Record<string, string> = {
+    'hold 几 s': 'hold a few seconds',
+    'hold 数 s': 'hold a few seconds',
+    '多 reps/day': 'several times/day',
+    '多 reps': 'several times',
+  }
+  return value ? (fixes[value] || value) : ''
 }

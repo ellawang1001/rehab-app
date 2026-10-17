@@ -41,9 +41,8 @@ export function getTodayStr(timeZone: string): string {
  */
 export function getDayInPlan(startDateStr: string, timezone: string, todayStr?: string): number {
   const today = todayStr || getTodayStr(timezone)
-  const start = toUserTimezoneUtc(startDateStr, timezone).getTime()
-  const todayMidnight = toUserTimezoneUtc(today, timezone).getTime()
-  return Math.floor((todayMidnight - start) / (24 * 60 * 60 * 1000))
+  // These are calendar dates, not instants: a DST day may have 23 or 25 hours.
+  return Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${startDateStr}T00:00:00Z`)) / 86400000)
 }
 
 /**

@@ -1,3 +1,4 @@
+import { displayError } from '@/lib/errors'
 import React, { useState, useCallback, useRef, useEffect, memo } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -532,13 +533,14 @@ interface SessionResultProps {
   targetRom: number | null
   voiceCorrections: number
   compensations: number
+  saving: boolean
   onSave: () => void
   onBack: () => void
 }
 
 const SessionResult: React.FC<SessionResultProps> = ({
   duration, reps, sets, avgScore, maxRom, targetRom,
-  voiceCorrections, compensations, onSave, onBack,
+  voiceCorrections, compensations, onSave, onBack, saving,
 }) => {
   const { t, i18n } = useTranslation()
   const isZh = i18n.language === 'zh'
@@ -571,10 +573,10 @@ const SessionResult: React.FC<SessionResultProps> = ({
             </div>
           ))}
           <div className="flex gap-3 pt-3">
-            <Button onClick={onBack} variant="outline" className="flex-1">
+            <Button disabled={saving} onClick={onBack} variant="outline" className="flex-1">
               {i18n.language === 'zh' ? '返回' : 'Back'}
             </Button>
-            <Button onClick={onSave} className="flex-1 bg-gradient-to-r from-green-500 to-green-600 text-white">
+            <Button disabled={saving} onClick={onSave} className="flex-1 bg-gradient-to-r from-green-500 to-green-600 text-white">
               {i18n.language === 'zh' ? '保存记录' : 'Save'}
             </Button>
           </div>
@@ -622,7 +624,18 @@ export default function AICoachPage() {
   const [voiceEnabled, setVoiceEnabled] = useState(true)
   const [config, setConfig] = useState<AiCoachConfigResponse | null>(null)
 
-  // 训练状态
+  const [exerciseAttempt, setExerciseAttempt] = useState(0)
+  const [exerciseLoadError, setExerciseLoadError] = useState(false)
+  const [startupError, setStartupError] = useState<string | null>(null)
+  const [detectionAttempt, setDetectionAttempt] = useState(0)
+  const configRequestRef = useRef(0)
+  const previewSessionRef = useRef<{ configId: string; weekNumber: number } | null>(null)
+  const sessionRef = useRef<{ configId: string; weekNumber: number } | null>(null)
+  const detectionReadyRef = useRef(false)
+  const startingRef = useRef(false)
+  const sessionGenerationRef = useRef(0)
+
+  // Training state
   const [showPreview, setShowPreview] = useState(false)
   const [isTraining, setIsTraining] = useState(false)
   const [isPaused, setIsPaused] = useState(false)
@@ -637,7 +650,7 @@ export default function AICoachPage() {
   const [maxRom, setMaxRom] = useState(0)
   const [avgScore, setAvgScore] = useState<number | null>(null)
   const [voiceCorrections, setVoiceCorrections] = useState(0)
-  const [compensations, setCompensations] = useState(1)
+  const [compensations, setCompensations] = useState(0)
   const [lastVoicePrompt, setLastVoicePrompt] = useState('')
   const [voicePromptVisible, setVoicePromptVisible] = useState(false)
   const [voicePromptIsWarning, setVoicePromptIsWarning] = useState(false)
@@ -668,12 +681,22 @@ export default function AICoachPage() {
   const compensationArmedRef = useRef<boolean>(true)
   const [cameraReady, setCameraReady] = useState(false)
   const [videoMounted, setVideoMounted] = useState(false)
+  const mountedRef = useRef(true)
   const graphReadyRef = useRef(false) // tracks whether MediaPipe graph is loaded
 
   // 加载动作列表
   useEffect(() => {
-    getAiCoachExercises().then((data) => setExercises(data.exercises)).catch(console.error)
-  }, [])
+    let cancelled = false
+    getAiCoachExercises().then(data => {
+      if (!cancelled) { setExercises(data.exercises); setExerciseLoadError(false) }
+    }).catch(() => {
+      if (!cancelled) {
+        setExerciseLoadError(true)
+        setStartupError('Unable to load exercises. Please try again.')
+      }
+    })
+    return () => { cancelled = true }
+  }, [exerciseAttempt])
 
   // 绑定摄像头流到视频元素（当视频元素挂载且流可用时）
   useEffect(() => {
@@ -688,7 +711,13 @@ export default function AICoachPage() {
     // console.log('[CameraBind] Binding stream to video')
     video.srcObject = stream
     video.onloadedmetadata = async () => {
-      await video.play()
+      try {
+        await video.play()
+      } catch {
+        if (mountedRef.current) setStartupError('Unable to start the camera preview. Please try again.')
+        return
+      }
+      if (!mountedRef.current || !isTrainingRef.current) return
       // console.log('[CameraBind] Video playing, readyState:', video.readyState)
       setCameraReady(true)
     }
@@ -699,7 +728,9 @@ export default function AICoachPage() {
 
   // 页面卸载时清理（用户离开页面但没点"结束"时防止摄像头残留）
   useEffect(() => {
+    mountedRef.current = true
     return () => {
+      mountedRef.current = false
       stopGlobalStream()
     }
   }, [])
@@ -710,15 +741,13 @@ export default function AICoachPage() {
   }, [config])
 
   // 选择动作后加载配置
-  const handleConfigSelect = useCallback(async (configId: string) => {
+  const handleConfigSelect = useCallback((configId: string) => {
+    configRequestRef.current++
     setSelectedConfigId(configId)
-    try {
-      const { config: c } = await getAiCoachConfig({ configId, weekNumber })
-      setConfig(c)
-    } catch (e) {
-      console.error('Failed to load config:', e)
-    }
-  }, [weekNumber])
+    setConfig(null)
+    setShowPreview(false)
+    setStartupError(null)
+  }, [])
 
   // 切换训练侧
   const handleSideChange = useCallback((side: 'left' | 'right') => {
@@ -728,42 +757,58 @@ export default function AICoachPage() {
   // 开始训练 → 先显示预览
   const handleStart = useCallback(async () => {
     if (!selectedConfigId) return
-
-    // 加载最新配置
+    const request = ++configRequestRef.current
+    setStartupError(null)
     try {
       const { config: c } = await getAiCoachConfig({ configId: selectedConfigId, weekNumber })
-      // console.log('[Config Loaded] Exercise:', c.exerciseNameZh, '| BodyPart:', c.bodyPart)
-      // console.log('[Config Loaded] angleConfig:', c.angleConfig)
-      // console.log('[Config Loaded] standardAngle:', c.standardAngle)
+      if (!mountedRef.current || request !== configRequestRef.current) return
+      if (!c) throw new Error('Missing configuration')
+      configRef.current = c
+      previewSessionRef.current = { configId: selectedConfigId, weekNumber }
       setConfig(c)
       setShowPreview(true)
-    } catch (e) {
-      console.error('Failed to load config:', e)
+    } catch {
+      if (mountedRef.current && request === configRequestRef.current) setStartupError('Unable to load AI configuration. Please try again.')
     }
   }, [selectedConfigId, weekNumber])
 
   // 确认开始 → 启动摄像头（只获取流，设置 srcObject 交给 useEffect）
   const handleConfirmStart = useCallback(async () => {
+    if (startingRef.current) return
     setShowPreview(false)
+    setStartupError(null)
 
     const currentConfig = configRef.current
-    if (!currentConfig) {
+    if (!currentConfig || !previewSessionRef.current) {
       console.error('Config not loaded')
       return
     }
 
+    const request = configRequestRef.current
+    const session = { ...previewSessionRef.current }
+    startingRef.current = true
     // console.log('Starting camera...')
     try {
       const stream = await getCameraStream()
+      if (!mountedRef.current) return
+      if (request !== configRequestRef.current) { stopGlobalStream(); return }
       // console.log('Camera stream obtained:', stream)
       streamRef.current = stream
       cameraStreamRef.current = stream
     } catch (err) {
+      if (!mountedRef.current) return
       console.error('Camera start failed:', err)
-      alert(i18n.language === 'zh' ? '摄像头启动失败' : 'Camera failed to start')
+      setStartupError('Unable to start the camera. Check camera permissions and try again.')
       return
+    } finally {
+      startingRef.current = false
     }
 
+    sessionRef.current = session
+    configRef.current = currentConfig
+    setConfig(currentConfig)
+    sessionGenerationRef.current++
+    detectionReadyRef.current = false
     setIsTraining(true)
     isTrainingRef.current = true
     setIsPaused(false)
@@ -775,7 +820,7 @@ export default function AICoachPage() {
     setMaxRom(0)
     setAvgScore(null)
     setVoiceCorrections(0)
-    setCompensations(1)
+    setCompensations(0)
     setVoicePromptVisible(false)
     setVoicePromptIsWarning(false)
     setCameraReady(false)
@@ -797,17 +842,20 @@ export default function AICoachPage() {
 
     // 计时器
     timerRef.current = window.setInterval(() => {
-      setStartTime((prev) => {
-        if (prev) {
-          setElapsed(Math.floor((Date.now() - prev.getTime()) / 1000))
-        }
-        return prev
-      })
+      if (detectionReadyRef.current && !isPausedRef.current) setElapsed(value => value + 1)
     }, 1000)
   }, [i18n.language])
 
   // 暂停/继续
   const handlePause = useCallback(() => {
+    isRepActiveRef.current = false
+    currentHoldRef.current = 0
+    maxHoldRef.current = 0
+    repLastTimestampRef.current = 0
+    repStartTimeRef.current = 0
+    trunkBaselineBetaRef.current = null
+    compensationLeanStartRef.current = 0
+
     setIsPaused((p) => {
       isPausedRef.current = !p
       return !p
@@ -826,22 +874,29 @@ export default function AICoachPage() {
   }, [])
 
   // 保存记录
+  const [saving, setSaving] = useState(false)
+  const savingRef = useRef(false)
   const handleSave = useCallback(async () => {
+    if (savingRef.current) return
     // console.log('[handleSave] selectedConfigId:', selectedConfigId, 'startTime:', startTime, 'elapsed:', elapsed)
     if (!selectedConfigId || !startTime) {
       console.error('[handleSave] 缺少必要参数', { selectedConfigId, startTime })
       alert(i18n.language === 'zh' ? '保存失败：缺少必要参数' : 'Save failed: missing required parameters')
       return
     }
+    const generation = sessionGenerationRef.current
+    savingRef.current = true
+    setSaving(true)
     const endTime = new Date()
     try {
       const payload = {
-        configId: selectedConfigId,
+        configId: sessionRef.current?.configId || selectedConfigId,
+        weekNumber: sessionRef.current?.weekNumber || weekNumber,
         startTime: startTime.toISOString(),
         endTime: endTime.toISOString(),
         durationSeconds: elapsed,
         totalReps,
-        totalSets: Math.max(1, totalSets),
+        totalSets: (totalReps > 0 ? Math.max(1, totalSets) : 0),
         avgScore: avgScore != null ? avgScore : (repScoresRef.current.length > 0 ? Math.round(repScoresRef.current.reduce((a, b) => a + b, 0) / repScoresRef.current.length) : null),
         maxRomAngle: maxRom > 0 ? maxRom : null,
         targetRomAngle: config?.standardAngle?.[0]?.targetAngle || null,
@@ -853,15 +908,20 @@ export default function AICoachPage() {
         compensationEvents: compensations,
       }
       // console.log('[handleSave] payload:', payload)
-      const result = await saveAiCoachSession(payload)
+      await saveAiCoachSession(payload)
+      if (!mountedRef.current || generation !== sessionGenerationRef.current) return
       // console.log('[handleSave] saved:', result)
       alert(i18n.language === 'zh' ? '训练记录已保存！' : 'Session saved!')
+      navigate('/dashboard')
     } catch (e) {
+      if (!mountedRef.current || generation !== sessionGenerationRef.current) return
       console.error('[handleSave] Failed to save session:', e)
-      alert(i18n.language === 'zh' ? `保存失败：${e instanceof Error ? e.message : '未知错误'}` : `Save failed: ${e instanceof Error ? e.message : 'Unknown error'}`)
+      alert(i18n.language === 'zh' ? `保存失败：${e instanceof Error ? e.message : '未知错误'}` : `Save failed: ${e instanceof Error ? displayError(e.message) : 'Unknown error'}`)
+    } finally {
+      savingRef.current = false
+      if (mountedRef.current) setSaving(false)
     }
-    navigate('/dashboard')
-  }, [selectedConfigId, startTime, elapsed, totalReps, totalSets, avgScore, maxRom, config, voiceCorrections, voiceEnabled, compensations, navigate, i18n.language])
+  }, [selectedConfigId, startTime, elapsed, totalReps, totalSets, avgScore, maxRom, config, voiceCorrections, voiceEnabled, compensations, navigate, i18n.language, weekNumber])
 
   // 清理（MediaPipe / 定时器，流由页面级 cleanup 统一关闭）
   useEffect(() => {
@@ -883,9 +943,18 @@ export default function AICoachPage() {
       return
     }
 
+    let active = true
+    let ownedPose: any = null
+    let poseClosed = false
+    const closeOwnedPose = () => {
+      if (!ownedPose || poseClosed) return
+      poseClosed = true
+      try { ownedPose.close?.() } catch {}
+      if (poseRef.current === ownedPose) poseRef.current = null
+    }
     const runDetection = async () => {
       // console.log('[runDetection] Starting...')
-      if (!videoRef.current || !canvasRef.current || !config) {
+      if (!active || !videoRef.current || !canvasRef.current || !config) {
         // console.log('[runDetection] Missing:', { video: !!videoRef.current, canvas: !!canvasRef.current, config: !!config })
         return
       }
@@ -893,7 +962,7 @@ export default function AICoachPage() {
       const video = videoRef.current
       const canvas = canvasRef.current
       const ctx = canvas.getContext('2d')
-      if (!ctx) return
+      if (!ctx) throw new Error('Unable to create the detection canvas')
 
       canvas.width = video.videoWidth || 640
       canvas.height = video.videoHeight || 480
@@ -906,6 +975,7 @@ export default function AICoachPage() {
 
       // 创建全新的 Pose 实例（每次训练都新建）
       const PoseCtor = await loadMediaPipePose()
+      if (!active) return
       const pose = new PoseCtor({
         locateFile: (file: string) => `/mediapipe/pose/${file}`,
       })
@@ -915,7 +985,9 @@ export default function AICoachPage() {
         // console.log('[runDetection] WASM graph loaded!')
       })
 
+      ownedPose = pose
       await pose.initialize()
+      if (!active) { closeOwnedPose(); return }
 
       pose.setOptions({
         modelComplexity: 1,
@@ -933,13 +1005,16 @@ export default function AICoachPage() {
       dummyCtx.fillStyle = '#000'
       dummyCtx.fillRect(0, 0, 640, 480)
       await pose.send({ image: dummyCanvas })
+      if (!active) { closeOwnedPose(); return }
 
+      detectionReadyRef.current = true
       graphReadyRef.current = true
       poseRef.current = pose
       // console.log('[runDetection] Pose ready, registering callback')
 
       // onResults 回调（函数表达式，必须在注册前定义）
       const onResults = async (results: any) => {
+        if (!active || !isTrainingRef.current || isPausedRef.current) return
         currentCtx.clearRect(0, 0, canvas.width, canvas.height)
 
         // 绘制标准视频画面作为背景
@@ -1239,15 +1314,18 @@ export default function AICoachPage() {
       pose.onResults(onResults)
 
       // 持续推理循环
-      let active = true
       async function detectLoop() {
-        if (!active || !isTrainingRef.current || isPausedRef.current || !videoRef.current) return
+        if (!active || !isTrainingRef.current || !videoRef.current) return
+        if (isPausedRef.current) {
+          animFrameRef.current = requestAnimationFrame(detectLoop)
+          return
+        }
         try {
           await pose.send({ image: videoRef.current })
         } catch (e) {
           // console.warn('[detectLoop] send error:', (e as Error).message)
         }
-        if (active) {
+        if (active && isTrainingRef.current) {
           animFrameRef.current = requestAnimationFrame(detectLoop)
         }
       }
@@ -1256,37 +1334,32 @@ export default function AICoachPage() {
       detectLoop()
     }
 
-    // 等待视频就绪
-    const videoReady = videoRef.current?.readyState ?? 0
-    // console.log('[TrainingEffect] Video readyState:', videoReady, '(need >= 2)')
-    if (videoRef.current && videoRef.current.readyState >= 2) {
-      // console.log('[TrainingEffect] Video ready, running detection immediately')
-      runDetection()
-    } else {
-      const onCanPlay = () => {
-        // console.log('[TrainingEffect] Video canplay event fired, running detection')
-        runDetection()
-      }
-      videoRef.current?.addEventListener('canplay', onCanPlay, { once: true })
+    const video = videoRef.current
+    const onCanPlay = () => {
+      void runDetection().catch(error => {
+        closeOwnedPose()
+        if (active) {
+          detectionReadyRef.current = false
+          setStartupError('Unable to start AI detection. Please try again.')
+        }
+      })
     }
+    if (video && video.readyState >= 2) onCanPlay()
+    else video?.addEventListener('canplay', onCanPlay, { once: true })
 
-    // 清理：停止动画帧和关闭 Pose
     return () => {
+      active = false
+      detectionReadyRef.current = false
+      video?.removeEventListener('canplay', onCanPlay)
       if (animFrameRef.current) {
         cancelAnimationFrame(animFrameRef.current)
         animFrameRef.current = undefined
       }
       // 关闭当前 Pose（如果有）
-      if (poseRef.current) {
-        try {
-          poseRef.current.close?.()
-          // console.log('[Cleanup] Pose closed')
-        } catch { /* ignore */ }
-        poseRef.current = null
-      }
+      if (ownedPose && poseRef.current === ownedPose) closeOwnedPose()
       graphReadyRef.current = false
     }
-  }, [isTraining, config, voiceEnabled, i18n.language, isZh, cameraReady, selectedSide])
+  }, [isTraining, config, voiceEnabled, i18n.language, isZh, cameraReady, selectedSide, detectionAttempt])
 
   // 训练结束后显示结果（必须在 !isTraining 之前检查）
   if (!isTraining && startTime) {
@@ -1302,12 +1375,13 @@ export default function AICoachPage() {
           <SessionResult
             duration={elapsed}
             reps={totalReps}
-            sets={Math.max(1, totalSets)}
+            sets={(totalReps > 0 ? Math.max(1, totalSets) : 0)}
             avgScore={avgScore}
             maxRom={maxRom > 0 ? maxRom : null}
             targetRom={config?.standardAngle?.[0]?.targetAngle || null}
             voiceCorrections={voiceCorrections}
             compensations={compensations}
+            saving={saving}
             onSave={handleSave}
             onBack={() => {
               setStartTime(null)
@@ -1329,6 +1403,9 @@ export default function AICoachPage() {
           subtitle={isZh ? '选动作 → 对准摄像头 → 实时纠正与计分' : 'Pick an exercise, face the camera, get real-time scoring'}
         />
 
+        {startupError && <div role="alert" className="rounded-xl bg-white p-4">
+          <p>{startupError}</p><button onClick={() => { if (exerciseLoadError) { setStartupError(null); setExerciseAttempt(value => value + 1) } else { void handleStart() } }}>Retry</button>
+        </div>}
         <ExerciseSelector
           exercises={exercises}
           selectedConfigId={selectedConfigId}
@@ -1337,7 +1414,7 @@ export default function AICoachPage() {
           voiceEnabled={voiceEnabled}
           onConfigSelect={handleConfigSelect}
           onSideChange={handleSideChange}
-          onWeekChange={setWeekNumber}
+          onWeekChange={value => { configRequestRef.current++; setWeekNumber(value); setConfig(null); setShowPreview(false) }}
           onVoiceToggle={() => setVoiceEnabled((v) => !v)}
           onStart={handleStart}
         />
@@ -1351,7 +1428,7 @@ export default function AICoachPage() {
             voiceEnabled={voiceEnabled}
             onVoiceToggle={() => setVoiceEnabled((v) => !v)}
             onConfirm={handleConfirmStart}
-            onCancel={() => setShowPreview(false)}
+            onCancel={() => { configRequestRef.current++; setShowPreview(false) }}
           />
         )}
       </div>
@@ -1361,6 +1438,17 @@ export default function AICoachPage() {
   // 训练中 UI
   return (
     <div className="fixed inset-0 bg-black overflow-hidden z-50">
+      {startupError && <div role="alert" className="absolute top-4 left-4 right-4 z-50 rounded-xl bg-white p-4">
+        <p>{startupError}</p><button onClick={async () => {
+          setStartupError(null)
+          try {
+            await videoRef.current?.play()
+            if (!mountedRef.current || !isTrainingRef.current) return
+            setCameraReady(true)
+            setDetectionAttempt(value => value + 1)
+          } catch { if (mountedRef.current) setStartupError('Unable to start the camera preview. Please try again.') }
+        }}>Retry</button>
+      </div>}
       {/* 视频 + Canvas */}
       <div className="relative w-full h-full">
         <video

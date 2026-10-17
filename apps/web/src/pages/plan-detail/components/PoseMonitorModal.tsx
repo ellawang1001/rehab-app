@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { Button } from '@/components/ui/Button'
-import { API_BASE_URL } from '@/lib/api-config'
+import { saveAiCoachSession } from '@/lib/ai-coach.api'
+import { displayError } from '@/lib/errors'
 import { getAiCoachConfig, type AiCoachConfigResponse } from '@/lib/ai-coach.api'
 import { getCameraStream, stopGlobalStream } from '@/lib/camera-manager'
 import {
@@ -39,6 +40,7 @@ export const PoseMonitorModal = React.memo(({
   i18n,
 }: PoseMonitorModalProps) => {
   const [error, setError] = useState<string | null>(null)
+  const [startupAttempt, setStartupAttempt] = useState(0)
   const [permissionRequested, setPermissionRequested] = useState(false)
   const [cameraReady, setCameraReady] = useState(false)
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -58,6 +60,11 @@ export const PoseMonitorModal = React.memo(({
   const [elapsed, setElapsed] = useState(0)
   const [showResult, setShowResult] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const savingRef = useRef(false)
+  const mountedRef = useRef(true)
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout>>()
   const [isPaused, setIsPaused] = useState(false)
   const [lastVoicePrompt, setLastVoicePrompt] = useState('')
   const startTimeRef = useRef<Date | null>(null)
@@ -97,13 +104,20 @@ export const PoseMonitorModal = React.memo(({
   // 加载 AI 配置
   useEffect(() => {
     if (!isAiMode) return
+    let cancelled = false
+    setAiConfig(null)
     getAiCoachConfig({ configId: aiCoachConfigId!, weekNumber: weekNumber || 1 })
       .then((data: any) => {
+        if (cancelled) return
+        if (!data.config) throw new Error('Missing AI configuration')
         setAiConfig(data.config)
         configRef.current = data.config
       })
-      .catch(() => {})
-  }, [aiCoachConfigId, weekNumber, isAiMode])
+      .catch(() => {
+        if (!cancelled) setError(isZh ? '加载 AI 配置失败，请重试。' : 'Unable to load AI configuration. Please try again.')
+      })
+    return () => { cancelled = true }
+  }, [aiCoachConfigId, weekNumber, isAiMode, startupAttempt])
 
   // 启动摄像头并绑定到 video 元素（复用全局流）
   useEffect(() => {
@@ -129,14 +143,18 @@ export const PoseMonitorModal = React.memo(({
         if (video) {
           video.srcObject = mediaStream
           video.onloadedmetadata = async () => {
-            await video.play()
-            setCameraReady(true)
+            try {
+              await video.play()
+              if (!cancelled) setCameraReady(true)
+            } catch (err) {
+              if (!cancelled) setError(getCameraErrorMessage(err))
+            }
           }
         }
       })
       .catch((err) => {
         console.error('摄像头启动失败:', err)
-        if (!isAiMode) {
+        if (!cancelled) {
           setError(getCameraErrorMessage(err))
           setPermissionRequested(false)
         }
@@ -144,8 +162,9 @@ export const PoseMonitorModal = React.memo(({
 
     return () => {
       cancelled = true
+      stopGlobalStream()
     }
-  }, [])
+  }, [startupAttempt])
 
   // Canvas 尺寸同步
   useEffect(() => {
@@ -169,24 +188,28 @@ export const PoseMonitorModal = React.memo(({
 
   // AI 模式：MediaPipe 推理（cameraReady 后启动）
   useEffect(() => {
-    if (!isAiMode || !aiConfig || !cameraReady) return
+    if (!isAiMode || !aiConfig || !cameraReady || error || showResult) return
 
     const video = videoRef.current
     const canvas = canvasRef.current
     if (!video || !canvas) return
 
     runningRef.current = true
+    let cancelled = false
+    let ownedPose: any = null
 
     const initPose = async () => {
       if (!poseRef.current) {
         const PoseCtor = await loadMediaPipePose()
-        poseRef.current = new PoseCtor({
+        if (cancelled) return
+        const pose = new PoseCtor({
           locateFile: (file: string) => `/mediapipe/pose/${file}`,
         })
 
+        ownedPose = pose
         // onResults 必须在 initialize 之前注册
-        poseRef.current.onResults((results: any) => {
-          if (!runningRef.current) return
+        pose.onResults((results: any) => {
+          if (cancelled || !runningRef.current || isPausedRef.current) return
           const ctx = canvas.getContext('2d')
           if (!ctx) return
 
@@ -393,8 +416,10 @@ export const PoseMonitorModal = React.memo(({
         })
 
         // 初始化图（必须在 onResults 之后）
-        await poseRef.current.initialize()
-        poseRef.current.setOptions({
+        await pose.initialize()
+        if (cancelled) { pose.close?.(); return }
+        poseRef.current = pose
+        pose.setOptions({
           modelComplexity: 1,
           smoothLandmarks: true,
           enableSegmentation: false,
@@ -410,15 +435,15 @@ export const PoseMonitorModal = React.memo(({
       }
       if (!timerRef.current) {
         timerRef.current = window.setInterval(() => {
-          if (startTimeRef.current) {
-            setElapsed(Math.floor((Date.now() - startTimeRef.current.getTime()) / 1000))
+          if (runningRef.current && !isPausedRef.current) {
+            setElapsed(value => value + 1)
           }
         }, 1000)
       }
 
       // 持续推理循环
       const loop = async () => {
-        if (!runningRef.current || !poseRef.current) return
+        if (cancelled || !runningRef.current || !poseRef.current) return
         if (isPausedRef.current) {
           animFrameRef.current = requestAnimationFrame(loop)
           return
@@ -426,26 +451,38 @@ export const PoseMonitorModal = React.memo(({
         try {
           await poseRef.current.send({ image: video })
         } catch { /* ignore */ }
-        animFrameRef.current = requestAnimationFrame(loop)
+        if (!cancelled && runningRef.current) animFrameRef.current = requestAnimationFrame(loop)
       }
       loop()
     }
 
-    initPose()
+    void initPose().catch(() => {
+      if (ownedPose) { try { ownedPose.close?.() } catch {} }
+      if (poseRef.current === ownedPose) poseRef.current = null
+      if (!cancelled) setError(isZh ? 'AI \u542f\u52a8\u5931\u8d25\uff0c\u8bf7\u91cd\u8bd5\u3002' : 'Unable to start AI detection. Please try again.')
+    })
 
     return () => {
+      cancelled = true
       runningRef.current = false
+      if (ownedPose && poseRef.current === ownedPose) {
+        try { ownedPose.close?.() } catch {}
+        poseRef.current = null
+      }
       if (animFrameRef.current) {
         cancelAnimationFrame(animFrameRef.current)
         animFrameRef.current = undefined
       }
     }
-  }, [isAiMode, aiConfig, cameraReady, voiceEnabled, i18n.language, selectedSide])
+  }, [isAiMode, aiConfig, cameraReady, voiceEnabled, i18n.language, selectedSide, error, showResult])
 
   // 清理（组件卸载时执行）
   // 注意：不停止流，由父组件页面卸载时统一关闭（camera-manager 的全局流保持活跃，避免重复弹窗）
   useEffect(() => {
+    mountedRef.current = true
     return () => {
+      mountedRef.current = false
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current)
       runningRef.current = false
       if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current)
       if (timerRef.current) {
@@ -469,19 +506,25 @@ export const PoseMonitorModal = React.memo(({
 
   // AI 模式：保存会话
   const handleSaveSession = useCallback(async () => {
-    if (!aiConfig || !startTimeRef.current) {
+    if (savingRef.current || saved) return
+    if (!aiConfig || !aiCoachConfigId || !startTimeRef.current) {
+      setSaveError(i18n.language === 'zh' ? '保存失败：缺少必要参数' : 'Save failed: missing required parameters')
       console.warn('[Save] Missing data:', { hasAiConfig: !!aiConfig, hasStartTime: !!startTimeRef.current })
       return
     }
+    savingRef.current = true
+    setSaving(true)
+    setSaveError(null)
     try {
       const payload = {
         configId: aiCoachConfigId,
         userPlanId,
+        weekNumber: weekNumber || 1,
         startTime: startTimeRef.current.toISOString(),
         endTime: new Date().toISOString(),
         durationSeconds: elapsed,
         totalReps,
-        totalSets: totalSets > 0 ? totalSets : Math.max(1, Math.ceil(totalReps / 10)),
+        totalSets: totalReps > 0 ? Math.max(1, totalSets) : 0,
         avgScore: avgScore != null ? avgScore : (repScoresRef.current.length > 0 ? Math.round(repScoresRef.current.reduce((a, b) => a + b, 0) / repScoresRef.current.length) : null),
         maxRomAngle: maxRom > 0 ? maxRom : null,
         targetRomAngle: aiConfig.standardAngle?.[0]?.targetAngle || null,
@@ -492,25 +535,22 @@ export const PoseMonitorModal = React.memo(({
         voiceEnabled,
         compensationEvents: 0,
       }
-      console.log('[Save] Payload:', payload)
-      const resp = await fetch(`${API_BASE_URL}/api/ai-coach/sessions`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('auth_token')}`,
-        },
-        body: JSON.stringify(payload),
-      })
-      console.log('[Save] Response status:', resp.status)
+      await saveAiCoachSession(payload)
+      if (!mountedRef.current) return
       setSaved(true)
       // 保存成功后关闭（保存前 handleEndSession 已经停了流）
-      setTimeout(() => {
-        onClose()
+      closeTimerRef.current = setTimeout(() => {
+        if (mountedRef.current) onClose()
       }, 800)
     } catch (e) {
+      if (!mountedRef.current) return
       console.error('[Save] Error:', e)
+      setSaveError(displayError(e instanceof Error ? e.message : 'Unable to save session. Please try again.'))
+    } finally {
+      savingRef.current = false
+      if (mountedRef.current) setSaving(false)
     }
-  }, [aiConfig, aiCoachConfigId, userPlanId, elapsed, totalReps, currentScore, maxRom, voiceEnabled])
+  }, [aiConfig, aiCoachConfigId, userPlanId, elapsed, totalReps, totalSets, avgScore, maxRom, voiceEnabled, saved, onClose, i18n.language, weekNumber])
 
   // AI 模式：结束训练，弹出结果
   const handleEndSession = useCallback(() => {
@@ -533,27 +573,28 @@ export const PoseMonitorModal = React.memo(({
 
   const handleRetry = useCallback(() => {
     setError(null)
-    getCameraStream()
-      .then((mediaStream) => {
-        streamRef.current = mediaStream
-        cameraStreamRef.current = mediaStream
-        localStorage.setItem('cameraPermission', 'granted')
-        if (videoRef.current) {
-          videoRef.current.srcObject = mediaStream
-          videoRef.current.onloadedmetadata = async () => {
-            await videoRef.current?.play()
-            setCameraReady(true)
-          }
-        }
-      })
-      .catch((err) => {
-        const errorMessage = getCameraErrorMessage(err)
-        setError(errorMessage)
-      })
-  }, [getCameraErrorMessage])
+    setCameraReady(false)
+    setStartupAttempt(attempt => attempt + 1)
+  }, [])
+
+  const handleClose = () => {
+    stopGlobalStream()
+    onClose()
+  }
 
   return (
     <div className="fixed inset-0 z-50 bg-black">
+      {!showResult && (
+        <button onClick={handleClose} className="absolute right-4 top-4 z-50 rounded-md bg-black/70 px-4 py-2 text-white">
+          {isZh ? '关闭' : 'Close'}
+        </button>
+      )}
+      {error && !showResult && (
+        <div role="alert" className="absolute left-4 right-4 top-20 z-50 rounded-xl bg-white p-4 text-gray-900">
+          <p>{error}</p>
+          <Button onClick={handleRetry} className="mt-3">{isZh ? '重试' : 'Retry'}</Button>
+        </div>
+      )}
       {/* 视频 + Canvas */}
       <div className="relative w-full h-[100dvh]">
         <video
@@ -609,6 +650,11 @@ export const PoseMonitorModal = React.memo(({
               </button>
               <button
                 onClick={() => {
+                  isRepActiveRef.current = false
+                  currentHoldRef.current = 0
+                  maxHoldRef.current = 0
+                  repLastTimestampRef.current = 0
+                  repStartTimeRef.current = 0
                   setIsPaused((p) => {
                     isPausedRef.current = !p
                     return !p
@@ -652,9 +698,10 @@ export const PoseMonitorModal = React.memo(({
                 </div>
                 <div className="bg-pink-50 rounded-lg p-3 text-center">
                   <div className="text-xs text-pink-600">{isZh ? '组数' : 'Sets'}</div>
-                  <div className="font-semibold text-lg">{totalSets > 0 ? totalSets : Math.max(1, Math.ceil(totalReps / 10))}</div>
+                  <div className="font-semibold text-lg">{totalReps > 0 ? Math.max(1, totalSets) : 0}</div>
                 </div>
               </div>
+              {saveError && <p role="alert" className="text-sm text-red-600 text-center mb-2">{saveError}</p>}
               {saved && (
                 <div className="text-sm text-green-600 text-center mb-2">
                   {isZh ? `✅ ${t('planDetail.resultSaved')}` : `✅ ${t('planDetail.resultSaved')}`}
@@ -668,12 +715,14 @@ export const PoseMonitorModal = React.memo(({
             </div>
             <div className="p-4 border-t flex gap-3 justify-end">
               <button
+                disabled={saving}
                 onClick={() => onClose()}
                 className="px-4 py-2 bg-gray-200 text-gray-700 rounded-md text-sm hover:bg-gray-300"
               >
                 {t('planDetail.resultClose')}
               </button>
               <button
+                disabled={saving || saved}
                 onClick={async () => {
                   await handleSaveSession()
                 }}

@@ -1,3 +1,5 @@
+import { parseLocalDate } from '@/lib/timezone'
+import { contentFallback } from '@/lib/localization'
 import React, { useState, useEffect, useMemo } from 'react'
 import { Logo } from '@/components/ui/Logo'
 import { Link, useParams } from 'react-router-dom'
@@ -103,20 +105,12 @@ function RomInputContent({ planId, bodyPart: planBodyPart }: { planId: string; b
     // 获取当前身体部位的默认 ROM 项目
     const defaultItems = getDefaultRomItems(selectedBodyPart)
 
-    if (measurements && measurements.length > 0) {
-      // 有数据时，只保留默认项目中的数据
-      const filteredMeasurements = measurements.filter(m => defaultItems.includes(m.item))
-      setRomItems(
-        filteredMeasurements.map(m => ({
-          item: m.item,
-          value: m.value.toString(),
-          notes: m.notes || '',
-        }))
-      )
-    } else {
-      // 没有数据时使用默认项目
-      setRomItems(defaultItems.map(item => ({ item, value: '', notes: '' })))
-    }
+    const existing = new Map((measurements || []).map(measurement => [measurement.item, measurement]))
+    const items = defaultItems.map(item => {
+      const measurement = existing.get(item)
+      return { item, value: measurement ? String(measurement.value) : '', notes: measurement?.notes || '' }
+    })
+    setRomItems(items)
   }, [measurements, selectedBodyPart])
 
   // 处理保存
@@ -126,8 +120,10 @@ function RomInputContent({ planId, bodyPart: planBodyPart }: { planId: string; b
       return
     }
 
-    const validItems = romItems.filter(item => item.value && parseFloat(item.value) > 0)
-    if (validItems.length === 0) {
+    const validItems = romItems.filter(item => item.value.trim() !== '')
+    if (validItems.length === 0 || validItems.some(item =>
+      !item.item.trim() || !Number.isFinite(Number(item.value)) || Number(item.value) < 0 || Number(item.value) > 180
+    )) {
       showToast(t('rom.enterValidValue'), 'error')
       return
     }
@@ -139,7 +135,7 @@ function RomInputContent({ planId, bodyPart: planBodyPart }: { planId: string; b
         bodyPart: selectedBodyPart,
         measurements: validItems.map(item => ({
           item: item.item,
-          value: parseFloat(item.value),
+          value: Number(item.value),
           notes: item.notes,
         })),
       })
@@ -482,7 +478,7 @@ export default function RecoveryEffectPage() {
                         <SelectItem key={plan.id} value={plan.id}>
                           {i18n.language === 'zh'
                             ? (plan.template?.nameZh || plan.template?.nameEn)
-                            : (plan.template?.nameEn || plan.template?.nameZh)} - {new Date(plan.startDate).toLocaleDateString(i18n.language === 'zh' ? 'zh-CN' : 'en-US')}
+                            : contentFallback(plan.template?.nameEn, plan.template?.nameZh, 'Training plan')} - {parseLocalDate(plan.startDate.split('T')[0]).toLocaleDateString(i18n.language === 'zh' ? 'zh-CN' : 'en-US')}
                         </SelectItem>
                       ))}
                     </SelectContent>

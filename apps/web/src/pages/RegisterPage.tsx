@@ -1,7 +1,9 @@
+import { displayError } from '@/lib/errors'
 import { useState, FormEvent, useMemo, useCallback, useEffect } from 'react'
 import { Logo } from '@/components/ui/Logo'
 import { useNavigate, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { ENGLISH_ONLY } from '@/lib/language-policy'
 import { useAuth } from '../hooks/useAuth'
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -65,11 +67,11 @@ export default function RegisterPage() {
 
     setLoading(true)
     try {
-      const languagePreference = i18n.language === 'en' ? 'EN' : 'ZH'
+      const languagePreference = ENGLISH_ONLY || i18n.language === 'en' ? 'EN' : 'ZH'
       // 走 useAuth().register：写 token + 更新登录态（authUser/state），跳转由上面的 effect 处理
       await register({ email, password, name: name || undefined, language: languagePreference })
     } catch (err) {
-      setError(err instanceof Error ? err.message : i18n.language === 'zh' ? '注册失败' : 'Registration failed')
+      setError(err instanceof Error ? displayError(err.message) : i18n.language === 'zh' ? '注册失败' : 'Registration failed')
       setLoading(false)
     }
   }

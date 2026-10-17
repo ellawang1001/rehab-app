@@ -1,3 +1,4 @@
+import { toLocalDateStr, parseLocalDate } from '@/lib/timezone'
 import React from 'react'
 import { Card, CardContent } from '@/components/ui/Card'
 import { getExerciseName, getSetsReps } from '@/lib/localization'
@@ -33,7 +34,7 @@ interface TodayPlanViewProps {
 }
 
 function formatDate(dateStr: string, language: string): string {
-  const date = new Date(dateStr)
+  const date = parseLocalDate(dateStr)
   const weekdaysZH = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
   const weekdaysEN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
   const monthsEN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -62,7 +63,7 @@ export const TodayPlanView = React.memo(({
   t,
   i18n,
 }: TodayPlanViewProps) => {
-  const today = new Date().toISOString().split('T')[0]
+  const today = toLocalDateStr(new Date())
   const todayTraining = trainingDays.find(d => d.date === today)
 
   return (

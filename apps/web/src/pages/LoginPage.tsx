@@ -1,3 +1,4 @@
+import { displayError } from '@/lib/errors'
 import { useState, FormEvent, useEffect } from 'react'
 import { Logo } from '@/components/ui/Logo'
 import { useNavigate, Link } from 'react-router-dom'
@@ -67,7 +68,7 @@ export default function LoginPage() {
     try {
       await login({ email, password })
     } catch (err) {
-      setError(err instanceof Error ? err.message : '登录失败')
+      setError(err instanceof Error ? displayError(err.message) : 'Login failed')
     } finally {
       setLoading(false)
     }

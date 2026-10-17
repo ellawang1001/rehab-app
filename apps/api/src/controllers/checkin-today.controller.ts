@@ -1,6 +1,6 @@
 import { Request, Response } from 'express'
 import { prisma } from '../lib/prisma.js'
-import { toUserTimezoneUtc, getTodayStr, getDayInPlan, hasTaskToday, getCurrentWeek } from '../lib/date.js'
+import { getTodayStr, getDayInPlan, hasTaskToday, getCurrentWeek } from '../lib/date.js'
 
 /**
  * 获取 Dashboard 概览数据（仅今日打卡数据）
@@ -10,16 +10,17 @@ export async function getDashboardOverview(req: Request, res: Response): Promise
   try {
     const userId = (req as any).user?.userId
 
-    // Get user's timezone from active plans (use first plan's timezone or default)
+    // Keep the most recently saved timezone even after the last plan completes (use first plan's timezone or default)
     const activePlans = await prisma.userPlan.findFirst({
-      where: { userId, status: 'ACTIVE' },
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
       select: { userTimezone: true },
     })
     const timezone = activePlans?.userTimezone || 'Asia/Shanghai'
 
     // Get today's date in user's timezone
     const todayStr = getTodayStr(timezone)
-    const today = toUserTimezoneUtc(todayStr, timezone)
+    const today = new Date(`${todayStr}T00:00:00Z`)
     const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000)
 
     // Get active plans with exercises
@@ -65,6 +66,7 @@ export async function getDashboardOverview(req: Request, res: Response): Promise
       },
       select: {
         userPlanId: true,
+        userPlan: { select: { id: true, planType: true, template: { select: { nameZh: true, nameEn: true } } } },
       },
     })
 
@@ -107,17 +109,10 @@ export async function getDashboardOverview(req: Request, res: Response): Promise
       }
     }
 
-    const completedTasks: any[] = []
-    plans.forEach((plan: any) => {
-      if (completedTaskPlanIds.has(plan.id)) {
-        completedTasks.push({
-          planId: plan.id,
-          planType: plan.planType,
-          planName: plan.template.nameZh,
-          nameZh: plan.template.nameZh,
-          nameEn: plan.template.nameEn,
-        })
-      }
+    const completedTasks = completedCheckins.flatMap(checkin => {
+      const plan = checkin.userPlan
+      return plan ? [{ planId: plan.id, planType: plan.planType,
+        planName: plan.template.nameZh, nameZh: plan.template.nameZh, nameEn: plan.template.nameEn }] : []
     })
 
     res.json({
@@ -145,16 +140,17 @@ export async function getTodayCheckinsAll(req: Request, res: Response): Promise<
   const userId = (req as any).user?.userId
 
   try {
-    // Get user's timezone from active plans
+    // Keep the most recently saved timezone even after the last plan completes
     const activePlan = await prisma.userPlan.findFirst({
-      where: { userId, status: 'ACTIVE' },
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
       select: { userTimezone: true },
     })
     const timezone = activePlan?.userTimezone || 'Asia/Shanghai'
 
     // Get today's date in user's timezone
     const todayStr = getTodayStr(timezone)
-    const today = toUserTimezoneUtc(todayStr, timezone)
+    const today = new Date(`${todayStr}T00:00:00Z`)
     const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000)
 
     // Get user's active plans
@@ -201,6 +197,7 @@ export async function getTodayCheckinsAll(req: Request, res: Response): Promise<
         },
         select: {
           userPlanId: true,
+          userPlan: { select: { id: true, planType: true, template: { select: { nameZh: true, nameEn: true } } } },
         },
       }),
     ])
@@ -237,13 +234,18 @@ export async function getTodayCheckinsAll(req: Request, res: Response): Promise<
 
     // Filter into pending and completed
     const pendingTasks = allTasks.filter(task => !completedPlanIds.has(task.planId))
-    const completedTasks = allTasks.filter(task => completedPlanIds.has(task.planId))
+    // Completed records remain visible even when their plan has just completed.
+    const completedTasks = completedCheckins.flatMap(checkin => {
+      const plan = checkin.userPlan
+      return plan ? [{ planId: plan.id, planType: plan.planType,
+        planName: plan.template.nameZh, nameZh: plan.template.nameZh, nameEn: plan.template.nameEn }] : []
+    })
 
     res.json({
       date: todayStr,
       pendingTasks,
       completedTasks,
-      total: allTasks.length,
+      total: pendingTasks.length + completedTasks.length,
     })
   } catch (error) {
     console.error('获取今日打卡任务失败:', {
@@ -263,16 +265,17 @@ export async function getTodayCheckins(req: Request, res: Response): Promise<voi
   try {
     const userId = (req as any).user?.userId
 
-    // Get user's timezone from active plans
+    // Keep the most recently saved timezone even after the last plan completes
     const activePlan = await prisma.userPlan.findFirst({
-      where: { userId, status: 'ACTIVE' },
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
       select: { userTimezone: true },
     })
     const timezone = activePlan?.userTimezone || 'Asia/Shanghai'
 
     // Get today's date in user's timezone
     const todayStr = getTodayStr(timezone)
-    const today = toUserTimezoneUtc(todayStr, timezone)
+    const today = new Date(`${todayStr}T00:00:00Z`)
     const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000)
 
     // Get user's active plans
@@ -377,14 +380,14 @@ export async function getTodayCompletedCheckins(req: Request, res: Response): Pr
   try {
     const userId = (req as any).user?.userId
 
-    // 获取当地日期的字符串（避免时区问题）
-    const now = new Date()
-    const todayStr = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Shanghai' })
-
-    // 创建当天 0 点和明天的 Date 对象用于查询
-    const today = new Date(todayStr + 'T00:00:00')
-    const tomorrow = new Date(today)
-    tomorrow.setDate(tomorrow.getDate() + 1)
+    const activePlan = await prisma.userPlan.findFirst({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+      select: { userTimezone: true },
+    })
+    const todayStr = getTodayStr(activePlan?.userTimezone || 'Asia/Shanghai')
+    const today = new Date(`${todayStr}T00:00:00Z`)
+    const tomorrow = new Date(today.getTime() + 86400000)
 
     // 获取今天已完成的打卡记录
     const completedCheckins = await prisma.dailyCheckin.findMany({

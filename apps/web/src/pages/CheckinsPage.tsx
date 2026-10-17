@@ -1,3 +1,4 @@
+import { LoadError } from '@/components/LoadError'
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -12,7 +13,7 @@ export default function CheckinsPage() {
   const isZh = i18n.language.startsWith('zh')
   const hasToken = getAuthToken() !== null
 
-  const { data: todayData, isLoading } = useTodayCheckinsAll()
+  const { data: todayData, isLoading, error, refetch } = useTodayCheckinsAll()
   const pendingTasks = todayData?.pendingTasks ?? []
   const completedTasks = todayData?.completedTasks ?? []
 
@@ -42,6 +43,8 @@ export default function CheckinsPage() {
       </div>
     )
   }
+
+  if (error) return <LoadError onRetry={refetch} />
 
   return (
     <div className="px-4 pb-2 fade-in">

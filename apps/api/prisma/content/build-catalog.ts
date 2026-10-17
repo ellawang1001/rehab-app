@@ -70,6 +70,8 @@ function normPhase(s: string): string {
 function dosingToEn(s: string): string {
   if (!s || s === '—') return s
   return s
+    .replace(/几秒|数秒/g, 'a few seconds')
+    .replace(/每天多次|多次\/日/g, 'several times/day').replace(/多次/g, 'several times')
     .replace(/慢次/g, ' slow reps').replace(/次\/日/g, ' reps/day').replace(/次/g, ' reps')
     .replace(/组/g, ' sets').replace(/\/侧/g, '/side').replace(/\/日/g, '/day')
     .replace(/分钟/g, ' min').replace(/分\/次/g, ' min/session').replace(/分/g, ' min')

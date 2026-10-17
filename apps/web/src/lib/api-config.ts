@@ -8,6 +8,8 @@
  *
  * 注意：优先使用环境变量，避免部署平台配置错误
  */
+import { ApiError } from './errors'
+
 export const API_BASE_URL = import.meta.env.DEV
   ? (import.meta.env.VITE_API_URL || '')
   : (import.meta.env.VITE_API_URL || 'https://rehab-app-production.up.railway.app')
@@ -40,10 +42,10 @@ export async function handleApiResponse<T>(response: Response): Promise<T> {
   const data = await response.json()
 
   if (!response.ok) {
-    const error = new Error(data.message || data.error || '请求失败') as any
+    const error = new ApiError(response.status, data.error || data.message || '', data.message || data.error || '请求失败') as any
     error.error = data.error
     error.errorCode = data.error
-    error.message = data.message
+    error.details = data.details
     throw error
   }
 

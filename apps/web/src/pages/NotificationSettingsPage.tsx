@@ -1,3 +1,4 @@
+import { displayError } from '@/lib/errors'
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -40,7 +41,7 @@ export default function NotificationSettingsPage() {
       await updateMutation.mutateAsync(formData)
       showToast(t('profile.saveSuccess'), 'success')
     } catch (err) {
-      showToast(err instanceof Error ? err.message : t('profile.saveFailed'), 'error')
+      showToast(err instanceof Error ? displayError(err.message) : t('profile.saveFailed'), 'error')
     }
   }
 

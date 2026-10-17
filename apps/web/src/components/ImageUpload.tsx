@@ -1,3 +1,5 @@
+import { ENGLISH_ONLY } from '@/lib/language-policy'
+import { displayError } from '@/lib/errors'
 import React, { useState, useRef } from 'react'
 import { uploadImage } from '@/lib/exercises.api'
 
@@ -12,7 +14,7 @@ interface ImageUploadProps {
 export function ImageUpload({
   value,
   onChange,
-  label = '上传图片',
+  label = ENGLISH_ONLY ? 'Upload image' : '上传图片',
   accept = 'image/gif,image/png,image/jpeg',
   maxSize = 10,
 }: ImageUploadProps) {
@@ -24,13 +26,13 @@ export function ImageUpload({
     // 验证文件大小
     const maxSizeBytes = maxSize * 1024 * 1024
     if (file.size > maxSizeBytes) {
-      setError(`文件大小不能超过 ${maxSize}MB`)
+      setError(ENGLISH_ONLY ? `File size must not exceed ${maxSize} MB` : `文件大小不能超过 ${maxSize}MB`)
       return
     }
 
     // 验证文件类型
     if (!file.type.startsWith('image/')) {
-      setError('只能上传图片文件')
+      setError(ENGLISH_ONLY ? 'Only image files are supported' : '只能上传图片文件')
       return
     }
 
@@ -41,7 +43,7 @@ export function ImageUpload({
       const result = await uploadImage(file)
       onChange(result.url)
     } catch (err) {
-      setError(err instanceof Error ? err.message : '上传失败')
+      setError(displayError(err instanceof Error ? err.message : '上传失败'))
     } finally {
       setUploading(false)
     }
@@ -96,15 +98,15 @@ export function ImageUpload({
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                   </svg>
-                  上传中...
+                  {ENGLISH_ONLY ? 'Uploading...' : '上传中...'}
                 </div>
               ) : (
                 <div className="text-center text-gray-500">
                   <svg className="mx-auto h-12 w-12 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48">
                     <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
-                  <p className="mt-2 text-sm">点击选择文件或拖拽上传</p>
-                  <p className="text-xs text-gray-400">支持 GIF/PNG/JPG，最大 {maxSize}MB</p>
+                  <p className="mt-2 text-sm">{ENGLISH_ONLY ? 'Click to select an image' : '点击选择文件或拖拽上传'}</p>
+                  <p className="text-xs text-gray-400">{ENGLISH_ONLY ? `GIF/PNG/JPG, up to ${maxSize} MB` : `支持 GIF/PNG/JPG，最大 ${maxSize}MB`}</p>
                 </div>
               )}
             </button>
@@ -116,7 +118,7 @@ export function ImageUpload({
           <div className="relative inline-block">
             <img
               src={value}
-              alt="预览"
+              alt={ENGLISH_ONLY ? 'Preview' : '预览'}
               crossOrigin="anonymous"
               className="max-w-xs max-h-48 object-contain rounded-lg border border-gray-200 bg-gray-50"
             />
@@ -137,7 +139,7 @@ export function ImageUpload({
                 rel="noopener noreferrer"
                 className="text-sm text-blue-600 hover:underline"
               >
-                在新窗口打开
+                {ENGLISH_ONLY ? 'Open in a new window' : '在新窗口打开'}
               </a>
             </div>
           </div>

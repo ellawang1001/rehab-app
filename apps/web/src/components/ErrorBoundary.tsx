@@ -1,5 +1,6 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react'
 import i18n from '@/i18n'
+import { displayError } from '@/lib/errors'
 import { Button } from './ui/Button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/Card'
 
@@ -47,7 +48,7 @@ export class ErrorBoundary extends Component<Props, State> {
             <CardHeader>
               <CardTitle className="text-red-600">{zh ? '页面加载失败' : 'Failed to load page'}</CardTitle>
               <CardDescription>
-                {this.state.error?.message || (zh ? '未知错误，请尝试重新加载' : 'Unknown error. Please try reloading.')}
+                {displayError(this.state.error?.message, zh ? '未知错误，请尝试重新加载' : 'Unable to load this page. Please try reloading.')}
               </CardDescription>
             </CardHeader>
             <CardContent>

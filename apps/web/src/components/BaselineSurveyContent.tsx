@@ -1,3 +1,4 @@
+import { contentFallback } from '@/lib/localization'
 import React, { useState, useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
@@ -25,7 +26,7 @@ export default function BaselineSurveyContent({ planId }: BaselineSurveyContentP
   const surgeryDateStr = currentPlan?.surgeryDate ? currentPlan.surgeryDate.split('T')[0] : ''
   const surgeryTypeFromPlan = i18n.language === 'zh'
     ? (currentPlan?.template?.nameZh || currentPlan?.template?.nameEn || '')
-    : (currentPlan?.template?.nameEn || currentPlan?.template?.nameZh || '')
+    : contentFallback(currentPlan?.template?.nameEn, currentPlan?.template?.nameZh, 'Training plan')
 
   // 使用 useMemo 稳定计算值
   const { surgeryDate, weeksPostop } = useMemo(() => {

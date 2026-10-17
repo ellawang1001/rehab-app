@@ -3,8 +3,15 @@ import react from '@vitejs/plugin-react'
 import path from 'path'
 
 // https://vitejs.dev/config/
-export default defineConfig({
-  plugins: [react()],
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), {
+    name: 'overseas-html-title',
+    transformIndexHtml(html) {
+      return mode === 'production.overseas'
+        ? html.replace('<title>训练记录</title>', '<title>GymLog</title>')
+        : html
+    },
+  }],
   base: '/',
   resolve: {
     alias: {
@@ -92,4 +99,4 @@ export default defineConfig({
       'recharts',
     ],
   },
-})
+}))

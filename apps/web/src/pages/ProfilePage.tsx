@@ -1,3 +1,4 @@
+import { displayError } from '@/lib/errors'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -16,6 +17,7 @@ import {
   Mail,
 } from 'lucide-react'
 import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher'
+import { ENGLISH_ONLY } from '@/lib/language-policy'
 import { useUserProfile } from '@/hooks/useUserProfile'
 import { useAuth } from '@/hooks/useAuth'
 import { getAuthToken, decodeTokenInfo, deleteAccount, forgotPassword, resetPassword } from '@/lib/api'
@@ -91,7 +93,7 @@ export default function ProfilePage() {
       setAuthMode('reset')
       setAuthInfo(isZh ? `验证码已发送至 ${loginEmail}，15 分钟内有效` : `A code was sent to ${loginEmail} (valid 15 min)`)
     } catch (err) {
-      setLoginError(err instanceof Error ? err.message : isZh ? '发送失败' : 'Failed to send')
+      setLoginError(err instanceof Error ? displayError(err.message) : isZh ? '发送失败' : 'Failed to send')
     } finally {
       setLoggingIn(false)
     }
@@ -119,7 +121,7 @@ export default function ProfilePage() {
       // 重置成功后用新密码自动登录（走 useAuth 设置登录态）
       await login({ email: loginEmail, password: resetNewPassword })
     } catch (err) {
-      setLoginError(err instanceof Error ? err.message : isZh ? '重置失败' : 'Reset failed')
+      setLoginError(err instanceof Error ? displayError(err.message) : isZh ? '重置失败' : 'Reset failed')
       setLoggingIn(false)
     }
   }
@@ -136,7 +138,7 @@ export default function ProfilePage() {
       await login({ email: loginEmail, password: loginPassword })
       // isAuthenticated 变 true，本页自动切换到已登录视图
     } catch (err) {
-      setLoginError(err instanceof Error ? err.message : isZh ? '登录失败' : 'Login failed')
+      setLoginError(err instanceof Error ? displayError(err.message) : isZh ? '登录失败' : 'Login failed')
       setLoggingIn(false)
     }
   }
@@ -162,11 +164,11 @@ export default function ProfilePage() {
         email: loginEmail,
         password: loginPassword,
         name: regName || undefined,
-        language: i18n.language === 'en' ? 'EN' : 'ZH',
+        language: ENGLISH_ONLY || i18n.language === 'en' ? 'EN' : 'ZH',
       })
       // isAuthenticated 变 true，本页自动切换到已登录视图
     } catch (err) {
-      setLoginError(err instanceof Error ? err.message : isZh ? '注册失败' : 'Registration failed')
+      setLoginError(err instanceof Error ? displayError(err.message) : isZh ? '注册失败' : 'Registration failed')
       setLoggingIn(false)
     }
   }
@@ -188,7 +190,7 @@ export default function ProfilePage() {
       logout()
       window.location.href = '/profile'
     } catch (e: any) {
-      setDelError(e?.message || (isZh ? '删除失败' : 'Failed to delete'))
+      setDelError(displayError(e?.message, isZh ? '删除失败' : 'Failed to delete'))
       setDeleting(false)
     }
   }
@@ -460,10 +462,10 @@ export default function ProfilePage() {
             </div>
 
             {/* 语言切换 */}
-            <div className="flex items-center justify-between py-2.5">
+            {!ENGLISH_ONLY && <div className="flex items-center justify-between py-2.5">
               <span className="text-[15px] text-[#34322E]">{isZh ? '语言' : 'Language'}</span>
               <LanguageSwitcher />
-            </div>
+            </div>}
 
             {/* 法律 / 关于（游客与登录用户都可见，App 内打开） */}
             <button

@@ -1,8 +1,10 @@
+import { resetUserCache } from './query-client'
 // API 客户端配置
 // API_BASE_URL 统一从 api-config 取（按 build mode 区分区域：
 // production.cn → api.gymlog.cn；overseas/默认未注入 VITE_API_URL → 回退 Railway）。
 // 之前这里硬编码 Railway，导致中国版 auth（注册/登录/删账号）也打到国际库。
 import { API_BASE_URL } from './api-config'
+import { ApiError, displayError, translateLegacyError } from './errors'
 
 // 请求超时时间（毫秒）
 const REQUEST_TIMEOUT = 10000 // 10 秒
@@ -42,7 +44,7 @@ async function fetchWithTimeout(
     return response
   } catch (error) {
     if (error instanceof Error && error.name === 'AbortError') {
-      throw new Error('请求超时，请检查网络连接')
+      throw new Error(displayError('请求超时，请检查网络连接', 'Request timed out. Please check your connection.'))
     }
     throw error
   } finally {
@@ -90,49 +92,9 @@ async function handleResponse<T>(response: Response): Promise<T> {
 
   if (!response.ok) {
     // 翻译后端返回的中文错误消息
-    const errorMessages: Record<string, string> = {
-      // 认证相关
-      '邮箱和密码是必填项': 'Email and password are required',
-      '邮箱格式不正确': 'Invalid email format',
-      '密码长度至少为 5 位': 'Password must be at least 5 characters',
-      '该邮箱已被注册': 'This email is already registered',
-      '邮箱或密码错误': 'Invalid email or password',
-      '未授权': 'Unauthorized',
-      '用户不存在': 'User not found',
-      // 删除账号
-      '请输入密码以确认删除': 'Please enter your password to confirm deletion',
-      '密码错误': 'Incorrect password',
-      '管理员账号不能自助删除': 'Administrator accounts cannot be self-deleted',
-      // 必填字段验证
-      '缺少必填字段': 'Missing required fields',
-      '模板 ID 是必填项': 'Template ID is required',
-      '恢复类型和起始日是必填项': 'Recovery type and start date are required',
-      '记录日期是必填项': 'Record date is required',
-      '动作 ID、开始周数和结束周数是必填项': 'Exercise ID, start week and end week are required',
-      '中文标题是必填项': 'Chinese title is required',
-      '恢复起始日和模板 ID 是必填项': 'Recovery start date and template ID are required',
-      '请指定要删除的动作 ID': 'Please specify the exercise ID to delete',
-      '这不是一个健身计划模板': 'This is not a fitness plan template',
-      // 数值验证
-      '开始周数不能大于结束周数': 'Start week cannot be greater than end week',
-      '周数必须在 0-52 之间': 'Weeks must be between 0-52',
-      // 业务逻辑
-      '只能为已完成的康复计划输入恢复程度': 'Recovery level can only be entered for completed rehab plans',
-      // 限流
-      '请求过于频繁，请稍后再试': 'Too many requests, please try again later',
-      // 文件上传
-      '请选择要上传的图片': 'Please select an image to upload',
-      '只允许上传图片文件（jpg/png/webp/gif）': 'Only image files are allowed (jpg/png/webp/gif)',
-      '文件大小超过限制': 'File size exceeds the limit',
-      '上传失败': 'Upload failed',
-      '批量上传失败': 'Batch upload failed',
-      // 通用错误
-      '服务器错误': 'Server error',
-      '请求失败': 'Request failed',
-    }
+
     const errorMsg = data.error || '请求失败'
-    const translatedError = errorMessages[errorMsg] || errorMsg
-    throw new Error(translatedError)
+    throw new ApiError(response.status, errorMsg, translateLegacyError(errorMsg))
   }
 
   return data
@@ -219,6 +181,7 @@ export async function resetPassword(data: { email: string; code: string; newPass
  * 用户登出
  */
 export function logout(): void {
+  resetUserCache()
   safeRemoveItem('auth_token')
   // 清除 React Query 缓存，避免切换用户时数据混淆
   safeRemoveItem('rehab-app-query-cache')
@@ -305,6 +268,7 @@ function safeRemoveItem(key: string): void {
  * 设置认证令牌
  */
 export function setAuthToken(token: string): void {
+  if (getAuthToken() !== token) resetUserCache()
   safeSetItem('auth_token', token)
 }
 

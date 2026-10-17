@@ -51,12 +51,15 @@ workflows:
         script: npm ci
 
       - name: 构建前端（apps/web → dist/）
-        script: npm run build --workspace=apps/web
+        script: VITE_ENGLISH_ONLY=true npm run build:overseas --workspace=apps/web
 
       - name: Capacitor 同步到 iOS 工程
         script: |
           cd apps/web
           npx cap sync ios
+
+      - name: Set overseas permission descriptions
+        script: node apps/web/scripts/set-ios-language.mjs en
 
       # 本工程用 Swift Package Manager（ios/App/CapApp-SPM），无 Podfile，
       # SPM 依赖由 cap sync + Xcode 构建时自动解析，无需 pod install。

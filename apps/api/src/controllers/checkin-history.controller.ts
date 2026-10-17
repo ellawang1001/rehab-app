@@ -1,6 +1,7 @@
 import { Request, Response } from 'express'
 import { prisma } from '../lib/prisma.js'
-import { toUserTimezoneUtc, getTodayStr, getDayInPlan, hasTaskToday, getCurrentWeek } from '../lib/date.js'
+import { getDayInPlan, hasTaskToday } from '../lib/date.js'
+import { checkAndSendPlanCompletion } from '../lib/scheduler.js'
 
 /**
  * 获取用户的打卡列表（按天）
@@ -79,27 +80,43 @@ export async function createCheckin(req: Request, res: Response): Promise<void> 
 
     // Create checkin record with userTimezone
     const effectiveStatus = status || 'COMPLETED'
-    const checkin = await prisma.dailyCheckin.create({
-      data: {
-        userId,
-        userPlanId: planId,
-        planType,
-        scheduledDate: new Date(scheduledDate),
-        status: effectiveStatus,
-        notes: notes || null,
-        rating: rating || null,
-        painLevel: painLevel || null,
-        checkinDate: effectiveStatus === 'COMPLETED' ? new Date() : null,
-        userTimezone: plan.userTimezone || 'Asia/Shanghai',
-      },
-    })
+    let checkin
+    let duplicate = false
+    try {
+      checkin = await prisma.dailyCheckin.create({
+        data: {
+          userId,
+          userPlanId: planId,
+          planType,
+          scheduledDate: new Date(scheduledDate),
+          status: effectiveStatus,
+          notes: notes || null,
+          rating: rating || null,
+          painLevel: painLevel || null,
+          checkinDate: effectiveStatus === 'COMPLETED' ? new Date() : null,
+          userTimezone: plan.userTimezone || 'Asia/Shanghai',
+        },
+      })
+
+    } catch (error) {
+      if ((error as { code?: string }).code !== 'P2002') throw error
+      checkin = await prisma.dailyCheckin.findUnique({
+        where: { userId_userPlanId_scheduledDate: { userId, userPlanId: planId, scheduledDate: new Date(scheduledDate) } },
+      })
+      if (!checkin) throw error
+      if (checkin.status !== effectiveStatus) {
+        res.status(409).json({ error: 'A different check-in already exists for this day. Refresh and update the existing record.' })
+        return
+      }
+      duplicate = true
+    }
 
     // 如果是完成打卡，检查是否是计划的最后一个打卡，如果是则自动完成计划
     if (effectiveStatus === 'COMPLETED') {
       await checkAndAutoCompletePlan(planId, new Date(scheduledDate), planType)
     }
 
-    res.status(201).json({ checkin, message: '打卡成功' })
+    res.status(duplicate ? 200 : 201).json({ checkin, message: '打卡成功' })
   } catch (error) {
     console.error('创建打卡记录失败:', {
       message: error instanceof Error ? error.message : '未知错误',
@@ -112,7 +129,7 @@ export async function createCheckin(req: Request, res: Response): Promise<void> 
 /**
  * 检查并自动完成计划（当完成最后一个打卡时）
  */
-async function checkAndAutoCompletePlan(
+export async function checkAndAutoCompletePlan(
   planId: string,
   checkinDate: Date,
   planType: 'REHAB' | 'FITNESS'
@@ -123,67 +140,26 @@ async function checkAndAutoCompletePlan(
       include: { planExercises: { where: { isActive: true } } }
     })
 
-    if (!plan || plan.status === 'COMPLETED') return
-
-    const timezone = plan.userTimezone || 'Asia/Shanghai'
-    const maxEndWeek = Math.max(...plan.planExercises.map(pe => pe.endWeek))
-
-    // Calculate last dayInPlan based on interval mode or weekly mode
-    let lastDayInPlan = 0
-
-    for (const pe of plan.planExercises) {
-      if (pe.endWeek === maxEndWeek) {
-        if (pe.intervalDays && pe.intervalDays > 0) {
-          // Interval mode: find the last training day <= end of maxEndWeek
-          const endDay = maxEndWeek * 7 - 1
-          const lastTrainingDay = Math.floor(endDay / pe.intervalDays) * pe.intervalDays
-          if (lastTrainingDay > lastDayInPlan) {
-            lastDayInPlan = lastTrainingDay
-          }
-        } else {
-          // Weekly mode fallback
-          let days: number[] = []
-          if (Array.isArray(pe.scheduledDays)) {
-            days = pe.scheduledDays as number[]
-          } else {
-            try {
-              const parsed = JSON.parse((pe.scheduledDays as any) || '[]')
-              days = Array.isArray(parsed) ? parsed : []
-            } catch {
-              days = []
-            }
-          }
-          if (days.length > 0) {
-            const maxDayOfWeek = Math.max(...days)
-            const dayInPlan = (maxEndWeek - 1) * 7 + maxDayOfWeek
-            if (dayInPlan > lastDayInPlan) {
-              lastDayInPlan = dayInPlan
-            }
-          }
+    if (!plan || plan.status !== 'ACTIVE') return
+    // Find the last actual training day across all exercises, including day zero.
+    let lastDayInPlan = -1
+    for (const exercise of plan.planExercises) {
+      for (let day = exercise.endWeek * 7 - 1; day >= (exercise.startWeek - 1) * 7; day--) {
+        if (hasTaskToday(day, exercise)) {
+          lastDayInPlan = Math.max(lastDayInPlan, day)
+          break
         }
       }
     }
-
-    if (lastDayInPlan === 0) return
-
-    // Calculate last checkin date in user's timezone
-    const startDateStr = plan.startDate.toISOString().split('T')[0]
-    const startDate = toUserTimezoneUtc(startDateStr, timezone)
-    const lastCheckinDate = new Date(startDate.getTime() + lastDayInPlan * 24 * 60 * 60 * 1000)
-    lastCheckinDate.setHours(0, 0, 0, 0)
-
-    const today = new Date(checkinDate)
-    today.setHours(0, 0, 0, 0)
-
-    // Check if completed the last打卡
-    if (today >= lastCheckinDate) {
-      await prisma.userPlan.update({
-        where: { id: planId },
-        data: {
-          status: 'COMPLETED',
-          completedAt: new Date()
-        }
+    if (lastDayInPlan < 0) return
+    const startDateStr = (plan.surgeryDate || plan.startDate).toISOString().split('T')[0]
+    const day = getDayInPlan(startDateStr, plan.userTimezone || 'Asia/Shanghai', checkinDate.toISOString().split('T')[0])
+    if (day >= lastDayInPlan) {
+      const changed = await prisma.userPlan.updateMany({
+        where: { id: planId, status: 'ACTIVE' },
+        data: { status: 'COMPLETED', completedAt: new Date() },
       })
+      if (changed.count > 0) await checkAndSendPlanCompletion(planId, plan.planType)
     }
   } catch (error) {
     console.error('检查自动完成计划失败:', error)
@@ -223,6 +199,9 @@ export async function updateCheckin(req: Request, res: Response): Promise<void> 
       },
     })
 
+    if (status === 'COMPLETED' && existing.userPlanId) {
+      await checkAndAutoCompletePlan(existing.userPlanId, existing.scheduledDate, existing.planType)
+    }
     res.json({ checkin, message: '打卡记录更新成功' })
   } catch (error) {
     console.error('更新打卡记录失败:', {
